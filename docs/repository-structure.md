@@ -2,9 +2,8 @@
 
 Decision recorded 20 December 2026. GitHub organisation: **Grid-2100**, display name
 **Grid 2100**. Jack created [Grid-2100/data](https://github.com/Grid-2100/data),
-verified as public. Its URL is the local checkout's `origin` remote. Publishing
-the prepared local commit still requires Jack's go-ahead under his original
-no-publication instruction. No GitHub billing, visibility or Actions settings
+verified as public. Its URL is the local checkout's `origin` remote. Jack authorised
+the first push through commit `21ca0bb` on 20 December 2026. No GitHub billing, visibility or Actions settings
 have been changed.
 
 | Repository | Responsibility |

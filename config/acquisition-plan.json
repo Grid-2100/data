@@ -1,5 +1,5 @@
 {
-  "status": "approved_era5_and_pv_running_cams_pilot_only",
+  "status": "era5_cams_running_pv_complete",
   "domain_north_west_south_east": [
     63,
     -16,
@@ -88,12 +88,15 @@
     "era5-single-levels-region",
     "era5-pressure-levels-region",
     "era5-static-region",
-    "ocf-uk-pv"
+    "ocf-uk-pv",
+    "cams-gridded-solar-gb"
   ],
-  "cams_bulk_enabled": false,
+  "cams_bulk_enabled": true,
   "ens_reuse_enabled": false,
   "paid_access_allowed": false,
   "requester_pays_allowed": false,
   "cloud_compute_allowed": false,
-  "era5_backfill_end_exclusive": "2026-12-15T00:00:00Z"
+  "era5_backfill_end_exclusive": "2026-12-15T00:00:00Z",
+  "cams_start_month": "2005-01",
+  "cams_end_month": "2025-12"
 }

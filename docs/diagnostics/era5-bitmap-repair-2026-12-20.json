@@ -1,0 +1,52 @@
+{
+  "task_id": "era5-pressure-201601-grib-bitmap-v1",
+  "supersedes": "WEXJGCDJHQYXQ4C8TVC0",
+  "source_task_id": "aa00b48d3d543dc1612f86622b6e87b6bcabaea4445188a9e8c309eb12282bfd",
+  "source_sha256": "6b2e2ae3814ff3f871fd21ced01ccf0b285b03cb238e10444a6d0c0b32fde7e5",
+  "source_path": "raw/ecmwf/era5/pressure/2016/01/aa00b48d3d543dc1612f86622b6e87b6bcabaea4445188a9e8c309eb12282bfd.grib",
+  "icechunk_path": "standardised/era5/gb-surroundings/pressure-levels.icechunk",
+  "reason": "Restore valid 9999 geopotential values masked by numeric sentinel comparison",
+  "variable": "z",
+  "pressure_level_hpa": 900,
+  "changes": [
+    {
+      "valid_time": "2016-01-01T16:00:00Z",
+      "latitude": 54.5,
+      "longitude": 2.75,
+      "index": [
+        131488,
+        4,
+        30,
+        75
+      ],
+      "value": 9999.0
+    },
+    {
+      "valid_time": "2016-01-17T15:00:00Z",
+      "latitude": 51.25,
+      "longitude": -4.0,
+      "index": [
+        131871,
+        4,
+        17,
+        48
+      ],
+      "value": 9999.0
+    },
+    {
+      "valid_time": "2016-01-28T03:00:00Z",
+      "latitude": 51.75,
+      "longitude": -7.5,
+      "index": [
+        132123,
+        4,
+        19,
+        34
+      ],
+      "value": 9999.0
+    }
+  ],
+  "values_compared": 206593920,
+  "icechunk_snapshot": "59Z1WFNDH8ADZ9NZY2Q0",
+  "validation": "Full January 2016 GRIB equality"
+}

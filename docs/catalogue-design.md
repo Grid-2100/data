@@ -1,7 +1,7 @@
 # Grid 2100 data catalogue and storage design
 
-Status: proposed, 20 December 2026. No bulk acquisition workers or services have
-been enabled. See the [assessment](data-acquisition-plan-2026-12-20.md) for evidence
+Original design, 20 December 2026. See [operations](operations.md) for deployed
+paths, enabled services and current limitations. See the [assessment](data-acquisition-plan-2026-12-20.md) for evidence
 and the [example configuration](../config/storage.example.toml) for budgets.
 
 ## Durable records
@@ -53,14 +53,14 @@ inspection/provenance records, never in operational Grid 2100 configuration.
     ecmwf/era5-single-levels/<edition>/<selection>/year=2001/month=01/
     ecmwf/era5-pressure-levels/<edition>/<selection>/year=2001/month=01/
     ecmwf/era5-static/<edition>/<selection>/
-    cams/solar-radiation/4.6_rev2/gb/year=2005/month=01/
+    cams/solar-radiation/4.6_rev2/gb/2005/01.zip
     ocf/uk-pv/<hf-commit>/                # preserve upstream relative filenames
     pvlive/national/receipt_date=YYYY-MM-DD/
     elexon/<endpoint>/receipt_date=YYYY-MM-DD/
     forecast-availability/<provider>/receipt_date=YYYY-MM-DD/
   standardised/
     era5/<selection>/<conversion-version>.icechunk/
-    cams/4.6_rev2/gb/<conversion-version>.icechunk/
+    cams/4.6_rev2/gb.icechunk/
     uk-pv/<hf-commit>/<conversion-version>/  # Parquet
     live/<product>/<conversion-version>/   # revision-preserving Parquet
     nwp/<provider>/<product>/<grid>/<version>.icechunk/
@@ -107,9 +107,7 @@ spatial axes for forecasts. Preserve rotated/unstructured grids as such rather
 than forcing a latitude/longitude raster. Choose and benchmark chunks for both
 regional historical access and individual-run/member maps; avoid one global
 spatial chunk per hour. Use Polars and Parquet for tabular series, metadata,
-quality flags and manifest indexes. No standardised weather store has yet been
-created, and xarray conversion dependencies can be added in that implementation
-phase.
+quality flags and manifest indexes. The deployed stores use Icechunk with Zarr dimension names.
 
 ## Artifact, coverage and validation fields
 

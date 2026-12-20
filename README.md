@@ -17,19 +17,21 @@ The current scope is **data acquisition, validation and preparation**.
 - [Catalogue and storage design](docs/catalogue-design.md)
 - [Machine-readable dataset catalogue](catalogue/datasets.json)
 - [Proposed variables and domains](config/acquisition-plan.json)
-- [Proposed storage configuration](config/storage.example.toml)
+- [Runtime configuration example](config/production.example.toml)
 - [Diagnostic evidence](docs/diagnostics/)
 
-**ERA5 acquisition is running unattended under user systemd.** Its regional
+**ERA5 and CAMS are running unattended under user systemd.** Their regional
 weather arrays use Icechunk, with original provider bytes and receipts retained.
 The public OCF UK PV snapshot is complete: 263 files, 6,249,299,834 bytes at revision
 `02f17566e1b1a56dc8fd25cfabec67f065066e07`. PV retains native Parquet and CSV.
-ADS authentication and a small gridded CAMS pilot succeeded; full CAMS acquisition
-and ENS reuse remain on hold. No existing project or archive was changed.
+The GB CAMS queue spans January 2005 through December 2025. The gridded archive
+contains eight fields of 15-minute irradiation. Read [the two-round downloader
+review](docs/downloader-review-2026-12-20.md) for known provider gaps and the
+January 2016 ERA5 pressure correction. ENS reuse remains on hold.
 
 ```bash
 .venv/bin/python -m grid2100 status
-journalctl --user -u grid2100-era5.service -n 20 --no-pager
+journalctl --user -u grid2100-era5.service -u grid2100-cams.service -n 20 --no-pager
 ```
 
 Acquisition does not depend on Codex, SSH, the laptop or ChatGPT. The catalogue is
@@ -68,4 +70,4 @@ The recovery suite uses local HTTP fixtures and temporary stores; it submits no
 provider requests. Two GRIB integration cases use ignored diagnostic samples and
 skip on fresh clones without them. See the runbook for full workstation evidence.
 
-No paid resources, website, training pipeline or publication has been created.
+The initial code and documentation were published with Jack’s approval. The data archives stay local.

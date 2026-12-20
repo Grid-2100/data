@@ -14,9 +14,10 @@ def main():
     parser.add_argument("--config", type=Path)
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run")
-    run.add_argument("lane", choices=["era5", "pv"])
+    run.add_argument("lane", choices=["era5", "pv", "cams"])
     run.add_argument("--max-tasks", type=int)
     sub.add_parser("seed")
+    sub.add_parser("seed-cams")
     sub.add_parser("status")
     retry = sub.add_parser("retry")
     retry.add_argument("task_id")
@@ -45,7 +46,7 @@ def main():
     os.umask(0o027)
     state_root.mkdir(mode=0o700, parents=True, exist_ok=True)
     guard = ArchiveGuard(config, create=False)
-    restrict_writes([guard.root, state_root])
+    restrict_writes([guard.fd, state_root])
     for key, value in {
         "POLARS_MAX_THREADS": "4",
         "RAYON_NUM_THREADS": "4",
@@ -58,6 +59,32 @@ def main():
     (state_root / "tmp").mkdir(exist_ok=True)
     from .state import State
 
+    if args.command == "seed" or (args.command == "run" and args.lane == "era5"):
+        # Existing ARCO keys predate explicit clipping bounds. Never reinterpret them.
+        expected = {
+            "start": "2001-01-01T00:00:00Z",
+            "arco_end_exclusive": "2026-01-01T00:00:00Z",
+            "cds_end_exclusive": "2026-12-15T00:00:00Z",
+            "allocated_end_exclusive": "2027-01-01T00:00:00Z",
+        }
+        if any(config["era5"][k] != v for k, v in expected.items()):
+            raise SystemExit(
+                "This ERA5 edition requires the original selection and allocated time axis"
+            )
+    if args.command == "seed-cams" or (args.command == "run" and args.lane == "cams"):
+        plan = json.loads(
+            (Path(__file__).resolve().parents[1] / "config/acquisition-plan.json").read_text()
+        )
+        if (
+            not plan["cams_bulk_enabled"]
+            or "cams-gridded-solar-gb" not in plan["authorised_bulk_datasets"]
+        ):
+            raise SystemExit("CAMS backfill is disabled in the acquisition plan")
+    if args.command == "seed-cams":
+        from .cams import seed_cams
+
+        print(json.dumps(seed_cams(State(state_root)), indent=2))
+        return
     if args.command == "seed":
         from .seed import seed
 
@@ -65,11 +92,10 @@ def main():
         return
     if args.command == "retry":
         state = State(state_root)
-        values = dict(status="pending", attempts=0, next_attempt=0, error=None)
-        if args.new_request:
-            values.update(remote_job=None, submitting_at=None)
-        state.update(args.task_id, **values)
-        state.event(args.task_id, "explicit_retry", dict(new_request=args.new_request))
+        try:
+            state.retry(args.task_id, args.new_request)
+        except ValueError as exc:
+            parser.error(str(exc))
         print(
             "Task made eligible for retry; the worker will preserve its existing provider job unless explicitly reset."
         )

@@ -12,6 +12,7 @@ import zarr
 from zarr.codecs import BloscCodec
 
 from .http import PermanentFailure
+from .provenance import verify_manifest
 from .state import utcnow
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -53,13 +54,19 @@ SL_ALIASES = [
 ]
 PL_ALIASES = ["t", "r", "u", "v", "z", "w"]
 LEVELS = [1000, 975, 950, 925, 900, 850, 700, 500]
+SHORT_NAMES = dict(t2m="2t", d2m="2d", u10="10u", v10="10v", u100="100u", v100="100v", fg10="10fg")
 SPECS = {}
 for kind, dataset, aliases in [
     ("single", "era5-single-levels-region", SL_ALIASES),
     ("pressure", "era5-pressure-levels-region", PL_ALIASES),
 ]:
     variables = next(r["variables"] for r in CATALOGUE if r["id"] == dataset)
-    SPECS[kind] = {alias: dict(v, alias=alias) for alias, v in zip(aliases, variables, strict=True)}
+    by_short_name = {v["grib_short_name"]: v for v in variables}
+    if len(variables) != len(aliases) or len(by_short_name) != len(aliases):
+        raise ValueError(f"Unexpected {kind} ERA5 catalogue fields")
+    SPECS[kind] = {
+        alias: dict(by_short_name[SHORT_NAMES.get(alias, alias)], alias=alias) for alias in aliases
+    }
 
 
 def epoch(value):
@@ -104,16 +111,31 @@ def create_array(
 
 def ensure_weather(group, kind, config):
     """Allocate coordinates/metadata, never a dense empty weather cube."""
-    if "grid2100_layout_version" in group.attrs:
-        if group.attrs["grid2100_layout_version"] != 1:
-            raise PermanentFailure("Unsupported weather layout")
-        return
     start = epoch(config["era5"]["start"])
     end = epoch(config["era5"]["allocated_end_exclusive"])
+    if start % 3600 or end % 3600 or end <= start:
+        raise PermanentFailure("Invalid ERA5 time bounds")
     n = (end - start) // 3600
     lat = np.arange(47, 63.001, 0.25, dtype=np.float64)
     lon = np.arange(-16, 6.001, 0.25, dtype=np.float64)
     fields = list(SPECS[kind])
+    if "grid2100_layout_version" in group.attrs:
+        # The integer offsets used for both values and coverage must refer to
+        # the exact same axes on every restart, including after config changes.
+        if (
+            group.attrs["grid2100_layout_version"] != 1
+            or group.attrs["variables"] != fields
+            or group["_coverage"].attrs["variable_names"] != fields
+            or group["_provenance"].attrs["variable_names"] != fields
+            or group["time"].shape != (n,)
+            or not np.array_equal(group["time"][:], np.arange(start, end, 3600))
+            or not np.array_equal(group["latitude"][:], lat)
+            or not np.array_equal(group["longitude"][:], lon)
+            or ("pressure_level" in group) != (kind == "pressure")
+            or (kind == "pressure" and not np.array_equal(group["pressure_level"][:], LEVELS))
+        ):
+            raise PermanentFailure("ERA5 store axes or field order differ from configuration")
+        return
     group.attrs.update(
         dict(
             grid2100_layout_version=1,
@@ -286,14 +308,49 @@ def already_committed(repo, task):
     except zarr.errors.GroupNotFoundError:
         return None
     if "_ingest" in group and task["id"] in group["_ingest"]:
-        return session.snapshot_id, dict(group["_ingest"][task["id"]].attrs)
+        marker = dict(group["_ingest"][task["id"]].attrs)
+        # A retry of an older task must not relabel a later snapshot as its own.
+        for snapshot in repo.ancestry(snapshot_id=session.snapshot_id):
+            if snapshot.metadata.get("task_id") == task["id"]:
+                return snapshot.id, marker
+        raise PermanentFailure("Icechunk ingestion marker has no matching commit")
     return None
+
+
+def check_window(group, start, count):
+    t0 = (start - int(group["time"][0])) // 3600
+    if start % 3600 or count < 1 or t0 < 0 or t0 + count > group["time"].shape[0]:
+        raise PermanentFailure("Ingestion outside ERA5 store time axis")
+    return t0, t0 + count
+
+
+def check_unwritten(group, name, kind, selection):
+    spec = SPECS[kind][name]
+    attrs = group[name].attrs
+    if (
+        attrs["grib_parameter_id"] != spec["grib_parameter_id"]
+        or attrs["units"] != units(spec["units"])
+        or attrs["cds_variable"] != spec["name"]
+    ):
+        raise PermanentFailure("ERA5 variable definition changed")
+    if np.any(group["_coverage/present"][selection]):
+        raise PermanentFailure("Refusing to overwrite previously ingested ERA5 values")
+
+
+def time_blocks(start, length):
+    """Each output chunk is written at most once for the incoming time window."""
+    offset = 0
+    while offset < length:
+        stop = min(length, offset + 168 - (start + offset) % 168)
+        yield offset, stop
+        offset = stop
 
 
 def ingest_arco(task, buffer, start_time, latitude_slice, longitude_slice, guard, config, manifest):
     path = guard.path("standardised/era5/gb-surroundings/single-levels.icechunk")
     repo = repository(path)
     existing = already_committed(repo, task) if repo.lookup_branch("main") else None
+    digest = verify_manifest(guard, manifest, task, existing[1] if existing else None)
     if existing:
         return existing[0]
     session = repo.writable_session("main")
@@ -301,14 +358,20 @@ def ingest_arco(task, buffer, start_time, latitude_slice, longitude_slice, guard
     ensure_weather(group, "single", config)
     name = task["payload"]["variable"]
     i = list(SPECS["single"]).index(name)
-    t0 = (start_time - epoch(config["era5"]["start"])) // 3600
-    t1 = t0 + buffer.shape[0]
-    for a in range(0, len(buffer), 168):
-        guard.check()
-        group[name][t0 + a : t0 + min(a + 168, len(buffer)), latitude_slice, longitude_slice] = (
-            buffer[a : a + 168]
-        )
+    t0, t1 = check_window(group, start_time, len(buffer))
+    for axis, span, size in ((1, latitude_slice, 65), (2, longitude_slice, 89)):
+        if (
+            span.start not in range(0, size, 32)
+            or span.stop != min(span.start + 32, size)
+            or span.step not in (None, 1)
+            or buffer.shape[axis] != span.stop - span.start
+        ):
+            raise PermanentFailure("Incomplete or misaligned ARCO spatial tile")
     yt, xt = latitude_slice.start // 32, longitude_slice.start // 32
+    check_unwritten(group, name, "single", (i, slice(t0, t1), yt, xt))
+    for a, b in time_blocks(t0, len(buffer)):
+        guard.check()
+        group[name][t0 + a : t0 + b, latitude_slice, longitude_slice] = buffer[a:b]
     group["_coverage/present"][i, t0:t1, yt, xt] = 1
     for j in sorted({0, len(buffer) // 2, len(buffer) - 1}):
         got = group[name][t0 + j, latitude_slice, longitude_slice]
@@ -322,6 +385,7 @@ def ingest_arco(task, buffer, start_time, latitude_slice, longitude_slice, guard
         guard,
         manifest,
         dict(
+            source_digest=digest,
             source="ECMWF ARCO",
             variable=name,
             time_indices=[t0, t1],
@@ -330,6 +394,17 @@ def ingest_arco(task, buffer, start_time, latitude_slice, longitude_slice, guard
             provider_expver="not_reported",
         ),
     )
+
+
+def grib_values(gid, nj, ni):
+    """ecCodes' numeric missingValue can also be a real value (e.g. z=9999)."""
+    values = ec.codes_get_values(gid).reshape(nj, ni)
+    if ec.codes_get(gid, "bitmapPresent"):
+        present = ec.codes_get_array(gid, "bitmap").reshape(nj, ni)
+        values[present == 0] = np.nan
+    if np.isinf(values).any() or np.isnan(values).sum() != ec.codes_get(gid, "numberOfMissing"):
+        raise PermanentFailure("Invalid GRIB values or inconsistent missing bitmap")
+    return values
 
 
 def decode_grib(path, task, guard, config):
@@ -365,7 +440,18 @@ def decode_grib(path, task, guard, config):
                 if units(ec.codes_get(gid, "units")) != units(specs[name]["units"]):
                     raise PermanentFailure("Unexpected GRIB units")
                 level = int(ec.codes_get(gid, "level")) if kind == "pressure" else 0
-                if level not in levels:
+                level_type = ec.codes_get(gid, "typeOfLevel")
+                raw_level = int(ec.codes_get(gid, "level"))
+                if kind == "pressure":
+                    valid_level = level_type == "isobaricInhPa"
+                elif name.startswith(("stl", "swvl")):
+                    valid_level = (
+                        level_type == "depthBelowLandLayer"
+                        and raw_level == (0, 7, 28, 100)[int(name[-1]) - 1]
+                    )
+                else:
+                    valid_level = level_type == "surface" and raw_level == 0
+                if not valid_level or level not in levels:
                     raise PermanentFailure("Unexpected GRIB pressure level")
                 li = levels.index(level)
                 date = int(ec.codes_get(gid, "validityDate"))
@@ -393,11 +479,7 @@ def decode_grib(path, task, guard, config):
                     lons[:, ix], expected_lon[None, :]
                 ):
                     raise PermanentFailure("Unexpected GRIB coordinates")
-                values = ec.codes_get_values(gid).reshape(nj, ni)
-                missing = ec.codes_get(gid, "missingValue")
-                values[values == missing] = np.nan
-                if np.isinf(values).any():
-                    raise PermanentFailure("Infinite GRIB value")
+                values = grib_values(gid, nj, ni)
                 data[vi, li, ti] = values[iy][:, ix].astype("f4")
                 seen[vi, li, ti] = True
                 versions[vi, li, ti] = int(ec.codes_get(gid, "expver"))
@@ -412,6 +494,15 @@ def decode_grib(path, task, guard, config):
                     raise PermanentFailure("Unexpected GRIB step time unit")
                 starts[vi, li, ti] = int(ec.codes_get(gid, "startStep"))
                 ends[vi, li, ti] = int(ec.codes_get(gid, "endStep"))
+                step = "accum" if "Accumulated" in specs[name]["temporal_semantics"] else "instant"
+                if name == "fg10":
+                    step = "max"
+                if (
+                    ec.codes_get(gid, "stepType") != step
+                    or ends[vi, li, ti] - starts[vi, li, ti] != int(step != "instant")
+                    or int(refs[vi, li, ti]) + int(ends[vi, li, ti]) * 3600 != valid
+                ):
+                    raise PermanentFailure("Unexpected GRIB interval or reference time")
                 messages += 1
             finally:
                 ec.codes_release(gid)
@@ -430,24 +521,26 @@ def ingest_grib(task, path, guard, config, manifest):
     store = guard.path(f"standardised/era5/gb-surroundings/{kind}-levels.icechunk")
     repo = repository(store)
     existing = already_committed(repo, task) if repo.lookup_branch("main") else None
+    digest = verify_manifest(guard, manifest, task, existing[1] if existing else None)
     if existing:
         return existing[0]
     data, provenance = decode_grib(path, task, guard, config)
     session = repo.writable_session("main")
     group = zarr.open_group(session.store, mode="a", use_consolidated=False)
     ensure_weather(group, kind, config)
-    t0 = (epoch(task["payload"]["start"]) - epoch(config["era5"]["start"])) // 3600
     nt = data.shape[2]
-    t1 = t0 + nt
+    t0, t1 = check_window(group, epoch(task["payload"]["start"]), nt)
     for local, name in enumerate(task["payload"]["variables"]):
         index = list(SPECS[kind]).index(name)
+        levels = (slice(None),) if kind == "pressure" else ()
+        check_unwritten(group, name, kind, (index,) + levels + (slice(t0, t1),))
         for level in range(data.shape[1]):
-            for a in range(0, nt, 168):
+            for a, b in time_blocks(t0, nt):
                 guard.check()
-                selection = (slice(t0 + a, t0 + min(a + 168, nt)),)
+                selection = (slice(t0 + a, t0 + b),)
                 if kind == "pressure":
                     selection += (level,)
-                group[name][selection] = data[local, level, a : a + 168]
+                group[name][selection] = data[local, level, a:b]
             prefix = (index, level) if kind == "pressure" else (index,)
             group["_coverage/present"][prefix + (slice(t0, t1), slice(None), slice(None))] = 1
             for key, values in provenance.items():
@@ -466,6 +559,7 @@ def ingest_grib(task, path, guard, config, manifest):
         guard,
         manifest,
         dict(
+            source_digest=digest,
             source="Copernicus CDS",
             variables=task["payload"]["variables"],
             time_indices=[t0, t1],
@@ -479,6 +573,7 @@ def ingest_grib(task, path, guard, config, manifest):
 def ingest_static(task, path, guard, config, manifest):
     repo = repository(guard.path("standardised/era5/gb-surroundings/static.icechunk"))
     existing = already_committed(repo, task)
+    digest = verify_manifest(guard, manifest, task, existing[1] if existing else None)
     if existing:
         return existing[0]
     session = repo.writable_session("main")
@@ -510,14 +605,33 @@ def ingest_static(task, path, guard, config, manifest):
             )
     if "_ingest" not in group:
         group.create_group("_ingest")
-    expected = {"z", "lsm", "slt", "tvh", "tvl", "cvh", "cvl", "sdor"}
+    expected = {
+        "z": (129, "m**2 s**-2"),
+        "lsm": (172, "(0 - 1)"),
+        "slt": (43, "(Code table 4.213)"),
+        "tvh": (30, "(Code table 4.234)"),
+        "tvl": (29, "(Code table 4.234)"),
+        "cvh": (28, "(0 - 1)"),
+        "cvl": (27, "(0 - 1)"),
+        "sdor": (160, "m"),
+    }
+    valid = datetime.fromtimestamp(epoch(task["payload"]["start"]), timezone.utc)
     seen = set()
     with Path(path).open("rb") as stream:
         while (gid := ec.codes_grib_new_from_file(stream)) is not None:
             try:
                 guard.check()
                 name = ec.codes_get(gid, "shortName")
-                if name not in expected or name in seen:
+                if (
+                    name not in expected
+                    or name in seen
+                    or (ec.codes_get(gid, "paramId"), ec.codes_get(gid, "units")) != expected[name]
+                    or ec.codes_get(gid, "typeOfLevel") != "surface"
+                    or ec.codes_get(gid, "level") != 0
+                    or ec.codes_get(gid, "validityDate") != int(valid.strftime("%Y%m%d"))
+                    or ec.codes_get(gid, "validityTime") != int(valid.strftime("%H%M"))
+                    or ec.codes_get(gid, "stepType") != "instant"
+                ):
                     raise PermanentFailure("Unexpected static GRIB field")
                 nj, ni = int(ec.codes_get(gid, "Nj")), int(ec.codes_get(gid, "Ni"))
                 if (nj, ni) != (65, 89):
@@ -529,8 +643,7 @@ def ingest_static(task, path, guard, config, manifest):
                     lon[:, ix], group["longitude"][:][None, :]
                 ):
                     raise PermanentFailure("Unexpected static coordinates")
-                values = ec.codes_get_values(gid).reshape(nj, ni)
-                values[values == ec.codes_get(gid, "missingValue")] = np.nan
+                values = grib_values(gid, nj, ni)
                 values = values[iy][:, ix].astype("f4")
                 attrs = dict(
                     units=units(ec.codes_get(gid, "units")),
@@ -553,7 +666,7 @@ def ingest_static(task, path, guard, config, manifest):
                 seen.add(name)
             finally:
                 ec.codes_release(gid)
-    if seen != expected:
+    if seen != set(expected):
         raise PermanentFailure("Incomplete static fields")
     return finish_commit(
         repo,
@@ -562,5 +675,5 @@ def ingest_static(task, path, guard, config, manifest):
         task,
         guard,
         manifest,
-        dict(source="Copernicus CDS", variables=sorted(seen)),
+        dict(source_digest=digest, source="Copernicus CDS", variables=sorted(seen)),
     )

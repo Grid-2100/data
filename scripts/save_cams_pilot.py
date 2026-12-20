@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +24,7 @@ def main():
 
     config = load_config()
     guard = ArchiveGuard(config)
-    restrict_writes([guard.root, Path(config["state_root"]), ROOT / "docs/diagnostics"])
+    restrict_writes([guard.fd, Path(config["state_root"])])
     os.environ["OPENBLAS_NUM_THREADS"] = "1"
     os.environ["RAYON_NUM_THREADS"] = "4"
     import netCDF4
@@ -44,20 +45,52 @@ def main():
             )
             raw.parent.mkdir(parents=True, exist_ok=True)
             original = ROOT / "scratch/cams-pilot/provider-response.bin"
+            evidence = json.loads(
+                (ROOT / "docs/diagnostics/cams-pilot-validation-2026-12-20.json").read_text()
+            )
             if not raw.exists():
+                if digest_file(original) != evidence["raw_sha256"]:
+                    raise ValueError("Not the pinned pilot archive")
                 partial = raw.with_suffix(".part")
                 shutil.copyfile(original, partial)
                 with partial.open("rb") as stream:
                     os.fsync(stream.fileno())
                 os.replace(partial, raw)
                 fsync_directory(raw.parent)
-            if digest_file(raw) != digest_file(original):
+            if digest_file(raw) != evidence["raw_sha256"]:
                 raise ValueError("Native CAMS archive checksum mismatch")
             path = guard.path("standardised/cams/4.6_rev2/pilot-shetland-2025-06.icechunk")
             repo = repository(path)
             task = dict(id="cams-shetland-2025-06-v4-6-rev2", kind="cams-pilot")
             existing = already_committed(repo, task)
             if existing:
+                evidence["icechunk_snapshot"] = existing[0]
+                evidence["archived_at"] = existing[1]["completed_at"]
+                output = guard.path("manifests/cams/pilot-shetland-2025-06.json")
+                if not output.exists():
+                    # A crash after commit may have preceded the original read-back.
+                    reader = zarr.open_group(
+                        repo.readonly_session(snapshot_id=existing[0]).store,
+                        mode="r",
+                        use_consolidated=False,
+                    )
+                    with zipfile.ZipFile(raw) as archive:
+                        for name in evidence["fields"]:
+                            item = reader[name]
+                            with netCDF4.Dataset(
+                                "pilot.nc", memory=archive.read(item.attrs["source_file"])
+                            ) as source:
+                                values = np.ma.filled(
+                                    source[item.attrs["source_variable"]][:], np.nan
+                                ).astype("f4")
+                                ordered = values[:, np.argsort(source["latitude"][:])][
+                                    :, :, np.argsort(source["longitude"][:])
+                                ]
+                                if not np.array_equal(item[:], ordered, equal_nan=True):
+                                    raise ValueError(
+                                        "Recovered pilot snapshot differs from pinned ZIP"
+                                    )
+                    atomic_json(output, evidence)
                 print("CAMS pilot already committed:", existing[0])
                 return
             session = repo.writable_session("main")
@@ -87,8 +120,10 @@ def main():
                 "beam_normal_irradiation": "dni",
                 "beam_normal_clear_sky_irradiation": "dni",
             }
-            for file in sorted((ROOT / "scratch/cams-pilot/files").glob("*.nc")):
-                with netCDF4.Dataset(file) as source:
+            with zipfile.ZipFile(raw) as archive:
+                files = {Path(name): archive.read(name) for name in pilot["files"]}
+            for file, body in files.items():
+                with netCDF4.Dataset(file.name, memory=body) as source:
                     field = next(n for n in source.variables if n in aliases)
                     v = source[field]
                     decoded = np.ma.filled(v[:], np.nan).astype("f4")
@@ -127,6 +162,10 @@ def main():
                         raise ValueError("CAMS components have different coordinates")
                     sky = "all_sky" if "observed_cloud" in file.name else "clear_sky"
                     name = f"{aliases[field]}_{sky}"
+                    if ("_clear_sky_" in field) != (sky == "clear_sky") or not np.isfinite(
+                        values
+                    ).any():
+                        raise ValueError("Unexpected CAMS pilot sky or all-missing field")
                     if (
                         v.units != "W h m-2"
                         or float(v.scale_factor) != 1.2
@@ -177,7 +216,7 @@ def main():
                 difference = fields[f"ghi_{sky}"] - fields[f"bhi_{sky}"] - fields[f"dhi_{sky}"]
                 maximum = float(np.nanmax(np.abs(difference)))
                 closure[sky] = dict(maximum_absolute_Wh_m2=maximum, passed=maximum <= 2.401)
-                if maximum > 2.401:
+                if not np.isfinite(maximum) or maximum > 2.401:
                     raise ValueError("CAMS component closure exceeded packing tolerance")
             manifest_rel = "manifests/cams/pilot-shetland-2025-06.json"
             group.create_group("_ingest")
@@ -213,7 +252,6 @@ def main():
                 validation="All eight fields decoded once using CF scaling; complete Icechunk read-back equality passed.",
             )
             atomic_json(guard.path(manifest_rel), report)
-            atomic_json(ROOT / "docs/diagnostics/cams-pilot-validation-2026-12-20.json", report)
             print(json.dumps(report, indent=2))
         finally:
             state.db.execute("DELETE FROM reservations WHERE lane='cams-pilot'")

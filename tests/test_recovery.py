@@ -194,6 +194,7 @@ def test_inconsistent_range_rejected(tmp_path):
                 url,
                 tmp_path / "data",
                 guard=Guard(tmp_path),
+                sha256=hashlib.sha256(body).hexdigest(),
                 max_bytes=len(body),
                 source_id="fixed",
             )
@@ -385,6 +386,24 @@ def test_actual_cds_sample_icechunk_roundtrip_and_idempotency(tmp_path, kind):
         },
     }
     guard = Guard(tmp_path)
+    from grid2100.provenance import prepare_manifest
+
+    prepare_manifest(
+        guard,
+        "manifests/test.json",
+        dict(
+            task_id=task["id"],
+            dataset="sample",
+            request=task["payload"],
+            source_path=sample.name,
+            receipt=dict(
+                source_id="cds:" + task["id"],
+                bytes=sample.stat().st_size,
+                sha256=hashlib.sha256(sample.read_bytes()).hexdigest(),
+                complete=True,
+            ),
+        ),
+    )
     first = ingest_grib(task, sample, guard, config, "manifests/test.json")
     second = ingest_grib(task, sample, guard, config, "manifests/test.json")
     assert first == second

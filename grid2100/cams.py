@@ -1,0 +1,415 @@
+"""CAMS GB radiation. One ADS ZIP and one atomic Icechunk commit per UTC month."""
+
+import calendar
+import json
+import zipfile
+from contextlib import ExitStack
+from datetime import datetime, timezone
+
+import netCDF4
+import numpy as np
+import zarr
+
+from .http import PermanentFailure
+from .providers import retrieve
+from .state import utcnow
+from .storage import atomic_json
+from .weather import already_committed, create_array, finish_commit, repository
+
+DATASET = "cams-gridded-solar-radiation"
+VERSION = "4.6_rev2"
+AREA = [61.5, -9, 49.5, 2.5]
+FIRST = 2005
+STOP = 2026
+STORE = f"standardised/cams/{VERSION}/gb.icechunk"
+VARIABLES = [
+    "global_horizontal_irradiation",
+    "direct_horizontal_irradiation",
+    "diffuse_horizontal_irradiation",
+    "direct_normal_irradiation",
+]
+SKIES = {"clear": "clear_sky", "observed_cloud": "all_sky"}
+COMPONENTS = {
+    "GHI": ("ghi", "global_horizontal"),
+    "BHI": ("bhi", "beam_horizontal"),
+    "DHI": ("dhi", "diffuse_horizontal"),
+    "BNI": ("dni", "beam_normal"),
+}
+FIELDS = {
+    f"{alias}_{sky}": f"{stem}{'_clear_sky' if sky == 'clear_sky' else ''}_irradiation"
+    for alias, stem in COMPONENTS.values()
+    for sky in SKIES.values()
+}
+LAT = np.arange(4955, 6150, 10) / 100
+LON = np.arange(-895, 250, 10) / 100
+STEP = 900
+CHUNKS = (192, 32, 32)
+
+
+def month_start(year, month):
+    return int(datetime(year, month, 1, tzinfo=timezone.utc).timestamp())
+
+
+def selection(year, month):
+    return dict(
+        variable=VARIABLES,
+        sky_type=list(SKIES),
+        version=[VERSION],
+        year=[str(year)],
+        month=[f"{month:02d}"],
+        area=AREA,
+    )
+
+
+def seed_cams(state):
+    months = [(year, month) for year in range(FIRST, STOP) for month in range(1, 13)]
+    # Compare against the Shetland pilot, then exercise the earliest and leap-year data.
+    order = list(dict.fromkeys([(2025, 6), (2005, 1), (2024, 2), *reversed(months)]))
+    for index, (year, month) in enumerate(order):
+        state.add("cams", "ads", index, selection(year, month))
+    return state.counts("cams")
+
+
+def raw_path(request):
+    return f"raw/cams/solar-radiation/{VERSION}/gb/{request['year'][0]}/{request['month'][0]}.zip"
+
+
+def require(condition, message):
+    if not condition:
+        raise PermanentFailure(message)
+
+
+def interval_ends(year, month):
+    start = month_start(year, month)
+    count = calendar.monthrange(year, month)[1] * 96
+    return start + np.arange(1, count + 1, dtype="i8") * STEP
+
+
+def check_field(source, name, expected):
+    """Validate identity, packing and every coordinate before reading data."""
+    field = FIELDS[name]
+    require(
+        set(source.variables) == {field, "latitude", "longitude", "time"},
+        "Unexpected CAMS variable or sky",
+    )
+    v = source[field]
+    require(
+        v.dimensions == ("time", "latitude", "longitude")
+        and v.shape == (len(expected), len(LAT), len(LON)),
+        "Unexpected CAMS dimensions",
+    )
+    require(
+        v.dtype == np.dtype("u1")
+        and v.units == "W h m-2"
+        and int(v._FillValue) == 255
+        and np.isclose(float(v.scale_factor), 1.2)
+        and getattr(v, "add_offset", 0) == 0
+        and np.array_equal(v.valid_range, [0, 253]),
+        "Unexpected CAMS units or packing",
+    )
+    time = source["time"]
+    require(
+        time.units in ("seconds since 1970-01-01 00:00:0.0", "seconds since 1970-01-01 00:00:00")
+        and time.calendar in ("gregorian", "standard", "proleptic_gregorian")
+        and time.timezone == "UTC"
+        and time.dimensions == ("time",)
+        and np.array_equal(time[:].filled(np.nan), expected),
+        "Unexpected CAMS UTC interval ends",
+    )
+
+    def orientation(axis, units, coords):
+        coord = source[axis]
+        require(coord.dimensions == (axis,) and coord.units == units, "Unexpected CAMS axis")
+        values = coord[:].filled(np.nan)
+        for stride in (1, -1):
+            if np.allclose(values[::stride], coords, rtol=0, atol=5e-6):
+                return slice(None, None, stride)
+        raise PermanentFailure("Unexpected CAMS field coordinates")
+
+    iy = orientation("latitude", "degrees_north", LAT)
+    ix = orientation("longitude", "degrees_east", LON)
+    return v, iy, ix
+
+
+def check_zip(path):
+    with zipfile.ZipFile(path) as archive:
+        members = archive.infolist()
+        require(
+            len(members) == 8
+            and len(set(archive.namelist())) == 8
+            and sum(m.file_size for m in members) <= 512 * 1024**2
+            and all(0 < m.file_size <= 96 * 1024**2 for m in members),
+            "Invalid CAMS ZIP member count or size",
+        )
+        require(archive.testzip() is None, "Corrupt CAMS ZIP member")
+
+
+def open_month(stack, path, year, month, expected):
+    archive = stack.enter_context(zipfile.ZipFile(path))
+    members = archive.infolist()
+    require(
+        len(members) == 8 and sum(m.file_size for m in members) <= 512 * 1024**2,
+        "Unexpected CAMS ZIP member count or size",
+    )
+    fields = {}
+    metadata = {}
+    for item in members:
+        require(
+            0 < item.file_size <= 96 * 1024**2
+            and "/" not in item.filename
+            and "\\" not in item.filename,
+            "Invalid CAMS ZIP member",
+        )
+        matches = [
+            f"{alias}_{sky}"
+            for code, (alias, _) in COMPONENTS.items()
+            for kind, sky in SKIES.items()
+            if item.filename.startswith(f"v{VERSION}_{code}_{kind}_{year}_{month:02d}.")
+            and item.filename.endswith(".nc")
+        ]
+        require(len(matches) == 1 and matches[0] not in fields, "Wrong or duplicate CAMS component")
+        name = matches[0]
+        # ZipFile.read checks CRC. Never extract provider-selected paths.
+        source = stack.enter_context(netCDF4.Dataset(item.filename, memory=archive.read(item)))
+        fields[name] = check_field(source, name, expected)
+        metadata[name] = dict(
+            file=item.filename,
+            source=getattr(source, "source", None),
+            creation_date=getattr(source, "creation_date", None),
+            source_variable=FIELDS[name],
+            scale_factor=float(fields[name][0].scale_factor),
+            fill=255,
+            valid_range=[0, 253],
+        )
+    return fields, metadata
+
+
+def layout(group):
+    times = np.arange(month_start(FIRST, 1) + STEP, month_start(STOP, 1) + STEP, STEP, dtype="i8")
+    shape = (len(times), len(LAT), len(LON))
+    if "grid2100_layout_version" in group.attrs:
+        require(
+            group.attrs["grid2100_layout_version"] == 1
+            and group.attrs["version"] == VERSION
+            and set(group.attrs["variables"]) == set(FIELDS)
+            and np.array_equal(group["time"][:], times)
+            and np.array_equal(group["latitude"][:], LAT)
+            and np.array_equal(group["longitude"][:], LON)
+            and group["_coverage/present"].shape == times.shape,
+            "Existing CAMS coordinates or version differ",
+        )
+        for name, field in FIELDS.items():
+            v = group[name]
+            require(
+                v.shape == shape
+                and v.chunks == CHUNKS
+                and v.dtype == np.dtype("f4")
+                and v.attrs["units"] == "Wh m-2"
+                and v.attrs["source_variable"] == field,
+                "Existing CAMS field layout differs",
+            )
+        return
+    group.attrs.update(
+        dict(
+            grid2100_layout_version=1,
+            Conventions="CF-1.10",
+            title="CAMS GB gridded solar radiation",
+            version=VERSION,
+            variables=list(FIELDS),
+            source="Copernicus Atmosphere Monitoring Service via ADS",
+            doi="10.24381/9ab61afa",
+            licence="CC-BY-4.0",
+            processing="CF decoded once, ascending pixel centres, float32",
+            time_semantics="UTC end of 900-second interval. Multiply Wh m-2 by 4 for interval mean W m-2.",
+            coverage_notice="Read _coverage/present before analysis. Provider gaps and masked points are NaN.",
+        )
+    )
+    for name, values, unit in [
+        ("time", times, "seconds since 1970-01-01 00:00:00"),
+        ("latitude", LAT, "degrees_north"),
+        ("longitude", LON, "degrees_east"),
+    ]:
+        attrs = dict(units=unit, standard_name=name)
+        if name == "time":
+            attrs.update(
+                calendar="proleptic_gregorian", interval_end=True, interval_duration_seconds=STEP
+            )
+        create_array(
+            group,
+            name,
+            values.shape,
+            values.dtype,
+            (min(len(values), 35040),),
+            (name,),
+            data=values,
+            attrs=attrs,
+        )
+    for name, field in FIELDS.items():
+        create_array(
+            group,
+            name,
+            shape,
+            "f4",
+            CHUNKS,
+            ("time", "latitude", "longitude"),
+            fill_value=np.nan,
+            attrs=dict(
+                units="Wh m-2",
+                source_variable=field,
+                cell_methods="time: sum (interval: 15 minutes)",
+                interval_duration_seconds=STEP,
+                sky_condition=name.split("_", 1)[1],
+            ),
+        )
+    group.create_group("_ingest")
+    create_array(
+        group.create_group("_coverage"),
+        "present",
+        times.shape,
+        "u1",
+        (2976,),
+        ("time",),
+        fill_value=0,
+        attrs=dict(description="1 when all eight components have been ingested"),
+    )
+
+
+def ingest_month(path, guard, task, manifest, receipt, heartbeat, expected_snapshot=None):
+    req = task["payload"]
+    year, month = int(req["year"][0]), int(req["month"][0])
+    expected = interval_ends(year, month)
+    start = (month_start(year, month) - month_start(FIRST, 1)) // STEP
+    window = slice(start, start + len(expected))
+    repo = repository(guard.path(STORE))
+    previous = already_committed(repo, task)
+    if expected_snapshot:
+        require(
+            previous and previous[0] == expected_snapshot, "CAMS manifest has no matching snapshot"
+        )
+    if previous:
+        snapshot, marker = previous
+        require(marker["source_sha256"] == receipt["sha256"], "Committed CAMS source has changed")
+        return snapshot, marker["validation"]
+    session = repo.writable_session("main")
+    group = zarr.open_group(session.store, mode="a", use_consolidated=False)
+    layout(group)
+    present = group["_coverage/present"]
+    require(not np.any(present[window]), "CAMS month already ingested by another task")
+    counts = {n: np.zeros((len(LAT), len(LON)), dtype="i4") for n in FIELDS}
+    missing_intervals = {n: 0 for n in FIELDS}
+    closure = {s: dict(max_abs_wh_m2=0.0, count=0) for s in SKIES.values()}
+    with ExitStack() as stack:
+        fields, meta = open_month(stack, path, year, month, expected)
+        i = 0
+        while i < len(expected):
+            guard.check()
+            end = min(len(expected), i + CHUNKS[0] - (start + i) % CHUNKS[0])
+            target = slice(start + i, start + end)
+            slabs = {}
+            for name, (v, iy, ix) in fields.items():
+                values = np.ma.filled(v[i:end], np.nan).astype("f4")[:, iy, ix]
+                counts[name] += np.isfinite(values).sum(axis=0, dtype="i4")
+                missing_intervals[name] += int((~np.isfinite(values).any(axis=(1, 2))).sum())
+                slabs[name] = values
+                group[name][target] = values
+                require(
+                    np.array_equal(group[name][target], values, equal_nan=True),
+                    "CAMS read-back mismatch",
+                )
+            for sky, result in closure.items():
+                diff = np.abs(slabs["ghi_" + sky] - slabs["bhi_" + sky] - slabs["dhi_" + sky])
+                valid = np.isfinite(diff)
+                if valid.any():
+                    result["count"] += int(valid.sum())
+                    result["max_abs_wh_m2"] = max(result["max_abs_wh_m2"], float(diff[valid].max()))
+            i = end
+            heartbeat({"intervals_checked": end, "month": f"{year}-{month:02d}"})
+    for name, count in counts.items():
+        require(count.any(), "Entire CAMS field is missing")
+        meta[name].update(
+            valid_values=int(count.sum()),
+            pixels_missing_entire_month=int((count == 0).sum()),
+            intermittent_missing_values=int((len(expected) - count[count > 0]).sum()),
+            intervals_with_no_data=missing_intervals[name],
+        )
+    for result in closure.values():
+        require(
+            result["count"] > 0 and result["max_abs_wh_m2"] <= 2.401,
+            "CAMS horizontal component closure failed",
+        )
+    validation = dict(
+        fields=meta,
+        closure=closure,
+        interval_count=len(expected),
+        first_interval_end_epoch=int(expected[0]),
+        last_interval_end_epoch=int(expected[-1]),
+        readback="All eight arrays compared before commit",
+    )
+    present[window] = 1
+    snapshot = finish_commit(
+        repo,
+        session,
+        group,
+        task,
+        guard,
+        manifest,
+        dict(
+            time_indices=[window.start, window.stop],
+            validation=validation,
+            source_sha256=receipt["sha256"],
+        ),
+    )
+    return snapshot, validation
+
+
+def acquire_cams(task, state, guard, config, heartbeat):
+    req = task["payload"]
+    year, month = int(req["year"][0]), int(req["month"][0])
+    require(
+        FIRST <= year < STOP and 1 <= month <= 12 and req == selection(year, month),
+        "Unexpected ADS selection",
+    )
+    path = guard.path(raw_path(req))
+    receipt, job = retrieve(
+        task, state, guard, config, heartbeat, DATASET, req, path, 512 * 1024**2, validate=check_zip
+    )
+    manifest = f"manifests/cams/gb/{task['id']}.json"
+    output = guard.path(manifest)
+    prior = json.loads(output.read_text()) if output.exists() else None
+    if prior:
+        require(
+            prior["receipt"]["sha256"] == receipt["sha256"]
+            and prior["request"] == req
+            and prior["task_id"] == task["id"],
+            "Prior CAMS manifest differs",
+        )
+    record = dict(
+        task_id=task["id"],
+        provider="CAMS / Copernicus ADS",
+        dataset=DATASET,
+        request=req,
+        request_id=job,
+        receipt=receipt,
+        provider_publication_time=None,
+        forecast_reference_time=None,
+        source_path=raw_path(req),
+        icechunk_path=STORE,
+        licence="CC-BY-4.0",
+        doi="10.24381/9ab61afa",
+        layout_version=1,
+    )
+    snapshot, validation = ingest_month(
+        path,
+        guard,
+        task,
+        manifest,
+        receipt,
+        heartbeat,
+        prior["icechunk_snapshot"] if prior else None,
+    )
+    record.update(validation=validation, icechunk_snapshot=snapshot, completed_at=utcnow())
+    if prior:
+        require(prior["icechunk_snapshot"] == snapshot, "CAMS snapshot changed")
+    else:
+        atomic_json(output, record)
+    return dict(bytes=receipt["bytes"], icechunk_snapshot=snapshot, manifest=manifest)

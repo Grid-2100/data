@@ -1,0 +1,346 @@
+{
+  "checked_at": "2026-12-20T20:07:30.190845+00:00",
+  "edition": "4.6_rev2",
+  "months_in_queue": 252,
+  "requested_area": [
+    61.5,
+    -9,
+    49.5,
+    2.5
+  ],
+  "grid_shape": [
+    120,
+    115
+  ],
+  "chunks": [
+    192,
+    32,
+    32
+  ],
+  "checked_months": [
+    {
+      "month": "2005-01",
+      "manifest": "manifests/cams/gb/cd74e42136460df816b1b4edd3dbdda6c1e37e605eaeea911af1ac9c02f90786.json",
+      "snapshot": "58F8ART9FBN0SR0SJG90",
+      "sha256": "b2b218f07c7e4a5ed318c02f8b3785933475430db7168afb348234ded45f1ced",
+      "received_at": "2026-12-20T20:01:17.357866+00:00",
+      "bytes": 28979203,
+      "validation": {
+        "fields": {
+          "bhi_clear_sky": {
+            "file": "v4.6_rev2_BHI_clear_2005_01.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS McClear 3.6",
+            "creation_date": "2024-06-05 14:55:32.295156",
+            "source_variable": "beam_horizontal_clear_sky_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 21099840,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 0,
+            "intervals_with_no_data": 0
+          },
+          "bhi_all_sky": {
+            "file": "v4.6_rev2_BHI_observed_cloud_2005_01.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS Radiation Service 4.6",
+            "creation_date": "2024-06-05 10:57:25.300149",
+            "source_variable": "beam_horizontal_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 20659981,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 439859,
+            "intervals_with_no_data": 44
+          },
+          "dni_clear_sky": {
+            "file": "v4.6_rev2_BNI_clear_2005_01.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS McClear 3.6",
+            "creation_date": "2024-06-05 17:14:24.848518",
+            "source_variable": "beam_normal_clear_sky_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 21099840,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 0,
+            "intervals_with_no_data": 0
+          },
+          "dni_all_sky": {
+            "file": "v4.6_rev2_BNI_observed_cloud_2005_01.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS Radiation Service 4.6",
+            "creation_date": "2024-06-05 12:53:01.643474",
+            "source_variable": "beam_normal_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 20679797,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 420043,
+            "intervals_with_no_data": 40
+          },
+          "dhi_clear_sky": {
+            "file": "v4.6_rev2_DHI_clear_2005_01.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS McClear 3.6",
+            "creation_date": "2024-06-05 16:08:23.626642",
+            "source_variable": "diffuse_horizontal_clear_sky_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 21099840,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 0,
+            "intervals_with_no_data": 0
+          },
+          "dhi_all_sky": {
+            "file": "v4.6_rev2_DHI_observed_cloud_2005_01.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS Radiation Service 4.6",
+            "creation_date": "2024-06-05 11:57:08.282216",
+            "source_variable": "diffuse_horizontal_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 20659981,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 439859,
+            "intervals_with_no_data": 44
+          },
+          "ghi_clear_sky": {
+            "file": "v4.6_rev2_GHI_clear_2005_01.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS McClear 3.6",
+            "creation_date": "2024-06-05 13:50:34.400002",
+            "source_variable": "global_horizontal_clear_sky_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 21099840,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 0,
+            "intervals_with_no_data": 0
+          },
+          "ghi_all_sky": {
+            "file": "v4.6_rev2_GHI_observed_cloud_2005_01.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS Radiation Service 4.6",
+            "creation_date": "2024-06-05 09:59:25.102192",
+            "source_variable": "global_horizontal_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 20659981,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 439859,
+            "intervals_with_no_data": 44
+          }
+        },
+        "closure": {
+          "clear_sky": {
+            "max_abs_wh_m2": 1.2000064849853516,
+            "count": 21099840
+          },
+          "all_sky": {
+            "max_abs_wh_m2": 1.2000064849853516,
+            "count": 20659981
+          }
+        },
+        "interval_count": 2976,
+        "first_interval_end_epoch": 1104538500,
+        "last_interval_end_epoch": 1107216000,
+        "readback": "All eight arrays compared before commit"
+      }
+    },
+    {
+      "month": "2025-06",
+      "manifest": "manifests/cams/gb/e34952d3fd16ad3cb326d3a39b97aeac880c953003f87a42d3c235f9ba32bf9e.json",
+      "snapshot": "EPWBK0XFA95YSH8WRE40",
+      "sha256": "0a15048b740ead5becf0d7e0264e829ef9198137ab38b5c5146bded1e6379655",
+      "received_at": "2026-12-20T19:57:14.138488+00:00",
+      "bytes": 63379608,
+      "validation": {
+        "fields": {
+          "bhi_clear_sky": {
+            "file": "v4.6_rev2_BHI_clear_2025_06.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS McClear 3.6",
+            "creation_date": "2026-05-10 22:14:37",
+            "source_variable": "beam_horizontal_clear_sky_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 20419200,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 0,
+            "intervals_with_no_data": 0
+          },
+          "bhi_all_sky": {
+            "file": "v4.6_rev2_BHI_observed_cloud_2025_06.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS Radiation Service 4.6",
+            "creation_date": "2026-05-10 22:14:37",
+            "source_variable": "beam_horizontal_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 20419200,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 0,
+            "intervals_with_no_data": 0
+          },
+          "dni_clear_sky": {
+            "file": "v4.6_rev2_BNI_clear_2025_06.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS McClear 3.6",
+            "creation_date": "2026-05-10 22:14:37",
+            "source_variable": "beam_normal_clear_sky_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 20419200,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 0,
+            "intervals_with_no_data": 0
+          },
+          "dni_all_sky": {
+            "file": "v4.6_rev2_BNI_observed_cloud_2025_06.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS Radiation Service 4.6",
+            "creation_date": "2026-05-10 22:14:38",
+            "source_variable": "beam_normal_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 20419200,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 0,
+            "intervals_with_no_data": 0
+          },
+          "dhi_clear_sky": {
+            "file": "v4.6_rev2_DHI_clear_2025_06.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS McClear 3.6",
+            "creation_date": "2026-05-10 22:14:37",
+            "source_variable": "diffuse_horizontal_clear_sky_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 20419200,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 0,
+            "intervals_with_no_data": 0
+          },
+          "dhi_all_sky": {
+            "file": "v4.6_rev2_DHI_observed_cloud_2025_06.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS Radiation Service 4.6",
+            "creation_date": "2026-05-10 22:14:37",
+            "source_variable": "diffuse_horizontal_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 20419200,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 0,
+            "intervals_with_no_data": 0
+          },
+          "ghi_clear_sky": {
+            "file": "v4.6_rev2_GHI_clear_2025_06.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS McClear 3.6",
+            "creation_date": "2026-05-10 22:14:37",
+            "source_variable": "global_horizontal_clear_sky_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 20419200,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 0,
+            "intervals_with_no_data": 0
+          },
+          "ghi_all_sky": {
+            "file": "v4.6_rev2_GHI_observed_cloud_2025_06.area-subset.61.5.2.5.49.5.-9.nc",
+            "source": "CAMS Radiation Service 4.6",
+            "creation_date": "2026-05-10 22:14:37",
+            "source_variable": "global_horizontal_irradiation",
+            "scale_factor": 1.2,
+            "fill": 255,
+            "valid_range": [
+              0,
+              253
+            ],
+            "valid_values": 20419200,
+            "pixels_missing_entire_month": 6710,
+            "intermittent_missing_values": 0,
+            "intervals_with_no_data": 0
+          }
+        },
+        "closure": {
+          "clear_sky": {
+            "max_abs_wh_m2": 1.20001220703125,
+            "count": 20419200
+          },
+          "all_sky": {
+            "max_abs_wh_m2": 1.20001220703125,
+            "count": 20419200
+          }
+        },
+        "interval_count": 2880,
+        "first_interval_end_epoch": 1748736900,
+        "last_interval_end_epoch": 1751328000,
+        "readback": "All eight arrays compared before commit"
+      }
+    }
+  ],
+  "overlap_with_shetland": {
+    "month": "2025-06",
+    "fields": 8,
+    "shape": [
+      2880,
+      14,
+      16
+    ],
+    "equal_including_nan": true
+  },
+  "native_zip_checks": "January 2005 has 44 intervals completely missing in each all-sky horizontal field and 40 in all-sky DNI. Exactly 40 are absent across all four. The nearest grid cell to Hugh Town at 49.95 N, 6.35 W is masked in every field for both months.",
+  "recovery": {
+    "month": "2005-01",
+    "same_request_id_before_and_after_service_restart": "42a972ac-d15d-4abb-a469-4f5de406b8e5",
+    "success": true
+  }
+}

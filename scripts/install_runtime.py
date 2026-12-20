@@ -5,14 +5,29 @@ Run as jack, not root. No existing project, credential or service is modified.
 
 import argparse
 import os
-import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+
+def install_file(source, target, mode):
+    if target.is_symlink():
+        raise SystemExit("Refusing to overwrite a symlink")
+    with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as stream:
+        tmp = Path(stream.name)
+        try:
+            stream.write(source.read_bytes())
+            stream.flush()
+            os.fchmod(stream.fileno(), mode)
+            os.fsync(stream.fileno())
+            tmp.replace(target)
+        finally:
+            tmp.unlink(missing_ok=True)
 
 
 def main():
@@ -24,9 +39,10 @@ def main():
     directory = Path.home() / ".config/grid-2100"
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     config_path = directory / "storage.toml"
+    if config_path.is_symlink():
+        raise SystemExit("Refusing a symlinked Grid 2100 configuration")
     if not config_path.exists():
-        shutil.copyfile(ROOT / "config/production.example.toml", config_path)
-        config_path.chmod(0o600)
+        install_file(ROOT / "config/production.example.toml", config_path, 0o600)
     config = tomllib.loads(config_path.read_text())
     guard = ArchiveGuard(config, create=True)
     Path(config["state_root"]).mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -47,16 +63,30 @@ def main():
     units.mkdir(parents=True, exist_ok=True)
     for source in (ROOT / "systemd").glob("grid2100-*"):
         destination = units / source.name
-        shutil.copyfile(source, destination)
-        destination.chmod(0o644)
+        install_file(source, destination, 0o644)
     subprocess.run(["systemctl", "--user", "daemon-reload"], check=True)
     if args.enable:
         subprocess.run(
-            ["systemctl", "--user", "enable", "--now", "grid2100-era5.timer", "grid2100-pv.timer"],
+            [
+                "systemctl",
+                "--user",
+                "enable",
+                "--now",
+                "grid2100-era5.timer",
+                "grid2100-pv.timer",
+                "grid2100-cams.timer",
+            ],
             check=True,
         )
         subprocess.run(
-            ["systemctl", "--user", "start", "grid2100-era5.service", "grid2100-pv.service"],
+            [
+                "systemctl",
+                "--user",
+                "start",
+                "grid2100-era5.service",
+                "grid2100-pv.service",
+                "grid2100-cams.service",
+            ],
             check=True,
         )
     print(

@@ -38,6 +38,7 @@ class State:
         );
         CREATE INDEX IF NOT EXISTS task_queue ON tasks(lane,status,priority);
         CREATE TABLE IF NOT EXISTS reservations(lane TEXT PRIMARY KEY, bytes INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS cooldowns(provider TEXT PRIMARY KEY, until REAL NOT NULL);
         CREATE TABLE IF NOT EXISTS events(
           sequence INTEGER PRIMARY KEY, at TEXT NOT NULL, task_id TEXT, event TEXT NOT NULL, detail TEXT
         );
@@ -53,6 +54,20 @@ class State:
         self.db.commit()
         return ident
 
+    def cooldown(self, provider, seconds):
+        with self.db:
+            self.db.execute(
+                """INSERT INTO cooldowns(provider,until) VALUES(?,?)
+                ON CONFLICT(provider) DO UPDATE SET until=MAX(until,excluded.until)""",
+                (provider, time.time() + seconds),
+            )
+
+    def remaining(self, provider):
+        row = self.db.execute(
+            "SELECT until FROM cooldowns WHERE provider=?", (provider,)
+        ).fetchone()
+        return max(0, row[0] - time.time()) if row else 0
+
     def recover(self, lane):
         # Called only while holding that lane's process lock.
         self.db.execute(
@@ -63,7 +78,7 @@ class State:
         self.db.commit()
 
     def next(self, lane):
-        if lane == "era5":
+        if lane in ("era5", "cams"):
             remote = self.db.execute(
                 "SELECT * FROM tasks WHERE lane=? AND status='pending' AND (remote_job IS NOT NULL OR submitting_at IS NOT NULL) ORDER BY priority,id LIMIT 1",
                 (lane,),
@@ -83,6 +98,23 @@ class State:
         result = dict(row)
         result["payload"] = json.loads(result["payload"])
         return result
+
+    def retry(self, ident, new_request=False):
+        clear = ",remote_job=NULL,submitting_at=NULL" if new_request else ""
+        with self.db:
+            previous = self.db.execute(
+                "SELECT remote_job,submitting_at FROM tasks WHERE id=? AND status='blocked'",
+                (ident,),
+            ).fetchone()
+            row = self.db.execute(
+                f"UPDATE tasks SET status='pending',attempts=0,next_attempt=0,error=NULL,updated_at=?{clear} WHERE id=? AND status='blocked'",
+                (utcnow(), ident),
+            )
+            if row.rowcount != 1:
+                raise ValueError("Only an existing blocked task can be retried")
+            self.event(
+                ident, "explicit_retry", dict(new_request=new_request, previous=dict(previous))
+            )
 
     def update(self, ident, **values):
         allowed = {

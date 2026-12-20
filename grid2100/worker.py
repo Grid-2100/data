@@ -1,5 +1,6 @@
 """Bounded provider work loop, imported only after filesystem confinement."""
 
+import errno
 import json
 import logging
 import random
@@ -61,13 +62,18 @@ def run(config, guard, lane, max_tasks=None):
             try:
                 # Covers raw bytes, decoded monthly buffers, new Icechunk chunks,
                 # metadata and a conservative allowance for failed writes.
-                reserve = 3 * 1024**3 if lane == "era5" else 512 * 1024**2
+                reserve = {"era5": 5 * 1024**3, "pv": 512 * 1024**2, "cams": 4 * 1024**3}[lane]
                 used = reserve_space(state, guard, lane, reserve)
                 health["archive_bytes_at_task_start"] = used
                 state.event(task["id"], "started")
-                function = {"hf": acquire_pv, "arco": acquire_arco, "cds": acquire_cds}[
-                    task["kind"]
-                ]
+                if task["kind"] == "ads":
+                    from .cams import acquire_cams
+
+                    function = acquire_cams
+                else:
+                    function = {"hf": acquire_pv, "arco": acquire_arco, "cds": acquire_cds}[
+                        task["kind"]
+                    ]
                 result = function(task, state, guard, config, heartbeat)
                 state.update(task["id"], status="done", result=canonical(result), error=None)
                 state.event(task["id"], "completed", result)
@@ -92,11 +98,30 @@ def run(config, guard, lane, max_tasks=None):
                 heartbeat(str(exc))
                 return
             except Exception as exc:
+                if isinstance(exc, OSError) and exc.errno in {
+                    errno.ENOSPC,
+                    errno.EIO,
+                    errno.EROFS,
+                    errno.ENODEV,
+                    errno.ESTALE,
+                    errno.EDQUOT,
+                }:
+                    reason = f"Storage I/O error {exc.errno}"
+                    state.update(task["id"], status="pending", error=reason)
+                    health["phase"] = "storage_paused"
+                    heartbeat(reason)
+                    return
                 attempts = task["attempts"] + 1
                 status = getattr(getattr(exc, "response", None), "status_code", None)
                 transient = isinstance(
-                    exc, (TransientFailure, requests.ConnectionError, requests.Timeout)
-                ) or (status is not None and (status == 429 or status >= 500))
+                    exc,
+                    (
+                        TransientFailure,
+                        requests.ConnectionError,
+                        requests.Timeout,
+                        requests.exceptions.ChunkedEncodingError,
+                    ),
+                ) or (status is not None and (status in (408, 429) or status >= 500))
                 if isinstance(exc, (PermanentFailure, TransientFailure)):
                     reason = str(exc)
                 else:

@@ -5,6 +5,7 @@ import json
 import os
 import re
 import time
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import requests
@@ -31,6 +32,47 @@ def digest_file(path):
     return digest.hexdigest()
 
 
+def _matches_receipt(path, receipt):
+    return (
+        receipt.get("complete") is True
+        and path.is_file()
+        and path.stat().st_size == receipt.get("bytes")
+        and digest_file(path) == receipt.get("sha256")
+    )
+
+
+def local_complete(target):
+    """Recover final files and fully received partials before asking for a signed URL.
+
+    A final path always needs local verification, even if its receipt is
+    missing. In that case download(None, ...) refuses to overwrite it.
+    """
+    target = Path(target)
+    if target.exists():
+        return True
+    pending = target.with_name(target.name + ".part.json")
+    return pending.exists() and _matches_receipt(
+        target.with_name(target.name + ".part"), json.loads(pending.read_text())
+    )
+
+
+def _strong_etag(value):
+    # Last-Modified alone is not a strong validator. Multiple revisions may
+    # share its second-resolution timestamp.
+    if value and len(value) >= 2 and value.startswith('"') and value.endswith('"'):
+        return value
+    return None
+
+
+def retry_seconds(value):
+    if value.isdigit():
+        return int(value)
+    try:
+        return max(0, parsedate_to_datetime(value).timestamp() - time.time())
+    except (TypeError, ValueError, OverflowError):
+        return 60
+
+
 def download(
     url,
     target,
@@ -45,12 +87,14 @@ def download(
     heartbeat=None,
     session=None,
     receipt_path=None,
+    request_id=None,
 ):
-    """Resume only a pinned/checksummed object or an unchanged strong validator.
+    """Resume partial transfers only with an upstream checksum.
 
     Do not persist signed URLs, credentials or arbitrary response headers.
     A completed object requires its durable receipt and checksum. A crash after
     rename but before queue completion is recovered without another transfer.
+    Pass url=None and the original source_id to prohibit network access.
     """
     target = Path(target)
     guard.check()
@@ -60,52 +104,53 @@ def download(
     )
     partial = target.with_name(target.name + ".part")
     meta_path = target.with_name(target.name + ".part.json")
-    source_id = source_id or url.split("?")[0]
-    if target.exists() and receipt_path.exists():
-        receipt = json.loads(receipt_path.read_text())
-        if receipt["source_id"] == source_id and target.stat().st_size == receipt["bytes"]:
-            if digest_file(target) == receipt["sha256"] and (
-                sha256 is None or receipt["sha256"] == sha256
-            ):
-                if validate:
-                    validate(target)
-                return receipt
-        raise PermanentFailure("Existing completed artifact failed identity/checksum validation")
-    # If rename landed before its receipt, the pending receipt contains complete
-    # hash/receipt information and can safely finish that narrow crash window.
-    if target.exists() and meta_path.exists():
-        pending = json.loads(meta_path.read_text())
+    if not source_id:
+        if url is None:
+            raise ValueError("Offline verification requires the source identifier")
+        source_id = url.split("?")[0]
+
+    def verify(path, receipt):
         if (
-            pending.get("complete")
-            and pending.get("source_id") == source_id
-            and digest_file(target) == pending["sha256"]
+            receipt.get("source_id") != source_id
+            or path.stat().st_size > max_bytes
+            or (expected_size is not None and receipt.get("bytes") != expected_size)
+            or (sha256 is not None and receipt.get("sha256") != sha256)
+            or not _matches_receipt(path, receipt)
         ):
-            if validate:
-                validate(target)
-            atomic_json(receipt_path, pending)
-            meta_path.unlink()
-            return pending
+            raise PermanentFailure("Existing artifact failed identity, size or checksum validation")
+        if validate:
+            validate(path)
+        guard.check()
+
     if target.exists():
-        raise PermanentFailure("Unmanifested destination exists; manual inspection required")
+        # The file rename may have landed just before the receipt rename.
+        record = receipt_path if receipt_path.exists() else meta_path
+        if not record.exists():
+            raise PermanentFailure("Unmanifested destination exists; manual inspection required")
+        receipt = json.loads(record.read_text())
+        verify(target, receipt)
+        if record == meta_path:
+            fsync_directory(target.parent)
+            atomic_json(receipt_path, receipt)
+            meta_path.unlink()
+        return receipt
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
     if partial.exists() and meta.get("complete") and meta.get("source_id") == source_id:
-        checksum = digest_file(partial)
-        if checksum == meta.get("sha256") and (sha256 is None or checksum == sha256):
-            if validate:
-                validate(partial)
-            guard.check()
-            os.replace(partial, target)
-            fsync_directory(target.parent)
-            atomic_json(receipt_path, meta)
-            meta_path.unlink()
-            return meta
-    if meta.get("source_id") != source_id:
-        partial.unlink(missing_ok=True)
-        meta = {}
-    offset = partial.stat().st_size if partial.exists() else 0
-    validator = meta.get("etag") or meta.get("last_modified")
-    if offset and not (sha256 or validator):
-        partial.unlink()
+        verify(partial, meta)
+        os.replace(partial, target)
+        fsync_directory(target.parent)
+        atomic_json(receipt_path, meta)
+        meta_path.unlink()
+        return meta
+    if url is None:
+        raise PermanentFailure("No completed local transfer available for offline recovery")
+    offset = (
+        partial.stat().st_size if partial.exists() and meta.get("source_id") == source_id else 0
+    )
+    validator = _strong_etag(meta.get("etag"))
+    # A server ETag cannot validate the bytes of a torn local partial.
+    # Without an upstream digest restart just this object, retaining the remote job.
+    if offset and not sha256:
         offset = 0
     request_headers = dict(headers or {})
     request_headers["Accept-Encoding"] = "identity"
@@ -135,11 +180,9 @@ def download(
             partial.unlink(missing_ok=True)
             meta_path.unlink(missing_ok=True)
             raise TransientFailure("Range no longer valid; bounded object will restart")
-        if response.status_code == 429 or response.status_code >= 500:
-            retry = response.headers.get("Retry-After", "0")
-            raise TransientFailure(
-                f"HTTP {response.status_code}", int(retry) if retry.isdigit() else 60
-            )
+        if response.status_code in (408, 429) or response.status_code >= 500:
+            retry = response.headers.get("Retry-After", "60")
+            raise TransientFailure(f"HTTP {response.status_code}", retry_seconds(retry))
         if response.status_code not in (200, 206):
             raise PermanentFailure(f"Unexpected HTTP status {response.status_code}")
         if response.headers.get("content-encoding", "identity") not in ("identity", ""):
@@ -150,15 +193,17 @@ def download(
             match = re.fullmatch(
                 r"bytes (\d+)-(\d+)/(\d+)", response.headers.get("Content-Range", "")
             )
-            if not match or int(match[1]) != offset:
+            if not offset or not match or int(match[1]) != offset:
                 raise PermanentFailure("Server returned an inconsistent byte range")
-            total = int(match[3])
+            end, total = int(match[2]), int(match[3])
+            length = response.headers.get("content-length")
             if (
-                validator
-                and (response.headers.get("etag") or response.headers.get("last-modified"))
-                != validator
-                and not sha256
+                end != total - 1
+                or end < offset
+                or (length is not None and int(length) != total - offset)
             ):
+                raise PermanentFailure("Server returned an inconsistent byte range length")
+            if validator and _strong_etag(response.headers.get("etag")) != validator and not sha256:
                 raise PermanentFailure("Source validator changed during resumed transfer")
         else:
             offset = 0
@@ -171,18 +216,22 @@ def download(
             total > max_bytes or (expected_size is not None and total != expected_size)
         ):
             raise PermanentFailure("Unexpected or excessive object size")
-        etag = response.headers.get("etag")
-        if etag and etag.startswith("W/"):
-            etag = None
+        if not offset and partial.exists():
+            # Range ignored or If-Range failed. Durably discard the old bytes
+            # before installing the new validator, including on power loss.
+            partial.unlink()
+            fsync_directory(partial.parent)
         meta = dict(
             source_id=source_id,
-            etag=etag,
+            etag=_strong_etag(response.headers.get("etag")),
             last_modified=response.headers.get("last-modified"),
-            request_started_at=meta.get("request_started_at", started),
+            request_started_at=meta.get("request_started_at", started) if offset else started,
             latest_request_started_at=started,
             resumed_from_bytes=offset,
             complete=False,
         )
+        if request_id:
+            meta["request_id"] = request_id
         atomic_json(meta_path, meta)
         received = offset
         last_check = time.monotonic()
@@ -199,6 +248,7 @@ def download(
                     if heartbeat and time.monotonic() - last_check > 10:
                         heartbeat(received)
                         last_check = time.monotonic()
+                received_at = utcnow()
                 stream.flush()
                 os.fsync(stream.fileno())
         except requests.RequestException as exc:
@@ -214,7 +264,7 @@ def download(
             raise TransientFailure("Source checksum mismatch; corrupt partial discarded")
         if validate:
             validate(partial)
-        meta.update(bytes=received, sha256=checksum, received_at=utcnow(), complete=True)
+        meta.update(bytes=received, sha256=checksum, received_at=received_at, complete=True)
         guard.check()
         atomic_json(meta_path, meta)
         os.replace(partial, target)

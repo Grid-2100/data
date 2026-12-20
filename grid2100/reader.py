@@ -1,4 +1,4 @@
-"""Read pinned ERA5 snapshots without silently treating unacquired data as NaN."""
+"""Read pinned ERA5 and CAMS snapshots without silently treating unacquired data as NaN."""
 
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,10 +16,12 @@ def timestamp(value):
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
+    if parsed.microsecond:
+        raise ValueError("Fractional seconds cannot identify a whole grid interval")
     return int(parsed.timestamp())
 
 
-class Era5Reader:
+class _SnapshotReader:
     """The snapshot is fixed on opening, even while acquisition continues."""
 
     def __init__(self, path, *, snapshot_id=None):
@@ -34,6 +36,8 @@ class Era5Reader:
         self.snapshot_id = self.session.snapshot_id
         self.group = zarr.open_group(self.session.store, mode="r", use_consolidated=False)
 
+
+class Era5Reader(_SnapshotReader):
     def read_window(
         self, variable, start, end_exclusive, *, pressure_level=None, max_bytes=512 * 1024**2
     ):
@@ -75,20 +79,80 @@ class Era5Reader:
         present = group["_coverage/present"][
             coverage_prefix + (time_slice, slice(None), slice(None))
         ]
-        if not np.all(present == 1):
+        expected = (t1 - t0, 3, 3)
+        if isinstance(coordinate, np.ndarray):
+            expected = (len(coordinate), *expected)
+        times = group["time"][time_slice]
+        if (
+            present.shape != expected
+            or not np.all(present == 1)
+            or not np.array_equal(times, np.arange(first, last, 3600))
+        ):
             raise IncompleteCoverage("Some requested hours or spatial tiles have not been ingested")
         count = (t1 - t0) * group["latitude"].shape[0] * group["longitude"].shape[0]
         if isinstance(coordinate, np.ndarray):
             count *= len(coordinate)
         if count * np.dtype("f4").itemsize > max_bytes:
             raise ValueError("Requested window exceeds the reader's memory bound")
+        interval = (
+            variable == "fg10" or "Accumulated" in group[variable].attrs["temporal_semantics"]
+        )
         return dict(
             values=group[variable][data_selection],
-            time=group["time"][time_slice],
+            time=times,
+            interval_start=times - 3600 if interval else None,
+            interval_end=times if interval else None,
             latitude=group["latitude"][:],
             longitude=group["longitude"][:],
             pressure_level=coordinate,
             units=group[variable].attrs["units"],
             snapshot_id=self.snapshot_id,
             temporal_semantics=group[variable].attrs["temporal_semantics"],
+        )
+
+
+class CamsReader(_SnapshotReader):
+    def read_window(self, variable, start, end_exclusive, *, max_bytes=512 * 1024**2):
+        """Return intervals starting in [start, end_exclusive), with explicit UTC bounds."""
+        group = self.group
+        if variable not in group.attrs["variables"]:
+            raise KeyError(variable)
+        step = group[variable].attrs["interval_duration_seconds"]
+        first, last = timestamp(start), timestamp(end_exclusive)
+        if (
+            step != 900
+            or not group["time"].attrs["interval_end"]
+            or first % step
+            or last % step
+            or last <= first
+        ):
+            raise ValueError("Use increasing UTC bounds on 15-minute boundaries")
+        origin = int(group["time"][0]) - step
+        lo, hi = (first - origin) // step, (last - origin) // step
+        if (
+            lo < 0
+            or hi > group["time"].shape[0]
+            or group["_coverage/present"].shape != group["time"].shape
+            or not np.all(group["_coverage/present"][lo:hi] == 1)
+        ):
+            raise IncompleteCoverage("CAMS intervals have not been acquired for this entire window")
+        size = (
+            (hi - lo)
+            * group["latitude"].shape[0]
+            * group["longitude"].shape[0]
+            * group[variable].dtype.itemsize
+        )
+        if size > max_bytes:
+            raise ValueError("Requested window exceeds the reader's memory bound")
+        ends = group["time"][lo:hi]
+        if not np.array_equal(ends, np.arange(first + step, last + step, step)):
+            raise IncompleteCoverage("Unexpected CAMS time axis")
+        return dict(
+            values=group[variable][lo:hi],
+            interval_start=ends - step,
+            interval_end=ends,
+            latitude=group["latitude"][:],
+            longitude=group["longitude"][:],
+            units=group[variable].attrs["units"],
+            snapshot_id=self.snapshot_id,
         )

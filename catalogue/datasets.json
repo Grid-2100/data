@@ -412,9 +412,9 @@
         }
       ],
       "validation": {
-        "status": "one-hour integration passed; full monthly acquisition running",
-        "checked_at": "2026-12-20T18:54:44.235144+00:00",
-        "evidence": "docs/diagnostics/recovery-validation-2026-12-20.json"
+        "status": "January 2016 fully checked, acquisition underway",
+        "checked_at": "2026-12-20T20:07:30.190845+00:00",
+        "evidence": "docs/diagnostics/era5-bitmap-repair-2026-12-20.json"
       }
     },
     {
@@ -514,7 +514,7 @@
     {
       "id": "cams-gridded-solar-gb",
       "stage": "raw",
-      "status": "proposed",
+      "status": "acquiring",
       "provider": "Copernicus CAMS / ADS",
       "product": "CAMS gridded solar radiation",
       "version": "4.6_rev2",
@@ -543,8 +543,18 @@
         "temporal_resolution": "PT15M",
         "advertised_start": "2005-01-01",
         "advertised_end": "2025-12-31",
-        "actual_grid_centres_and_land_mask": "Small northern pilot validated; entire GB mask/history not yet checked",
-        "coverage_kind": "planned_selection_not_local_availability"
+        "actual_grid_centres_and_land_mask": "49.55 to 61.45 N, -8.95 to 2.45 E in steps of 0.1 degree. 6710 pixels masked throughout each of two verified months.",
+        "coverage_kind": "Target window, see monthly receipts and _coverage/present for acquired intervals",
+        "shape_lat_lon": [
+          120,
+          115
+        ],
+        "interval_count_target": 736320,
+        "months_target": 252,
+        "known_gaps": [
+          "Hugh Town, Isles of Scilly, masked in both initial months",
+          "January 2005 includes 40 quarter-hours absent across all four all-sky components and four more missing for horizontal components"
+        ]
       },
       "variables": [
         {
@@ -589,20 +599,22 @@
         }
       ],
       "time_semantics": {
-        "valid_time": "UTC valid time; retain interval bounds and native time encoding.",
+        "valid_time": "UTC end of 15-minute irradiation interval. First label 2005-01-01 00:15, final target label 2026-01-01 00:00.",
         "forecast_reference_time": "Not applicable: satellite-based radiation estimate; no forecast issue time.",
         "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
         "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/cams/solar-radiation/4.6_rev2/gb",
+          "format": "Monthly ZIP with eight NetCDF files",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/cams/gb"
+        }
+      ],
       "validation": {
-        "status": "ADS_authenticated_small_pilot_passed_bulk_not_started",
-        "checked_at": "2026-12-20T18:54:44.235144+00:00",
-        "evidence": "docs/diagnostics/cams-pilot-validation-2026-12-20.json",
-        "limitations": [
-          "Only the June 2025 Shetland pilot acquired; full GB archive remains proposed.",
-          "No gridded 2026 availability advertised."
-        ]
+        "status": "Initial GB months validated, backfill underway",
+        "checked_at": "2026-12-20T20:07:30.190845+00:00",
+        "evidence": "docs/diagnostics/cams-gb-2026-12-20.json"
       }
     },
     {
@@ -2930,231 +2942,264 @@
           "units": "K",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "2t",
-          "grib_parameter_id": 167
+          "grib_parameter_id": 167,
+          "array_name": "t2m"
         },
         {
           "name": "2m_dewpoint_temperature",
           "units": "K",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "2d",
-          "grib_parameter_id": 168
+          "grib_parameter_id": 168,
+          "array_name": "d2m"
         },
         {
           "name": "skin_temperature",
           "units": "K",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "skt",
-          "grib_parameter_id": 235
+          "grib_parameter_id": 235,
+          "array_name": "skt"
         },
         {
           "name": "10m_u_component_of_wind",
           "units": "m s**-1",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "10u",
-          "grib_parameter_id": 165
+          "grib_parameter_id": 165,
+          "array_name": "u10"
         },
         {
           "name": "10m_v_component_of_wind",
           "units": "m s**-1",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "10v",
-          "grib_parameter_id": 166
+          "grib_parameter_id": 166,
+          "array_name": "v10"
         },
         {
           "name": "100m_u_component_of_wind",
           "units": "m s**-1",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "100u",
-          "grib_parameter_id": 228246
+          "grib_parameter_id": 228246,
+          "array_name": "u100"
         },
         {
           "name": "100m_v_component_of_wind",
           "units": "m s**-1",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "100v",
-          "grib_parameter_id": 228247
+          "grib_parameter_id": 228247,
+          "array_name": "v100"
         },
         {
           "name": "10m_wind_gust_since_previous_post_processing",
           "units": "m s**-1",
           "temporal_semantics": "Maximum since previous post-processing; preserve GRIB interval.",
           "grib_short_name": "10fg",
-          "grib_parameter_id": 49
+          "grib_parameter_id": 49,
+          "array_name": "fg10"
         },
         {
           "name": "total_cloud_cover",
           "units": "(0 - 1)",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "tcc",
-          "grib_parameter_id": 164
+          "grib_parameter_id": 164,
+          "array_name": "tcc"
         },
         {
           "name": "low_cloud_cover",
           "units": "(0 - 1)",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "lcc",
-          "grib_parameter_id": 186
+          "grib_parameter_id": 186,
+          "array_name": "lcc"
         },
         {
           "name": "medium_cloud_cover",
           "units": "(0 - 1)",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "mcc",
-          "grib_parameter_id": 187
+          "grib_parameter_id": 187,
+          "array_name": "mcc"
         },
         {
           "name": "high_cloud_cover",
           "units": "(0 - 1)",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "hcc",
-          "grib_parameter_id": 188
+          "grib_parameter_id": 188,
+          "array_name": "hcc"
         },
         {
           "name": "surface_pressure",
           "units": "Pa",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "sp",
-          "grib_parameter_id": 134
+          "grib_parameter_id": 134,
+          "array_name": "sp"
         },
         {
           "name": "mean_sea_level_pressure",
           "units": "Pa",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "msl",
-          "grib_parameter_id": 151
+          "grib_parameter_id": 151,
+          "array_name": "msl"
         },
         {
           "name": "boundary_layer_height",
           "units": "m",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "blh",
-          "grib_parameter_id": 159
+          "grib_parameter_id": 159,
+          "array_name": "blh"
         },
         {
           "name": "total_precipitation",
           "units": "m",
           "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
           "grib_short_name": "tp",
-          "grib_parameter_id": 228
+          "grib_parameter_id": 228,
+          "array_name": "tp"
         },
         {
           "name": "snowfall",
           "units": "m of water equivalent",
           "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
           "grib_short_name": "sf",
-          "grib_parameter_id": 144
+          "grib_parameter_id": 144,
+          "array_name": "sf"
         },
         {
           "name": "snow_depth",
           "units": "m of water equivalent",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "sd",
-          "grib_parameter_id": 141
+          "grib_parameter_id": 141,
+          "array_name": "sd"
         },
         {
           "name": "soil_temperature_level_1",
           "units": "K",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "stl1",
-          "grib_parameter_id": 139
+          "grib_parameter_id": 139,
+          "array_name": "stl1"
         },
         {
           "name": "soil_temperature_level_2",
           "units": "K",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "stl2",
-          "grib_parameter_id": 170
+          "grib_parameter_id": 170,
+          "array_name": "stl2"
         },
         {
           "name": "soil_temperature_level_3",
           "units": "K",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "stl3",
-          "grib_parameter_id": 183
+          "grib_parameter_id": 183,
+          "array_name": "stl3"
         },
         {
           "name": "soil_temperature_level_4",
           "units": "K",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "stl4",
-          "grib_parameter_id": 236
+          "grib_parameter_id": 236,
+          "array_name": "stl4"
         },
         {
           "name": "volumetric_soil_water_layer_1",
           "units": "m**3 m**-3",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "swvl1",
-          "grib_parameter_id": 39
+          "grib_parameter_id": 39,
+          "array_name": "swvl1"
         },
         {
           "name": "volumetric_soil_water_layer_2",
           "units": "m**3 m**-3",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "swvl2",
-          "grib_parameter_id": 40
+          "grib_parameter_id": 40,
+          "array_name": "swvl2"
         },
         {
           "name": "volumetric_soil_water_layer_3",
           "units": "m**3 m**-3",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "swvl3",
-          "grib_parameter_id": 41
+          "grib_parameter_id": 41,
+          "array_name": "swvl3"
         },
         {
           "name": "volumetric_soil_water_layer_4",
           "units": "m**3 m**-3",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "swvl4",
-          "grib_parameter_id": 42
+          "grib_parameter_id": 42,
+          "array_name": "swvl4"
         },
         {
           "name": "sea_surface_temperature",
           "units": "K",
           "temporal_semantics": "Instantaneous value at valid time.",
           "grib_short_name": "sst",
-          "grib_parameter_id": 34
+          "grib_parameter_id": 34,
+          "array_name": "sst"
         },
         {
           "name": "surface_sensible_heat_flux",
           "units": "J m**-2",
           "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
           "grib_short_name": "sshf",
-          "grib_parameter_id": 146
+          "grib_parameter_id": 146,
+          "array_name": "sshf"
         },
         {
           "name": "surface_latent_heat_flux",
           "units": "J m**-2",
           "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
           "grib_short_name": "slhf",
-          "grib_parameter_id": 147
+          "grib_parameter_id": 147,
+          "array_name": "slhf"
         },
         {
           "name": "surface_solar_radiation_downwards",
           "units": "J m**-2",
           "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
           "grib_short_name": "ssrd",
-          "grib_parameter_id": 169
+          "grib_parameter_id": 169,
+          "array_name": "ssrd"
         },
         {
           "name": "total_sky_direct_solar_radiation_at_surface",
           "units": "J m**-2",
           "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
           "grib_short_name": "fdir",
-          "grib_parameter_id": 228021
+          "grib_parameter_id": 228021,
+          "array_name": "fdir"
         },
         {
           "name": "surface_solar_radiation_downward_clear_sky",
           "units": "J m**-2",
           "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
           "grib_short_name": "ssrdc",
-          "grib_parameter_id": 228129
+          "grib_parameter_id": 228129,
+          "array_name": "ssrdc"
         },
         {
           "name": "clear_sky_direct_solar_radiation_at_surface",
           "units": "J m**-2",
           "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
           "grib_short_name": "cdir",
-          "grib_parameter_id": 228022
+          "grib_parameter_id": 228022,
+          "array_name": "cdir"
         }
       ],
       "time_semantics": {
@@ -3246,42 +3291,48 @@
           "units": "K",
           "temporal_semantics": "Instantaneous pressure-level value at valid time.",
           "grib_short_name": "t",
-          "grib_parameter_id": 130
+          "grib_parameter_id": 130,
+          "array_name": "t"
         },
         {
           "name": "relative_humidity",
           "units": "%",
           "temporal_semantics": "Instantaneous pressure-level value at valid time.",
           "grib_short_name": "r",
-          "grib_parameter_id": 157
+          "grib_parameter_id": 157,
+          "array_name": "r"
         },
         {
           "name": "u_component_of_wind",
           "units": "m s**-1",
           "temporal_semantics": "Instantaneous pressure-level value at valid time.",
           "grib_short_name": "u",
-          "grib_parameter_id": 131
+          "grib_parameter_id": 131,
+          "array_name": "u"
         },
         {
           "name": "v_component_of_wind",
           "units": "m s**-1",
           "temporal_semantics": "Instantaneous pressure-level value at valid time.",
           "grib_short_name": "v",
-          "grib_parameter_id": 132
+          "grib_parameter_id": 132,
+          "array_name": "v"
         },
         {
           "name": "geopotential",
           "units": "m**2 s**-2",
           "temporal_semantics": "Instantaneous pressure-level value at valid time.",
           "grib_short_name": "z",
-          "grib_parameter_id": 129
+          "grib_parameter_id": 129,
+          "array_name": "z"
         },
         {
           "name": "vertical_velocity",
           "units": "Pa s**-1",
           "temporal_semantics": "Instantaneous pressure-level value at valid time.",
           "grib_short_name": "w",
-          "grib_parameter_id": 135
+          "grib_parameter_id": 135,
+          "array_name": "w"
         }
       ],
       "time_semantics": {
@@ -3298,9 +3349,9 @@
         }
       ],
       "validation": {
-        "status": "one-hour integration passed; full monthly acquisition running",
-        "checked_at": "2026-12-20T18:54:44.235144+00:00",
-        "evidence": "docs/diagnostics/recovery-validation-2026-12-20.json"
+        "status": "January 2016 fully checked, acquisition underway",
+        "checked_at": "2026-12-20T20:07:30.190845+00:00",
+        "evidence": "docs/diagnostics/era5-bitmap-repair-2026-12-20.json"
       },
       "derived_from": [
         "era5-pressure-levels-region"
@@ -3315,6 +3366,9 @@
           32,
           32
         ]
+      },
+      "superseded_snapshots": {
+        "WEXJGCDJHQYXQ4C8TVC0": "Use 59Z1WFNDH8ADZ9NZY2Q0 or a later descendant for January 2016"
       }
     },
     {
@@ -3353,42 +3407,50 @@
         {
           "name": "geopotential",
           "units": "m2 s-2",
-          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB.",
+          "array_name": "z"
         },
         {
           "name": "land_sea_mask",
           "units": "1",
-          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB.",
+          "array_name": "lsm"
         },
         {
           "name": "soil_type",
           "units": "category",
-          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB.",
+          "array_name": "slt"
         },
         {
           "name": "type_of_high_vegetation",
           "units": "category",
-          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB.",
+          "array_name": "tvh"
         },
         {
           "name": "type_of_low_vegetation",
           "units": "category",
-          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB.",
+          "array_name": "tvl"
         },
         {
           "name": "high_vegetation_cover",
           "units": "1",
-          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB.",
+          "array_name": "cvh"
         },
         {
           "name": "low_vegetation_cover",
           "units": "1",
-          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB.",
+          "array_name": "cvl"
         },
         {
           "name": "standard_deviation_of_orography",
           "units": "m",
-          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB.",
+          "array_name": "sdor"
         }
       ],
       "time_semantics": {
@@ -3629,14 +3691,140 @@
       "derived_from": [
         "cams-shetland-pilot-raw"
       ]
+    },
+    {
+      "id": "cams-gridded-solar-gb-icechunk",
+      "stage": "standardised",
+      "status": "acquiring",
+      "provider": "Copernicus CAMS / ADS",
+      "product": "CAMS gridded solar radiation",
+      "version": "4.6_rev2",
+      "sources": [
+        "https://ads.atmosphere.copernicus.eu/datasets/cams-gridded-solar-radiation",
+        "https://www.soda-pro.com/help/cams-services/cams-radiation-service/download-gridded-dataset"
+      ],
+      "licence": {
+        "identifier": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Copernicus CAMS gridded solar radiation, version 4.6_rev2, DOI 10.24381/9ab61afa; retain licence and modification statement.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-20"
+      },
+      "coverage": {
+        "bounds_north_west_south_east": [
+          61.5,
+          -9,
+          49.5,
+          2.5
+        ],
+        "spatial_resolution_degrees": [
+          0.1,
+          0.1
+        ],
+        "temporal_resolution": "PT15M",
+        "advertised_start": "2005-01-01",
+        "advertised_end": "2025-12-31",
+        "actual_grid_centres_and_land_mask": "49.55 to 61.45 N, -8.95 to 2.45 E in steps of 0.1 degree. 6710 pixels masked throughout each of two verified months.",
+        "coverage_kind": "Target window, see monthly receipts and _coverage/present for acquired intervals",
+        "shape_lat_lon": [
+          120,
+          115
+        ],
+        "interval_count_target": 736320,
+        "months_target": 252,
+        "known_gaps": [
+          "Hugh Town, Isles of Scilly, masked in both initial months",
+          "January 2005 includes 40 quarter-hours absent across all four all-sky components and four more missing for horizontal components"
+        ]
+      },
+      "variables": [
+        {
+          "name": "bhi_clear_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        },
+        {
+          "name": "bhi_all_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        },
+        {
+          "name": "dni_clear_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        },
+        {
+          "name": "dni_all_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        },
+        {
+          "name": "dhi_clear_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        },
+        {
+          "name": "dhi_all_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        },
+        {
+          "name": "ghi_clear_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        },
+        {
+          "name": "ghi_all_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "UTC end of 15-minute irradiation interval. First label 2005-01-01 00:15, final target label 2026-01-01 00:00.",
+        "forecast_reference_time": "Not applicable: satellite-based radiation estimate; no forecast issue time.",
+        "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
+        "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
+      },
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/cams/4.6_rev2/gb.icechunk",
+          "format": "Icechunk / Zarr v3",
+          "availability": "Per-interval _coverage/present and monthly validation summaries"
+        }
+      ],
+      "validation": {
+        "status": "Initial GB months validated, backfill underway",
+        "checked_at": "2026-12-20T20:07:30.190845+00:00",
+        "evidence": "docs/diagnostics/cams-gb-2026-12-20.json"
+      },
+      "derived_from": [
+        "cams-gridded-solar-gb"
+      ],
+      "layout": {
+        "chunks": [
+          192,
+          32,
+          32
+        ],
+        "dimensions": [
+          "time",
+          "latitude",
+          "longitude"
+        ],
+        "dtype": "float32",
+        "compression": "Zstd level 3 / bitshuffle",
+        "latitude_order": "ascending",
+        "grid2100_layout_version": 1
+      }
     }
   ],
   "authorised_bulk_datasets": [
     "era5-single-levels-region",
     "era5-pressure-levels-region",
     "era5-static-region",
-    "ocf-uk-pv"
+    "ocf-uk-pv",
+    "cams-gridded-solar-gb"
   ],
   "operational_runbook": "docs/operations.md",
-  "updated_at": "2026-12-20T18:54:44.235144+00:00"
+  "updated_at": "2026-12-20T20:07:30.190845+00:00"
 }

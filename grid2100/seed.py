@@ -10,6 +10,13 @@ def seed(state, config):
     manifest = json.loads(
         (PROJECT / "docs/diagnostics/provider-probes-2026-12-20.json").read_text()
     )["huggingface"]
+    if (
+        manifest["sha"] != "02f17566e1b1a56dc8fd25cfabec67f065066e07"
+        or not manifest["tree_matches_siblings"]
+        or len({x["path"] for x in manifest["files"]}) != 263
+        or sum(x["size"] for x in manifest["files"]) != 6249299834
+    ):
+        raise ValueError("Incomplete or unpinned UK PV manifest")
     for index, item in enumerate(manifest["files"]):
         payload = dict(
             revision=manifest["sha"],

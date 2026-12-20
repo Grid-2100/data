@@ -10,17 +10,16 @@ import eccodes as ec
 import numcodecs
 import numpy as np
 import requests
-import yaml
 
 BASE = "https://arco.datastores.ecmwf.int/cadl-arco-geo-002/arco/reanalysis_era5_single_levels/sfc/geoChunked.zarr"
 
 
 def main():
     logging.disable(logging.CRITICAL)
-    cfg = yaml.safe_load((Path.home() / ".cdsapirc").read_text())
-    assert cfg["url"] == "https://cds.climate.copernicus.eu/api"
+    from grid2100.copernicus import copernicus_key
+
     session = requests.Session()
-    session.headers["Authorization"] = "Bearer " + cfg["key"]
+    session.headers["Authorization"] = "Bearer " + copernicus_key()
     output = Path("scratch/arco-pilot")
     output.mkdir(parents=True, exist_ok=True)
     receipts = []
@@ -114,13 +113,13 @@ def main():
         comparisons=comparisons,
         passed=all(x["passed"] for x in comparisons),
     )
-    Path("docs/diagnostics/arco-pilot-2026-12-20.json").write_text(
-        json.dumps(report, indent=2) + "\n"
-    )
+    (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
     if not report["passed"]:
         raise SystemExit(1)
 
 
 if __name__ == "__main__":
-    main()
+    from _diagnostic import run_exclusive
+
+    run_exclusive(main)

@@ -1,17 +1,18 @@
 # Unattended acquisition and recovery
 
 Deployed 20 December 2026. This supersedes the pre-implementation status in the
-original acquisition assessment. ERA5 and the pinned public OCF UK PV snapshot
-are enabled for bulk acquisition. ENS reuse, CAMS bulk history and live electricity
-collectors remain on hold.
+original acquisition assessment. The authorised backfills are ERA5, CAMS GB and the
+pinned public OCF UK PV snapshot. ENS reuse and live collection remain on hold.
+See the [adversarial reviews and recovery checks](downloader-review-2026-12-20.md).
 
 ## Running work
 
 | Lane | Work | Deployment status |
 | --- | --- | --- |
-| ERA5 | 810 ECMWF ARCO tasks; 624 monthly CDS selections and one static selection | Running; ARCO pilot, initial tiles, static fields and January 2016 single-level month passed. |
+| ERA5 | 810 ECMWF ARCO tasks; 624 monthly CDS selections and one static selection | Running; ARCO pilot, initial tiles, static fields and both January 2016 months verified. |
 | PV | 263 pinned Hugging Face files | Complete: 6,249,299,834 bytes (5.82 GiB). |
-| CAMS pilot | June 2025, small Shetland box, all eight radiation fields | Validated and saved in Icechunk; no bulk worker queued. |
+| CAMS pilot | June 2025, small Shetland box, all eight radiation fields | Validated and saved separately. |
+| CAMS GB | 252 monthly ADS requests, January 2005 through December 2025 | Backfill running. See manifests for the acquired months and masks. |
 
 The ERA5 queue covers 2001-01-01 through **2026-12-14 23:00 UTC**, a fixed initial
 backfill cutoff. It does not yet add new days or reconcile later ERA5T revisions.
@@ -20,8 +21,13 @@ data are available. Read coverage metadata before using any window. January 2016
 single- and pressure-level requests have early priority to exercise both full
 monthly conversion paths, then ARCO history runs ahead of remaining CDS months.
 
-One ERA5 worker limits the project to one active Copernicus job and checks CDS
-and ADS account jobs before submitting another. PV has a separate worker. CDS
+CAMS and ERA5 run under separate user services. They serialise CDS, ADS and
+direct ARCO transfers with a shared file lock and check both accounts before
+new jobs. Local conversion can proceed as the other service downloads. A worker
+waiting for `copernicus.lock` can have an older heartbeat. Check the other
+service before assuming a stall. A job still queued after an hour yields the
+lock and reconnects on a later timer tick. Rate-limit delays persist in SQLite.
+PV has its own worker. CDS
 preparation/queues dominate completion time: allow days to weeks for 624 monthly
 requests. Pilot timing is not a reliable full-history ETA; use completed monthly
 durations to refine it. No requester-pays storage, paid APIs or cloud compute are
@@ -63,14 +69,17 @@ raw/
   ecmwf/era5/{single,pressure,static}/YEAR/MONTH/<task-id>.grib
   ecmwf/era5-arco/assessment-2026-12-20/  # selected original objects
   ocf/uk-pv/02f17566e1b1a56dc8fd25cfabec67f065066e07/
+  cams/solar-radiation/4.6_rev2/gb/YEAR/MM.zip
   cams/solar-radiation/4.6_rev2/pilot-shetland-2025-06/provider-response.zip
 standardised/
   era5/gb-surroundings/{single-levels,pressure-levels,static}.icechunk/
+  cams/4.6_rev2/gb.icechunk/
   cams/4.6_rev2/pilot-shetland-2025-06.icechunk/
 manifests/
   era5/<task-id>.json
   uk-pv/<task-id>.json
   uk-pv/receipts/<task-id>.json
+  cams/gb/<task-id>.json
   cams/pilot-shetland-2025-06.json
 ```
 
@@ -92,6 +101,7 @@ values as scaled instantaneous samples (W = value × 12), not integrated energy.
 | ERA5 single levels | Hourly UTC; ascending latitude 47…63, longitude -16…6; 65 × 89 at 0.25° | `(168, 32, 32)` |
 | ERA5 pressure levels | Same, with 1000, 975, 950, 925, 900, 850, 700, 500 hPa | `(168, 1, 32, 32)` |
 | Static | Same latitude/longitude | Spatial tiles |
+| CAMS GB | 736,320 UTC interval ends, 120 × 115 centres at 0.1° | `(192, 32, 32)`, two days per time chunk |
 | CAMS pilot | 15-minute interval ends, 14 × 16 grid | `(192, 32, 32)` (two days per time chunk) |
 
 Weather values use float32 with lossless Zstd/bitshuffle compression. A full ERA5
@@ -107,8 +117,8 @@ W/m² over its interval. Preserve source interval and sign conventions when deri
 features. CAMS Wh/m² per 15-minute interval multiplied by 4 gives mean W/m².
 Do not treat accumulated energy as instantaneous irradiance.
 
-Every commit includes `_ingest/<task-id>`, linked to a manifest. `_coverage/present`
-marks field, level where relevant, hour and spatial tile: zero means unacquired;
+Every production ingestion includes `_ingest/<task-id>`, linked to a manifest. `_coverage/present`
+for ERA5 marks field, level where relevant, hour and spatial tile: zero means unacquired;
 one means ingested even when a provider value is legitimately NaN. `_provenance`
 retains GRIB metadata. Actual receipt times live in manifests; publication times
 remain null unless supplied. Never backdate receipt timestamps.
@@ -131,6 +141,25 @@ reopen an exact version. Returned numeric data are capped at 512 MiB per read.
 Direct Zarr access is possible, but must retain coverage checks. The current
 runtime uses Zarr directly and has no pandas/xarray dependency.
 
+ERA5 windows select **valid time labels** in [start, end). For accumulations
+and maximum gust the returned interval ends at the valid time. To cover a UTC day
+of hourly energy, request labels from 01:00 through the following midnight inclusive.
+
+CAMS windows select **interval starts** in [start, end). This returns all 96
+quarters for June 1, with the last interval ending at June 2 midnight.
+
+```python
+from grid2100.reader import CamsReader
+
+cams = CamsReader("/mnt/wd_18tb/data/grid-2100/standardised/cams/4.6_rev2/gb.icechunk")
+day = cams.read_window("ghi_all_sky", "2025-06-01", "2025-06-02")
+mean_w_m2 = day["values"] * 4
+```
+
+The returned `interval_start` and `interval_end` are Unix seconds UTC.
+For CAMS, `_coverage/present` has one flag per time. One means all eight
+fields were ingested. Provider gaps and masked pixels remain NaN.
+
 ## Configuration and credentials
 
 - Config: `~/.config/grid-2100/storage.toml` (0600), from
@@ -141,7 +170,7 @@ runtime uses Zarr directly and has no pandas/xarray dependency.
   Jack accepted the product terms.
 - PV: `~/.config/grid-2100/credentials/hf-token` (0600), securely copied from the
   available token; workers do not depend on an interactive environment variable.
-- Units: `~/.config/systemd/user/grid2100-{era5,pv}.{service,timer}`.
+- Units: `~/.config/systemd/user/grid2100-{era5,cams,pv}.{service,timer}`.
 
 Never commit credentials or log signed provider URLs. Use consistent SQLite
 backup when preserving queue state; copying only the database during WAL activity
@@ -154,8 +183,8 @@ Run from `/home/jack/dev/grid-2100`:
 
 ```bash
 .venv/bin/python -m grid2100 status
-systemctl --user status grid2100-era5.service grid2100-pv.service
-journalctl --user -u grid2100-era5.service -n 30 --no-pager
+systemctl --user status grid2100-era5.service grid2100-cams.service grid2100-pv.service
+journalctl --user -u grid2100-era5.service -u grid2100-cams.service -n 30 --no-pager
 systemctl --user list-timers 'grid2100-*'
 ```
 
@@ -168,6 +197,8 @@ systemctl --user stop grid2100-era5.timer grid2100-era5.service
 systemctl --user start grid2100-era5.timer grid2100-era5.service
 ```
 
+Use `grid2100-cams` in the same commands to pause and resume CAMS.
+
 Network/429/5xx errors receive exponential backoff, jitter and up to six attempts.
 Permanent failures or exhausted retries block the lane, shown in `status`, rather
 than silently skipping months. Resolve the cause, then:
@@ -177,21 +208,33 @@ than silently skipping months. Resolve the cause, then:
 systemctl --user start grid2100-era5.service
 ```
 
-This preserves the provider job. `--new-request` discards it; use only after
-inspecting the original job, since careless use duplicates requests. Interrupted
+Retry accepts only blocked IDs and preserves the provider job. A previously
+verified local file takes priority on restart. For a failed scientific check,
+investigate the file, receipt, snapshot and manifest before retrying. Preserve
+suspect artifacts separately for investigation. Never delete or replace a
+committed source in place. The `--new-request` flag clears the saved job ID
+for scheduling and keeps the old ID in the event log. It does not replace an
+existing verified local file. Inspect the prior job to avoid duplicate requests. Interrupted
 submissions are reconciled with account jobs; ambiguity stops for investigation.
 
 On a fresh installation, review machine-specific config/UUIDs and credentials,
-then run `scripts/install_runtime.py`, `python -m grid2100 seed`, and finally
-`scripts/install_runtime.py --enable`. Seeding is offline and idempotent for the
-same selections. Do not rerun installation to inspect this existing deployment.
+then run the following in the isolated environment.
+
+```bash
+python scripts/install_runtime.py
+python -m grid2100 seed
+python -m grid2100 seed-cams
+python scripts/install_runtime.py --enable
+```
+
+Seeding is offline and idempotent for the same selections. Do not rerun installation to inspect this existing deployment.
 
 ## Disk protection and recovery
 
 The HDD cap is 3 TiB, including raw data, staging, old/uncommitted Icechunk chunks
 and caches, with a 1 TiB filesystem free-space floor. The configured SSD cap is
 150 GiB with a 100 GiB free-space floor; these workers do not write there. Shared
-reservations account for concurrent work: 3 GiB per ERA5 task, 512 MiB per PV task.
+reservations account for concurrent work: 5 GiB per ERA5 task, 4 GiB per CAMS month and 512 MiB per PV task.
 Usage includes all archive files. Automatic Icechunk garbage collection is not
 enabled; abandoned chunks count against the cap. Never delete chunks manually.
 
@@ -203,16 +246,16 @@ falls through to the root filesystem, the kernel denies writes there. This close
 the race in path checks alone. Landlock ABI 3+ is required; the workstation reports
 ABI 8. Failure to establish confinement aborts work. No root/kernel settings changed.
 
-Transfers use bounded streaming, validated lengths/checksums, identity-checked
-range resume and atomic completion. Icechunk commits are atomic: a killed writer
+Transfers use bounded streaming, validated lengths/checksums, checksum-verified
+range resume and atomic completion. A transfer without an upstream digest restarts
+the interrupted object. Its provider job and completed files are retained. Icechunk commits are atomic: a killed writer
 leaves the previous snapshot readable. Ingestion markers prevent duplicate commits
 if the queue update is interrupted. Locks enforce one writer per lane/store.
 
 Systemd restarts failed services after 60 seconds; timers retry every five minutes
 and after boot. User lingering is enabled, and both mounts have fstab entries.
 Missing storage pauses work until it returns. The workers are independent of SSH,
-the laptop and Codex. ERA5 is capped at 4 GiB RAM, PV at 2 GiB; initial measured
-peaks were below 600 MiB and 100 MiB respectively.
+the laptop and Codex. ERA5 and CAMS each have a 4 GiB RAM limit. PV has a 2 GiB limit.
 
 [Recovery evidence](diagnostics/recovery-validation-2026-12-20.json) records tests
 for HTTP interruption, range/checksum failures, idempotency, budgets, missing/wrong
@@ -244,5 +287,7 @@ values in this sample. GHI = direct horizontal + diffuse horizontal holds within
 one quantisation step (maximum error 1.2000122 Wh/m²) for both skies. All saved
 values passed Icechunk read-back equality. Snapshot: `GA6G1Y4DN0DPX1KAFZ1G`.
 This northern pilot does not validate all GB pixels or historical versions. The
-form advertises 2005–2025, with no 2026 gridded tail. A general CAMS backfill worker
-and whole-GB mask/history validation remain future work.
+form advertises 2005–2025, with no 2026 gridded tail. The GB backfill uses the same
+edition and stores the native ZIP alongside the separate regional Icechunk
+repository. Check [the validation record](diagnostics/cams-gb-2026-12-20.json)
+for the first months and known gaps.

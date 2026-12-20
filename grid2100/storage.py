@@ -66,6 +66,10 @@ def fsync_directory(path):
 def restrict_writes(allowed_directories):
     """Confine writes to already-open directory inodes using Linux Landlock.
 
+    Pass ArchiveGuard.fd for the archive to pin the verified inode even if a
+    mount disappears between guard creation and rule installation. Plain paths
+    remain supported for the local state directory.
+
     An underlying mountpoint directory is a different inode from the mounted
     archive root. Even if a mount disappears between checking and an Icechunk
     write, the kernel denies writes to the replacement/root-filesystem path.
@@ -96,8 +100,14 @@ def restrict_writes(allowed_directories):
     opened = []
     try:
         for directory in allowed_directories:
-            fd = os.open(directory, os.O_PATH | os.O_DIRECTORY | os.O_NOFOLLOW)
+            fd = (
+                os.dup(directory)
+                if isinstance(directory, int)
+                else os.open(directory, os.O_PATH | os.O_DIRECTORY | os.O_NOFOLLOW)
+            )
             opened.append(fd)
+            if not stat.S_ISDIR(os.fstat(fd).st_mode):
+                raise StorageUnavailable("Landlock requires a directory descriptor")
             rule = PathRule(rights, fd)
             if libc.syscall(445, rule_fd, 1, ctypes.byref(rule), 0) != 0:
                 raise StorageUnavailable("Cannot add Landlock directory rule")
@@ -152,6 +162,8 @@ class ArchiveGuard:
                     )
                     os.close(fd)
                     fd = next_fd
+                    if os.fstat(fd).st_dev != self.device:
+                        raise StorageUnavailable("Archive path crosses into another filesystem")
                 self.fd = fd
                 fd = None
             finally:
@@ -159,8 +171,12 @@ class ArchiveGuard:
                     os.close(fd)
         finally:
             os.close(mount_fd)
-        self.inode = os.fstat(self.fd).st_ino
-        self.check()
+        try:
+            self.inode = os.fstat(self.fd).st_ino
+            self.check()
+        except Exception:
+            self.close()
+            raise
 
     def check(self, *, reserve=0):
         try:
@@ -189,26 +205,53 @@ class ArchiveGuard:
         os.close(self.fd)
 
 
+def _measure_archive(guard, measure, reserve):
+    # Run du inside the pinned directory. A change to the mount during a
+    # scan must not redirect it to the directory underneath the mountpoint.
+    fd = getattr(guard, "fd", None)
+    directory = f"/proc/self/fd/{fd}" if fd is not None else guard.root
+    for _ in range(3):
+        guard.check(reserve=reserve)
+        try:
+            result = subprocess.run(
+                ["du", "--summarize", measure, "."],
+                cwd=directory,
+                pass_fds=(fd,) if fd is not None else (),
+                capture_output=True,
+                check=False,
+            )
+        except OSError as exc:
+            raise StorageUnavailable("Cannot start archive usage scan") from exc
+        guard.check(reserve=reserve)
+        # Concurrent atomic renames can make entries disappear between
+        # readdir and stat. Never count the partial total printed on error.
+        if result.returncode == 0:
+            fields = result.stdout.split()
+            if fields and fields[0].isdigit():
+                return int(fields[0])
+            break
+    raise StorageUnavailable("Cannot measure archive usage; acquisition paused")
+
+
 def reserve_space(state, guard, lane, amount):
     """Serialize reservations across workers; count all raw/staging/store bytes."""
+    if amount <= 0:
+        raise ValueError("A positive space reservation is required")
     with file_lock(state.root / "locks/budget.lock"):
-        guard.check(reserve=amount)
-        result = subprocess.run(
-            ["du", "--summarize", "--bytes", str(guard.root)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if result.returncode:
-            raise StorageUnavailable("Cannot measure archive usage; acquisition paused")
-        used = int(result.stdout.split()[0])
-        guard.check()
+        # Snapshot reservations before scanning. A lane may finish and
+        # release its reservation after du has passed its output directory.
+        # New reservations cannot start until we release budget.lock.
         other = state.db.execute(
             "SELECT COALESCE(SUM(bytes),0) FROM reservations WHERE lane<>?", (lane,)
         ).fetchone()[0]
-        if used + other + amount > guard.config["archive"]["budget_bytes"]:
-            raise BudgetExceeded("Project storage budget would be crossed")
-        guard.check(reserve=other + amount)
+        reserved = amount + other
+        # --bytes counts sparse staging files in full, but misses the block
+        # overhead of small receipts and chunks. Enforce both budget measures.
+        used = 0
+        for measure in ("--bytes", "--block-size=1"):
+            used = max(used, _measure_archive(guard, measure, reserved))
+            if used + reserved > guard.config["archive"]["budget_bytes"]:
+                raise BudgetExceeded("Project storage budget would be crossed")
         state.db.execute(
             "INSERT OR REPLACE INTO reservations(lane,bytes) VALUES (?,?)", (lane, amount)
         )

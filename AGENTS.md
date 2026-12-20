@@ -17,9 +17,9 @@ Read `README.md`, `docs/operations.md`, `docs/repository-structure.md` and
 - Jack approved implementing unattended workers, recovery tests and starting
   ERA5 and the public OCF UK PV snapshot on 20 December 2026. Pilot ECMWF ARCO
   first. Systemd services for these acquisitions are authorised. ENS reuse is on
-  hold. ADS authentication and the small gridded CAMS validation pilot succeeded;
-  do not start CAMS bulk history yet. Live electricity collectors have not been
-  authorised to start.
+  hold. Jack subsequently approved the full CAMS GB gridded 2005–2025 history.
+  Its separate systemd service shares the Copernicus lock with ERA5. Live
+  electricity collectors have not been authorised to start.
 - Save reusable gridded weather arrays in tidy Icechunk stores with documented
   chunking, coordinates, units, source revisions and acquisition manifests.
   Jack clarified that tabular UK PV should retain its sensible upstream Parquet
@@ -35,12 +35,12 @@ Read `README.md`, `docs/operations.md`, `docs/repository-structure.md` and
 - Preserve valid/observation time, forecast initialisation/issue time, provider
   publication time, and actual receipt time separately. Unknown times remain null.
 - Keep findings and decisions in version-controlled Markdown and catalogue records.
-- ERA5 is running under user systemd; UK PV's pinned snapshot is complete. Check
+- ERA5 and CAMS run under user systemd. UK PV's pinned snapshot is complete. Check
   `python -m grid2100 status` before touching the queue. Preserve stored provider
   job IDs and Icechunk snapshots; never blindly reseed new editions or clear state.
 - The local checkout stays at `/home/jack/dev/grid-2100`: services use that path.
-  `origin` is `https://github.com/Grid-2100/data.git`, currently public. A supplied
-  repository URL does not override Jack's earlier no-publication instruction.
+  `origin` is `https://github.com/Grid-2100/data.git`, currently public. Jack approved
+  the initial push through 21ca0bb. Further pushes require his direction.
 - Do not update the live environment or writer layout while acquisition runs.
   Stop only the relevant Grid 2100 service/timer before a production upgrade,
   validate the change and then resume it; leave other projects' services alone.
