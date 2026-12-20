@@ -181,7 +181,9 @@ mean January weather data exist: status zero means not archived.
 | MOGREPS-G | Aug 28 18 UTC–Dec 20 06 UTC | 454 / 1 / 0 | **18 slots every 6 h**, ≤246 h |
 
 ICON-D2's actual 92,512 selected cells reach only **57.98° N** and extend west
-only to **−4.16°**. It does not cover all GB despite the configured crop box.
+only to **−4.16°**. As Jack confirmed, this is expected from ICON-D2's limited-area
+model domain centred over Germany. The configured crop selects its intersection
+with that domain; the uncovered parts of GB are not an acquisition gap.
 ICON-EU's 6,634/11,772 EPS cells cover the broader GB box. MOGREPS-UK has
 349,258 cells in a rotated-grid bounding rectangle extending approximately
 48.74–61.69° N and −12.76–5.72° E. MOGREPS-G has 3,216 cells, approximately

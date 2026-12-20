@@ -1341,7 +1341,7 @@
         "members": {},
         "coverage_kind": "pinned_local_metadata_and_status_arrays",
         "limitations": [
-          "Actual provider footprint does not cover all GB; configured box is not actual coverage."
+          "Expected limited-area model domain centred over Germany: only part of GB is covered. The configured crop intersects that domain; uncovered GB areas are not an acquisition gap."
         ]
       },
       "variables": [
@@ -1529,7 +1529,7 @@
         },
         "coverage_kind": "pinned_local_metadata_and_status_arrays",
         "limitations": [
-          "Actual provider footprint does not cover all GB; configured box is not actual coverage."
+          "Expected limited-area model domain centred over Germany: only part of GB is covered. The configured crop intersects that domain; uncovered GB areas are not an acquisition gap."
         ]
       },
       "variables": [
