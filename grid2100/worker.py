@@ -1,0 +1,129 @@
+"""Bounded provider work loop, imported only after filesystem confinement."""
+
+import json
+import logging
+import random
+import time
+import traceback
+from pathlib import Path
+
+import requests
+import zarr
+
+from .http import PermanentFailure, TransientFailure
+from .providers import Deferred, acquire_arco, acquire_cds, acquire_pv
+from .state import State, canonical, utcnow
+from .storage import BudgetExceeded, StorageUnavailable, atomic_json, file_lock, reserve_space
+
+
+def run(config, guard, lane, max_tasks=None):
+    logging.disable(logging.CRITICAL)
+    zarr.config.set({"async.concurrency": 4, "threading.max_workers": 4})
+    state = State(config["state_root"])
+    with file_lock(state.root / f"locks/{lane}.lock", blocking=False):
+        state.recover(lane)
+        health = dict(
+            lane=lane,
+            started_at=utcnow(),
+            phase="starting",
+            write_confinement="Landlock",
+            completed_this_run=0,
+        )
+        health_path = state.root / f"health-{lane}.json"
+        last_print = 0
+
+        def heartbeat(detail=None):
+            nonlocal last_print
+            health.update(updated_at=utcnow(), detail=detail)
+            atomic_json(health_path, health)
+            if time.monotonic() - last_print > 60:
+                print(json.dumps(health), flush=True)
+                last_print = time.monotonic()
+
+        if state.db.execute(
+            "SELECT COUNT(*) FROM tasks WHERE lane=? AND status='blocked'", (lane,)
+        ).fetchone()[0]:
+            health["phase"] = "blocked"
+            heartbeat("Use status and retry after resolving the recorded error")
+            return
+        completed = 0
+        while max_tasks is None or completed < max_tasks:
+            task = state.next(lane)
+            if task is None:
+                health.update(phase="idle", counts=state.counts(lane))
+                heartbeat()
+                return
+            health.update(
+                phase="acquiring", task_id=task["id"], kind=task["kind"], selection=task["payload"]
+            )
+            heartbeat()
+            state.update(task["id"], status="running", error=None)
+            try:
+                # Covers raw bytes, decoded monthly buffers, new Icechunk chunks,
+                # metadata and a conservative allowance for failed writes.
+                reserve = 3 * 1024**3 if lane == "era5" else 512 * 1024**2
+                used = reserve_space(state, guard, lane, reserve)
+                health["archive_bytes_at_task_start"] = used
+                state.event(task["id"], "started")
+                function = {"hf": acquire_pv, "arco": acquire_arco, "cds": acquire_cds}[
+                    task["kind"]
+                ]
+                result = function(task, state, guard, config, heartbeat)
+                state.update(task["id"], status="done", result=canonical(result), error=None)
+                state.event(task["id"], "completed", result)
+                completed += 1
+                health.update(
+                    completed_this_run=completed, last_completed_at=utcnow(), last_result=result
+                )
+                print(
+                    json.dumps(dict(event="completed", lane=lane, task_id=task["id"], **result)),
+                    flush=True,
+                )
+            except Deferred as exc:
+                state.update(
+                    task["id"], status="pending", next_attempt=time.time() + 300, error=str(exc)
+                )
+                health["phase"] = "waiting_for_provider"
+                heartbeat(str(exc))
+                return
+            except (StorageUnavailable, BudgetExceeded) as exc:
+                state.update(task["id"], status="pending", error=str(exc))
+                health["phase"] = "storage_paused"
+                heartbeat(str(exc))
+                return
+            except Exception as exc:
+                attempts = task["attempts"] + 1
+                status = getattr(getattr(exc, "response", None), "status_code", None)
+                transient = isinstance(
+                    exc, (TransientFailure, requests.ConnectionError, requests.Timeout)
+                ) or (status is not None and (status == 429 or status >= 500))
+                if isinstance(exc, (PermanentFailure, TransientFailure)):
+                    reason = str(exc)
+                else:
+                    frame = traceback.extract_tb(exc.__traceback__)[-1]
+                    reason = f"{type(exc).__name__} at {Path(frame.filename).name}:{frame.lineno}; HTTP status {status}"
+                retry = transient and attempts < config["acquisition"]["max_transient_attempts"]
+                delay = max(
+                    min(3600, 30 * 2 ** (attempts - 1)) + random.uniform(0, 15),
+                    getattr(exc, "retry_after", 0),
+                )
+                state.update(
+                    task["id"],
+                    status="pending" if retry else "blocked",
+                    attempts=attempts,
+                    next_attempt=time.time() + delay,
+                    error=reason,
+                )
+                state.event(
+                    task["id"],
+                    "retry_scheduled" if retry else "blocked",
+                    dict(reason=reason, attempts=attempts),
+                )
+                health.update(phase="retry_wait" if retry else "blocked", error=reason)
+                heartbeat()
+                return
+            finally:
+                state.db.execute("DELETE FROM reservations WHERE lane=?", (lane,))
+                state.db.commit()
+        health.update(phase="batch_complete", counts=state.counts(lane))
+        heartbeat()

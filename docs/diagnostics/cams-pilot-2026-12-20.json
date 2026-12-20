@@ -1,0 +1,44 @@
+{
+  "request": {
+    "variable": [
+      "global_horizontal_irradiation",
+      "direct_horizontal_irradiation",
+      "diffuse_horizontal_irradiation",
+      "direct_normal_irradiation"
+    ],
+    "sky_type": [
+      "clear",
+      "observed_cloud"
+    ],
+    "version": [
+      "4.6_rev2"
+    ],
+    "year": [
+      "2025"
+    ],
+    "month": [
+      "06"
+    ],
+    "area": [
+      61.2,
+      -2.2,
+      59.8,
+      -0.6
+    ]
+  },
+  "submitted_at": "2026-12-20T18:20:37.219475+00:00",
+  "request_id": "6ca584f4-750d-4121-b203-cf4226de8bf7",
+  "status": "successful",
+  "bytes": 1766819,
+  "received_at": "2026-12-20T18:23:24.706357+00:00",
+  "files": [
+    "v4.6_rev2_BHI_clear_2025_06.area-subset.61.2.-0.6.59.8.-2.2.nc",
+    "v4.6_rev2_BHI_observed_cloud_2025_06.area-subset.61.2.-0.6.59.8.-2.2.nc",
+    "v4.6_rev2_BNI_clear_2025_06.area-subset.61.2.-0.6.59.8.-2.2.nc",
+    "v4.6_rev2_BNI_observed_cloud_2025_06.area-subset.61.2.-0.6.59.8.-2.2.nc",
+    "v4.6_rev2_DHI_clear_2025_06.area-subset.61.2.-0.6.59.8.-2.2.nc",
+    "v4.6_rev2_DHI_observed_cloud_2025_06.area-subset.61.2.-0.6.59.8.-2.2.nc",
+    "v4.6_rev2_GHI_clear_2025_06.area-subset.61.2.-0.6.59.8.-2.2.nc",
+    "v4.6_rev2_GHI_observed_cloud_2025_06.area-subset.61.2.-0.6.59.8.-2.2.nc"
+  ]
+}

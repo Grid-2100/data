@@ -1,0 +1,13 @@
+{
+  "checked_at": "2026-12-20T18:54:44.235144+00:00",
+  "revision": "02f17566e1b1a56dc8fd25cfabec67f065066e07",
+  "status": "complete",
+  "file_count": 263,
+  "bytes": 6249299834,
+  "parquet_files": 257,
+  "provider_sha256_files": 259,
+  "received_first": "2026-12-20T18:31:34.942319+00:00",
+  "received_last": "2026-12-20T18:38:38.157627+00:00",
+  "validation": "Every file present with expected size; all 259 LFS hashes matched provider values; all 257 Parquet files fully decoded in bounded batches by the worker; manifests cross-checked against pinned file list.",
+  "root": "/mnt/wd_18tb/data/grid-2100/raw/ocf/uk-pv/02f17566e1b1a56dc8fd25cfabec67f065066e07"
+}

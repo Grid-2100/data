@@ -1,0 +1,51 @@
+{
+  "checked_at": "2026-12-20T18:54:44.235144+00:00",
+  "automated_tests": {
+    "command": ".venv/bin/python -m pytest -q",
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0,
+    "duration_seconds": 6.26,
+    "network": "Local HTTP fixtures only; no provider requests"
+  },
+  "ruff": "passed for implementation, pilot/installer scripts and tests",
+  "landlock": {
+    "abi": 8,
+    "inode_replacement_test": "passed",
+    "native_icechunk_writer_confined": true
+  },
+  "real_service_recovery": {
+    "service": "grid2100-era5.service",
+    "signal": "SIGKILL",
+    "killed_at": "2026-12-20T18:31:47Z",
+    "restarted_at": "2026-12-20T18:32:47Z",
+    "completed_at": "2026-12-20T18:32:49Z",
+    "provider_job_id_before_and_after": "02f96c0e-9293-4210-a2ab-eacbb2f28454",
+    "task_id": "cce18eea53a595930638911bbb3d08e825e5178fb38b1faacee7f99166fbec48",
+    "snapshot_id": "WDYTR89KB30BSQBB602G",
+    "same_job_reused": true
+  },
+  "monthly_single_level": {
+    "task_id": "cbaab77f0349a3bf8e415a19972a709a02a87097eb4b1f41120cb0c6a35e0dea",
+    "selection": "January 2016, all 15 non-ARCO single-level fields, 744 hours, full regional grid",
+    "source_bytes": 134629776,
+    "snapshot_id": "0J8J1K2XBSWBJ2VNCRNG",
+    "completed_at": "2026-12-20T18:52:58.224298+00:00",
+    "validation": "Every message, coordinate, required field and hour checked; representative Icechunk read-back matches decoded float32"
+  },
+  "monthly_pressure_level": "first full month submitted; one-hour all-fields/all-levels fixture integration passed",
+  "boot_wiring": {
+    "user_linger": true,
+    "timers_enabled": [
+      "grid2100-era5.timer",
+      "grid2100-pv.timer"
+    ],
+    "data_mounts_in_fstab": true,
+    "actual_reboot_tested": false,
+    "physical_disk_unmount_tested": false
+  },
+  "limitations": [
+    "No physical reboot or real data-disk unmount; other projects left running.",
+    "Failure-path tests simulate unavailable/replaced directories and verify kernel write confinement."
+  ]
+}

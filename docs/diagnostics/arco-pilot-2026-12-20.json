@@ -1,0 +1,130 @@
+{
+  "checked_at": "2026-12-20T18:07:23.592778+00:00",
+  "source": "https://arco.datastores.ecmwf.int/cadl-arco-geo-002/arco/reanalysis_era5_single_levels/sfc/geoChunked.zarr",
+  "coordinate_bounds": {
+    "latitude": [
+      -90.0,
+      90.0
+    ],
+    "longitude": [
+      -180.0,
+      179.75
+    ]
+  },
+  "time_origin_utc": "1940-01-01T00:00:00+00:00",
+  "receipts": [
+    {
+      "key": ".zmetadata",
+      "bytes": 46307,
+      "seconds": 0.355,
+      "etag": "\"1b4959b4a0094cd3b3b289cad74f620e\"",
+      "received_at": "2026-12-20T18:07:21.928716+00:00"
+    },
+    {
+      "key": "latitude/0",
+      "bytes": 727,
+      "seconds": 0.128,
+      "etag": "\"89ad946649b3d46b77b7a8d28e5ecab4\"",
+      "received_at": "2026-12-20T18:07:22.057018+00:00"
+    },
+    {
+      "key": "longitude/0",
+      "bytes": 955,
+      "seconds": 0.124,
+      "etag": "\"dee33d5bc6bdb0bc8af46d348dfc52aa\"",
+      "received_at": "2026-12-20T18:07:22.181857+00:00"
+    },
+    {
+      "key": "time/0",
+      "bytes": 21726,
+      "seconds": 0.094,
+      "etag": "\"c5aa91ebdecb6b0218d91f14dc9ad579\"",
+      "received_at": "2026-12-20T18:07:22.276293+00:00"
+    },
+    {
+      "key": "time/12",
+      "bytes": 7110,
+      "seconds": 0.124,
+      "etag": "\"036ba9433c67ed8440574a2a8b1d29c4\"",
+      "received_at": "2026-12-20T18:07:22.401022+00:00"
+    },
+    {
+      "key": "t2m/7.145.178",
+      "bytes": 2515529,
+      "seconds": 0.472,
+      "etag": "\"5ec27e868f53ff1293838a391ff864e6\"",
+      "received_at": "2026-12-20T18:07:22.938962+00:00"
+    },
+    {
+      "key": "ssrd/7.145.178",
+      "bytes": 1313871,
+      "seconds": 0.314,
+      "etag": "\"1d03199c2a5a9dc88f7cc7246019fe4e\"",
+      "received_at": "2026-12-20T18:07:23.259445+00:00"
+    },
+    {
+      "key": "tp/7.145.178",
+      "bytes": 1327773,
+      "seconds": 0.326,
+      "etag": "\"7903ce4a996962523376ae5f593bea76\"",
+      "received_at": "2026-12-20T18:07:23.589280+00:00"
+    }
+  ],
+  "comparisons": [
+    {
+      "variable": "t2m",
+      "latitude": 55,
+      "longitude": -2,
+      "valid_time": "2001-01-01T12:00:00Z",
+      "arco": 277.7789611816406,
+      "cds": 277.779052734375,
+      "difference": -9.1552734375e-05,
+      "tolerance": 0.02,
+      "passed": true,
+      "source_chunks": [
+        67584,
+        4,
+        4
+      ],
+      "decoded_bytes": 4325376,
+      "finite_fraction": 1.0
+    },
+    {
+      "variable": "ssrd",
+      "latitude": 55,
+      "longitude": -2,
+      "valid_time": "2001-01-01T12:00:00Z",
+      "arco": 362880.0,
+      "cds": 362880.0,
+      "difference": 0.0,
+      "tolerance": 10.0,
+      "passed": true,
+      "source_chunks": [
+        67584,
+        4,
+        4
+      ],
+      "decoded_bytes": 4325376,
+      "finite_fraction": 1.0
+    },
+    {
+      "variable": "tp",
+      "latitude": 55,
+      "longitude": -2,
+      "valid_time": "2001-01-01T12:00:00Z",
+      "arco": 0.0,
+      "cds": 0.0,
+      "difference": 0.0,
+      "tolerance": 1e-06,
+      "passed": true,
+      "source_chunks": [
+        67584,
+        4,
+        4
+      ],
+      "decoded_bytes": 4325376,
+      "finite_fraction": 1.0
+    }
+  ],
+  "passed": true
+}

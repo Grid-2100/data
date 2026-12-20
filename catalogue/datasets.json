@@ -2,17 +2,18 @@
   "schema_version": "1",
   "record_schema": "dataset.schema.json",
   "assessment_date": "2026-12-20",
-  "bulk_downloads_authorised": false,
+  "bulk_downloads_authorised": true,
   "records": [
     {
       "id": "era5-single-levels-region",
       "stage": "raw",
-      "status": "proposed",
+      "status": "acquiring",
       "provider": "ECMWF / Copernicus CDS",
       "product": "ERA5 hourly single levels",
-      "version": "ERA5 final and ERA5T kept as separate editions",
+      "version": "Initial backfill edition 2026-12-20; GRIB expver retained where supplied; ARCO expver unknown",
       "sources": [
-        "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels"
+        "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels",
+        "https://arco.datastores.ecmwf.int/cadl-arco-geo-002/arco/reanalysis_era5_single_levels/sfc/geoChunked.zarr"
       ],
       "licence": {
         "identifier": "CC-BY-4.0",
@@ -40,7 +41,8 @@
         "advertised_latest_date": "2026-12-14",
         "temporal_resolution": "PT1H",
         "latest_complete_hour": "resolve_at_acquisition",
-        "coverage_kind": "planned_selection_not_local_availability"
+        "coverage_kind": "target_extent_with_partial_local_acquisition; consult manifests and Icechunk coverage",
+        "backfill_end_exclusive": "2026-12-15T00:00:00Z"
       },
       "variables": [
         {
@@ -281,16 +283,23 @@
         "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
         "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/ecmwf/era5/single",
+          "format": "GRIB",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/era5",
+          "availability": "see per-task manifests"
+        },
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/ecmwf/era5-arco/assessment-2026-12-20",
+          "format": "Selected original Zarr v2 objects; incomplete global store",
+          "availability": "see per-task manifests"
+        }
+      ],
       "validation": {
-        "status": "one_hour_diagnostic_passed_no_archive",
-        "checked_at": "2026-12-20",
-        "sample_valid_time": "2001-01-01T12:00:00Z",
-        "message_count": 33,
-        "evidence": "docs/diagnostics/cds-sample-validation-2026-12-20.json",
-        "limitations": [
-          "One hour does not establish monthly queue time, all historical packing or completeness."
-        ]
+        "status": "ARCO pilot and initial tiles plus full January 2016 CDS month ingested",
+        "checked_at": "2026-12-20T18:54:44.235144+00:00",
+        "evidence": "docs/diagnostics/recovery-validation-2026-12-20.json"
       },
       "preferred_acquisition": "Regional CDS GRIB; pilot official ECMWF geographically chunked ARCO for 18 overlapping variables.",
       "irradiance_preference": "Retain ERA5 irradiance; CAMS preferred for future ML experiments."
@@ -298,10 +307,10 @@
     {
       "id": "era5-pressure-levels-region",
       "stage": "raw",
-      "status": "proposed",
+      "status": "acquiring",
       "provider": "ECMWF / Copernicus CDS",
       "product": "ERA5 hourly pressure levels",
-      "version": "ERA5 final and ERA5T kept as separate editions",
+      "version": "Initial backfill edition 2026-12-20; GRIB expver retained where supplied; ARCO expver unknown",
       "sources": [
         "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-pressure-levels"
       ],
@@ -331,7 +340,7 @@
         "advertised_latest_date": "2026-12-14",
         "temporal_resolution": "PT1H",
         "latest_complete_hour": "resolve_at_acquisition",
-        "coverage_kind": "planned_selection_not_local_availability",
+        "coverage_kind": "target_extent_with_partial_local_acquisition; consult manifests and Icechunk coverage",
         "pressure_levels_hpa": [
           1000,
           975,
@@ -341,7 +350,8 @@
           850,
           700,
           500
-        ]
+        ],
+        "backfill_end_exclusive": "2026-12-15T00:00:00Z"
       },
       "variables": [
         {
@@ -393,22 +403,27 @@
         "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
         "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/ecmwf/era5/pressure",
+          "format": "GRIB",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/era5",
+          "availability": "see per-task manifests"
+        }
+      ],
       "validation": {
-        "status": "one_hour_diagnostic_passed_no_archive",
-        "checked_at": "2026-12-20",
-        "sample_valid_time": "2001-01-01T12:00:00Z",
-        "message_count": 48,
-        "evidence": "docs/diagnostics/cds-sample-validation-2026-12-20.json"
+        "status": "one-hour integration passed; full monthly acquisition running",
+        "checked_at": "2026-12-20T18:54:44.235144+00:00",
+        "evidence": "docs/diagnostics/recovery-validation-2026-12-20.json"
       }
     },
     {
       "id": "era5-static-region",
       "stage": "raw",
-      "status": "proposed",
+      "status": "available",
       "provider": "ECMWF / Copernicus CDS",
       "product": "ERA5 static geographical fields",
-      "version": null,
+      "version": "Initial backfill edition 2026-12-20; GRIB expver retained where supplied; ARCO expver unknown",
       "sources": [
         "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels"
       ],
@@ -430,7 +445,9 @@
           0.25,
           0.25
         ],
-        "temporal_resolution": "static; record reference edition/date"
+        "temporal_resolution": "static; record reference edition/date",
+        "coverage_kind": "static_reference_selection_complete",
+        "backfill_end_exclusive": "2001-01-01T01:00:00Z"
       },
       "variables": [
         {
@@ -480,16 +497,24 @@
         "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
         "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/ecmwf/era5/static",
+          "format": "GRIB",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/era5",
+          "availability": "see per-task manifests"
+        }
+      ],
       "validation": {
-        "status": "names_present_in_current_form_not_downloaded",
-        "checked_at": "2026-12-20"
+        "status": "all eight fields ingested",
+        "checked_at": "2026-12-20T18:54:44.235144+00:00",
+        "evidence": "docs/diagnostics/recovery-validation-2026-12-20.json"
       }
     },
     {
       "id": "cams-gridded-solar-gb",
       "stage": "raw",
-      "status": "blocked",
+      "status": "proposed",
       "provider": "Copernicus CAMS / ADS",
       "product": "CAMS gridded solar radiation",
       "version": "4.6_rev2",
@@ -518,7 +543,7 @@
         "temporal_resolution": "PT15M",
         "advertised_start": "2005-01-01",
         "advertised_end": "2025-12-31",
-        "actual_grid_centres_and_land_mask": "verify with authenticated pilot",
+        "actual_grid_centres_and_land_mask": "Small northern pilot validated; entire GB mask/history not yet checked",
         "coverage_kind": "planned_selection_not_local_availability"
       },
       "variables": [
@@ -565,17 +590,17 @@
       ],
       "time_semantics": {
         "valid_time": "UTC valid time; retain interval bounds and native time encoding.",
-        "forecast_reference_time": "Preserve GRIB reference time and steps; not evidence of operational availability.",
+        "forecast_reference_time": "Not applicable: satellite-based radiation estimate; no forecast issue time.",
         "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
         "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
       },
       "local_assets": [],
       "validation": {
-        "status": "public_form_checked_ADS_authentication_required",
-        "checked_at": "2026-12-20",
-        "evidence": "docs/diagnostics/cams-form-2026-12-20.json",
+        "status": "ADS_authenticated_small_pilot_passed_bulk_not_started",
+        "checked_at": "2026-12-20T18:54:44.235144+00:00",
+        "evidence": "docs/diagnostics/cams-pilot-validation-2026-12-20.json",
         "limitations": [
-          "Packing, masks and interval bounds need sample confirmation.",
+          "Only the June 2025 Shetland pilot acquired; full GB archive remains proposed.",
           "No gridded 2026 availability advertised."
         ]
       }
@@ -583,7 +608,7 @@
     {
       "id": "ocf-uk-pv",
       "stage": "raw",
-      "status": "proposed",
+      "status": "available",
       "provider": "Open Climate Fix / Hugging Face",
       "product": "UK PV historical fleet",
       "version": "02f17566e1b1a56dc8fd25cfabec67f065066e07",
@@ -611,7 +636,8 @@
         "upstream_bytes": 6249299834,
         "known_gaps": [
           "Dataset card documents missing month-boundary midnight rows; retain bad_data.csv."
-        ]
+        ],
+        "coverage_kind": "complete pinned upstream snapshot; known source gaps retained"
       },
       "variables": [
         {
@@ -637,16 +663,24 @@
       ],
       "time_semantics": {
         "valid_time": "UTC valid time; retain interval bounds and native time encoding.",
-        "forecast_reference_time": "Preserve GRIB reference time and steps; not evidence of operational availability.",
+        "forecast_reference_time": "Not applicable: measured PV samples; no forecast issue time.",
         "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
         "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/ocf/uk-pv/02f17566e1b1a56dc8fd25cfabec67f065066e07",
+          "format": "Provider-native partitioned Parquet, CSV and accompanying files",
+          "file_count": 263,
+          "bytes": 6249299834,
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/uk-pv"
+        }
+      ],
       "validation": {
-        "status": "authentication_and_gated_file_access_passed_manifest_complete",
-        "checked_at": "2026-12-20",
-        "evidence": "docs/diagnostics/provider-probes-2026-12-20.json",
-        "downloaded": false
+        "status": "complete_pinned_snapshot_validated",
+        "checked_at": "2026-12-20T18:54:44.235144+00:00",
+        "evidence": "docs/diagnostics/uk-pv-completion-2026-12-20.json",
+        "downloaded": true
       }
     },
     {
@@ -909,7 +943,8 @@
           "Resolve local reuse first.",
           "Chunk layout groups all leads and members; subset output size is not transfer size."
         ]
-      }
+      },
+      "reuse_or_acquisition_decision": "on_hold_by_user"
     },
     {
       "id": "dynamical-ecmwf-ens-6day-virtual-gb",
@@ -1007,7 +1042,8 @@
       "validation": {
         "status": "STAC_checked_field_selection_pending",
         "checked_at": "2026-12-20"
-      }
+      },
+      "reuse_or_acquisition_decision": "on_hold_by_user"
     },
     {
       "id": "external-ecmwf-ens-h3-delta",
@@ -1287,7 +1323,8 @@
           "Units and source version audit",
           "Known missing fields and one run"
         ]
-      }
+      },
+      "reuse_or_acquisition_decision": "on_hold_by_user"
     },
     {
       "id": "external-icon-d2",
@@ -2671,7 +2708,7 @@
       "licence": {
         "identifier": "Elexon-BMRS-data-licence",
         "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
-        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "attribution": "Contains BMRS data \u00a9 Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
         "redistribution": "permitted_with_conditions",
         "checked_at": "2026-12-20"
       },
@@ -2716,7 +2753,7 @@
       "licence": {
         "identifier": "Elexon-BMRS-data-licence",
         "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
-        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "attribution": "Contains BMRS data \u00a9 Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
         "redistribution": "permitted_with_conditions",
         "checked_at": "2026-12-20"
       },
@@ -2761,7 +2798,7 @@
       "licence": {
         "identifier": "Elexon-BMRS-data-licence",
         "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
-        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "attribution": "Contains BMRS data \u00a9 Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
         "redistribution": "permitted_with_conditions",
         "checked_at": "2026-12-20"
       },
@@ -2846,6 +2883,760 @@
         "status": "not_acquired",
         "checked_at": "2026-12-20"
       }
+    },
+    {
+      "id": "era5-single-levels-region-icechunk",
+      "stage": "standardised",
+      "status": "acquiring",
+      "provider": "ECMWF / Copernicus CDS",
+      "product": "ERA5 hourly single levels",
+      "version": "grid2100_layout_version=1; pin Icechunk snapshot per experiment",
+      "sources": [
+        "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels",
+        "https://arco.datastores.ecmwf.int/cadl-arco-geo-002/arco/reanalysis_era5_single_levels/sfc/geoChunked.zarr"
+      ],
+      "licence": {
+        "identifier": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, product/version, citation/DOI, licence link and modification statement.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-20"
+      },
+      "coverage": {
+        "bounds_north_west_south_east": [
+          63,
+          -16,
+          47,
+          6
+        ],
+        "spatial_resolution_degrees": [
+          0.25,
+          0.25
+        ],
+        "shape_lat_lon": [
+          65,
+          89
+        ],
+        "requested_start": "2001-01-01T00:00:00Z",
+        "advertised_latest_date": "2026-12-14",
+        "temporal_resolution": "PT1H",
+        "latest_complete_hour": "resolve_at_acquisition",
+        "coverage_kind": "target_extent_with_partial_local_acquisition; consult manifests and Icechunk coverage",
+        "backfill_end_exclusive": "2026-12-15T00:00:00Z"
+      },
+      "variables": [
+        {
+          "name": "2m_temperature",
+          "units": "K",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "2t",
+          "grib_parameter_id": 167
+        },
+        {
+          "name": "2m_dewpoint_temperature",
+          "units": "K",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "2d",
+          "grib_parameter_id": 168
+        },
+        {
+          "name": "skin_temperature",
+          "units": "K",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "skt",
+          "grib_parameter_id": 235
+        },
+        {
+          "name": "10m_u_component_of_wind",
+          "units": "m s**-1",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "10u",
+          "grib_parameter_id": 165
+        },
+        {
+          "name": "10m_v_component_of_wind",
+          "units": "m s**-1",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "10v",
+          "grib_parameter_id": 166
+        },
+        {
+          "name": "100m_u_component_of_wind",
+          "units": "m s**-1",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "100u",
+          "grib_parameter_id": 228246
+        },
+        {
+          "name": "100m_v_component_of_wind",
+          "units": "m s**-1",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "100v",
+          "grib_parameter_id": 228247
+        },
+        {
+          "name": "10m_wind_gust_since_previous_post_processing",
+          "units": "m s**-1",
+          "temporal_semantics": "Maximum since previous post-processing; preserve GRIB interval.",
+          "grib_short_name": "10fg",
+          "grib_parameter_id": 49
+        },
+        {
+          "name": "total_cloud_cover",
+          "units": "(0 - 1)",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "tcc",
+          "grib_parameter_id": 164
+        },
+        {
+          "name": "low_cloud_cover",
+          "units": "(0 - 1)",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "lcc",
+          "grib_parameter_id": 186
+        },
+        {
+          "name": "medium_cloud_cover",
+          "units": "(0 - 1)",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "mcc",
+          "grib_parameter_id": 187
+        },
+        {
+          "name": "high_cloud_cover",
+          "units": "(0 - 1)",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "hcc",
+          "grib_parameter_id": 188
+        },
+        {
+          "name": "surface_pressure",
+          "units": "Pa",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "sp",
+          "grib_parameter_id": 134
+        },
+        {
+          "name": "mean_sea_level_pressure",
+          "units": "Pa",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "msl",
+          "grib_parameter_id": 151
+        },
+        {
+          "name": "boundary_layer_height",
+          "units": "m",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "blh",
+          "grib_parameter_id": 159
+        },
+        {
+          "name": "total_precipitation",
+          "units": "m",
+          "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
+          "grib_short_name": "tp",
+          "grib_parameter_id": 228
+        },
+        {
+          "name": "snowfall",
+          "units": "m of water equivalent",
+          "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
+          "grib_short_name": "sf",
+          "grib_parameter_id": 144
+        },
+        {
+          "name": "snow_depth",
+          "units": "m of water equivalent",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "sd",
+          "grib_parameter_id": 141
+        },
+        {
+          "name": "soil_temperature_level_1",
+          "units": "K",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "stl1",
+          "grib_parameter_id": 139
+        },
+        {
+          "name": "soil_temperature_level_2",
+          "units": "K",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "stl2",
+          "grib_parameter_id": 170
+        },
+        {
+          "name": "soil_temperature_level_3",
+          "units": "K",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "stl3",
+          "grib_parameter_id": 183
+        },
+        {
+          "name": "soil_temperature_level_4",
+          "units": "K",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "stl4",
+          "grib_parameter_id": 236
+        },
+        {
+          "name": "volumetric_soil_water_layer_1",
+          "units": "m**3 m**-3",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "swvl1",
+          "grib_parameter_id": 39
+        },
+        {
+          "name": "volumetric_soil_water_layer_2",
+          "units": "m**3 m**-3",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "swvl2",
+          "grib_parameter_id": 40
+        },
+        {
+          "name": "volumetric_soil_water_layer_3",
+          "units": "m**3 m**-3",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "swvl3",
+          "grib_parameter_id": 41
+        },
+        {
+          "name": "volumetric_soil_water_layer_4",
+          "units": "m**3 m**-3",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "swvl4",
+          "grib_parameter_id": 42
+        },
+        {
+          "name": "sea_surface_temperature",
+          "units": "K",
+          "temporal_semantics": "Instantaneous value at valid time.",
+          "grib_short_name": "sst",
+          "grib_parameter_id": 34
+        },
+        {
+          "name": "surface_sensible_heat_flux",
+          "units": "J m**-2",
+          "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
+          "grib_short_name": "sshf",
+          "grib_parameter_id": 146
+        },
+        {
+          "name": "surface_latent_heat_flux",
+          "units": "J m**-2",
+          "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
+          "grib_short_name": "slhf",
+          "grib_parameter_id": 147
+        },
+        {
+          "name": "surface_solar_radiation_downwards",
+          "units": "J m**-2",
+          "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
+          "grib_short_name": "ssrd",
+          "grib_parameter_id": 169
+        },
+        {
+          "name": "total_sky_direct_solar_radiation_at_surface",
+          "units": "J m**-2",
+          "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
+          "grib_short_name": "fdir",
+          "grib_parameter_id": 228021
+        },
+        {
+          "name": "surface_solar_radiation_downward_clear_sky",
+          "units": "J m**-2",
+          "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
+          "grib_short_name": "ssrdc",
+          "grib_parameter_id": 228129
+        },
+        {
+          "name": "clear_sky_direct_solar_radiation_at_surface",
+          "units": "J m**-2",
+          "temporal_semantics": "Accumulated over preceding hour in this CDS hourly product; preserve original GRIB step range.",
+          "grib_short_name": "cdir",
+          "grib_parameter_id": 228022
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "UTC valid time; retain interval bounds and native time encoding.",
+        "forecast_reference_time": "Preserve GRIB reference time and steps; not evidence of operational availability.",
+        "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
+        "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
+      },
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/era5/gb-surroundings/single-levels.icechunk",
+          "format": "Icechunk / Zarr v3",
+          "availability": "created on first successful ingestion; read _coverage/present"
+        }
+      ],
+      "validation": {
+        "status": "ARCO pilot and initial tiles plus full January 2016 CDS month ingested",
+        "checked_at": "2026-12-20T18:54:44.235144+00:00",
+        "evidence": "docs/diagnostics/recovery-validation-2026-12-20.json"
+      },
+      "preferred_acquisition": "Regional CDS GRIB; pilot official ECMWF geographically chunked ARCO for 18 overlapping variables.",
+      "irradiance_preference": "Retain ERA5 irradiance; CAMS preferred for future ML experiments.",
+      "derived_from": [
+        "era5-single-levels-region"
+      ],
+      "layout": {
+        "dtype": "float32",
+        "compression": "Zstd level 3 / bitshuffle",
+        "latitude_order": "ascending",
+        "chunks": [
+          168,
+          32,
+          32
+        ]
+      }
+    },
+    {
+      "id": "era5-pressure-levels-region-icechunk",
+      "stage": "standardised",
+      "status": "acquiring",
+      "provider": "ECMWF / Copernicus CDS",
+      "product": "ERA5 hourly pressure levels",
+      "version": "grid2100_layout_version=1; pin Icechunk snapshot per experiment",
+      "sources": [
+        "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-pressure-levels"
+      ],
+      "licence": {
+        "identifier": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, product/version, citation/DOI, licence link and modification statement.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-20"
+      },
+      "coverage": {
+        "bounds_north_west_south_east": [
+          63,
+          -16,
+          47,
+          6
+        ],
+        "spatial_resolution_degrees": [
+          0.25,
+          0.25
+        ],
+        "shape_lat_lon": [
+          65,
+          89
+        ],
+        "requested_start": "2001-01-01T00:00:00Z",
+        "advertised_latest_date": "2026-12-14",
+        "temporal_resolution": "PT1H",
+        "latest_complete_hour": "resolve_at_acquisition",
+        "coverage_kind": "target_extent_with_partial_local_acquisition; consult manifests and Icechunk coverage",
+        "pressure_levels_hpa": [
+          1000,
+          975,
+          950,
+          925,
+          900,
+          850,
+          700,
+          500
+        ],
+        "backfill_end_exclusive": "2026-12-15T00:00:00Z"
+      },
+      "variables": [
+        {
+          "name": "temperature",
+          "units": "K",
+          "temporal_semantics": "Instantaneous pressure-level value at valid time.",
+          "grib_short_name": "t",
+          "grib_parameter_id": 130
+        },
+        {
+          "name": "relative_humidity",
+          "units": "%",
+          "temporal_semantics": "Instantaneous pressure-level value at valid time.",
+          "grib_short_name": "r",
+          "grib_parameter_id": 157
+        },
+        {
+          "name": "u_component_of_wind",
+          "units": "m s**-1",
+          "temporal_semantics": "Instantaneous pressure-level value at valid time.",
+          "grib_short_name": "u",
+          "grib_parameter_id": 131
+        },
+        {
+          "name": "v_component_of_wind",
+          "units": "m s**-1",
+          "temporal_semantics": "Instantaneous pressure-level value at valid time.",
+          "grib_short_name": "v",
+          "grib_parameter_id": 132
+        },
+        {
+          "name": "geopotential",
+          "units": "m**2 s**-2",
+          "temporal_semantics": "Instantaneous pressure-level value at valid time.",
+          "grib_short_name": "z",
+          "grib_parameter_id": 129
+        },
+        {
+          "name": "vertical_velocity",
+          "units": "Pa s**-1",
+          "temporal_semantics": "Instantaneous pressure-level value at valid time.",
+          "grib_short_name": "w",
+          "grib_parameter_id": 135
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "UTC valid time; retain interval bounds and native time encoding.",
+        "forecast_reference_time": "Preserve GRIB reference time and steps; not evidence of operational availability.",
+        "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
+        "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
+      },
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/era5/gb-surroundings/pressure-levels.icechunk",
+          "format": "Icechunk / Zarr v3",
+          "availability": "created on first successful ingestion; read _coverage/present"
+        }
+      ],
+      "validation": {
+        "status": "one-hour integration passed; full monthly acquisition running",
+        "checked_at": "2026-12-20T18:54:44.235144+00:00",
+        "evidence": "docs/diagnostics/recovery-validation-2026-12-20.json"
+      },
+      "derived_from": [
+        "era5-pressure-levels-region"
+      ],
+      "layout": {
+        "dtype": "float32",
+        "compression": "Zstd level 3 / bitshuffle",
+        "latitude_order": "ascending",
+        "chunks": [
+          168,
+          1,
+          32,
+          32
+        ]
+      }
+    },
+    {
+      "id": "era5-static-region-icechunk",
+      "stage": "standardised",
+      "status": "available",
+      "provider": "ECMWF / Copernicus CDS",
+      "product": "ERA5 static geographical fields",
+      "version": "grid2100_layout_version=1; pin Icechunk snapshot per experiment",
+      "sources": [
+        "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels"
+      ],
+      "licence": {
+        "identifier": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, product/version, citation/DOI, licence link and modification statement.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-20"
+      },
+      "coverage": {
+        "bounds_north_west_south_east": [
+          63,
+          -16,
+          47,
+          6
+        ],
+        "spatial_resolution_degrees": [
+          0.25,
+          0.25
+        ],
+        "temporal_resolution": "static; record reference edition/date",
+        "coverage_kind": "static_reference_selection_complete",
+        "backfill_end_exclusive": "2001-01-01T01:00:00Z"
+      },
+      "variables": [
+        {
+          "name": "geopotential",
+          "units": "m2 s-2",
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+        },
+        {
+          "name": "land_sea_mask",
+          "units": "1",
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+        },
+        {
+          "name": "soil_type",
+          "units": "category",
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+        },
+        {
+          "name": "type_of_high_vegetation",
+          "units": "category",
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+        },
+        {
+          "name": "type_of_low_vegetation",
+          "units": "category",
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+        },
+        {
+          "name": "high_vegetation_cover",
+          "units": "1",
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+        },
+        {
+          "name": "low_vegetation_cover",
+          "units": "1",
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+        },
+        {
+          "name": "standard_deviation_of_orography",
+          "units": "m",
+          "temporal_semantics": "Static/reference field; units to confirm from retrieved GRIB."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "UTC valid time; retain interval bounds and native time encoding.",
+        "forecast_reference_time": "Preserve GRIB reference time and steps; not evidence of operational availability.",
+        "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
+        "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
+      },
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/era5/gb-surroundings/static.icechunk",
+          "format": "Icechunk / Zarr v3",
+          "availability": "complete",
+          "snapshot_id": "WDYTR89KB30BSQBB602G"
+        }
+      ],
+      "validation": {
+        "status": "all eight fields ingested",
+        "checked_at": "2026-12-20T18:54:44.235144+00:00",
+        "evidence": "docs/diagnostics/recovery-validation-2026-12-20.json"
+      },
+      "derived_from": [
+        "era5-static-region"
+      ],
+      "layout": {
+        "dtype": "float32",
+        "compression": "Zstd level 3 / bitshuffle",
+        "latitude_order": "ascending",
+        "chunks": [
+          32,
+          32
+        ]
+      }
+    },
+    {
+      "id": "cams-shetland-pilot-raw",
+      "stage": "raw",
+      "status": "available",
+      "provider": "Copernicus CAMS / ADS",
+      "product": "CAMS gridded solar radiation",
+      "version": "4.6_rev2",
+      "sources": [
+        "https://ads.atmosphere.copernicus.eu/datasets/cams-gridded-solar-radiation",
+        "https://www.soda-pro.com/help/cams-services/cams-radiation-service/download-gridded-dataset"
+      ],
+      "licence": {
+        "identifier": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Copernicus CAMS gridded solar radiation, version 4.6_rev2, DOI 10.24381/9ab61afa; retain licence and modification statement.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-20"
+      },
+      "coverage": {
+        "geography": "Shetland pilot box, not all GB",
+        "latitude_centres_bounds": [
+          59.849998474121094,
+          61.150001525878906
+        ],
+        "longitude_centres_bounds": [
+          -2.1500000953674316,
+          -0.6499999761581421
+        ],
+        "shape_time_lat_lon": [
+          2880,
+          14,
+          16
+        ],
+        "temporal_resolution": "PT15M",
+        "first_interval_end": "2025-06-01T00:15:00Z",
+        "last_interval_end": "2025-07-01T00:00:00Z",
+        "permanently_masked_pixels": 84,
+        "total_pixels": 224,
+        "intermittently_missing_values": 0
+      },
+      "variables": [
+        {
+          "name": "all_sky_global_horizontal",
+          "units": "Wh m-2",
+          "temporal_semantics": "Integrated energy over 15-minute interval ending at UTC timestamp; multiply by 4 for mean W m-2."
+        },
+        {
+          "name": "all_sky_direct_horizontal",
+          "units": "Wh m-2",
+          "temporal_semantics": "Integrated energy over 15-minute interval ending at UTC timestamp; multiply by 4 for mean W m-2."
+        },
+        {
+          "name": "all_sky_diffuse_horizontal",
+          "units": "Wh m-2",
+          "temporal_semantics": "Integrated energy over 15-minute interval ending at UTC timestamp; multiply by 4 for mean W m-2."
+        },
+        {
+          "name": "all_sky_direct_normal",
+          "units": "Wh m-2",
+          "temporal_semantics": "Integrated energy over 15-minute interval ending at UTC timestamp; multiply by 4 for mean W m-2."
+        },
+        {
+          "name": "clear_sky_global_horizontal",
+          "units": "Wh m-2",
+          "temporal_semantics": "Integrated energy over 15-minute interval ending at UTC timestamp; multiply by 4 for mean W m-2."
+        },
+        {
+          "name": "clear_sky_direct_horizontal",
+          "units": "Wh m-2",
+          "temporal_semantics": "Integrated energy over 15-minute interval ending at UTC timestamp; multiply by 4 for mean W m-2."
+        },
+        {
+          "name": "clear_sky_diffuse_horizontal",
+          "units": "Wh m-2",
+          "temporal_semantics": "Integrated energy over 15-minute interval ending at UTC timestamp; multiply by 4 for mean W m-2."
+        },
+        {
+          "name": "clear_sky_direct_normal",
+          "units": "Wh m-2",
+          "temporal_semantics": "Integrated energy over 15-minute interval ending at UTC timestamp; multiply by 4 for mean W m-2."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "UTC valid time; retain interval bounds and native time encoding.",
+        "forecast_reference_time": "Not applicable: satellite-based radiation estimate; no forecast issue time.",
+        "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
+        "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
+      },
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/cams/solar-radiation/4.6_rev2/pilot-shetland-2025-06/provider-response.zip",
+          "format": "ZIP / NetCDF",
+          "receipt_time": "2026-12-20T18:23:24.706357+00:00",
+          "sha256": "d1c0390cd7932b07d4aca09631113eac4f93278d7434e467bacd56cc1c121ed7"
+        }
+      ],
+      "validation": {
+        "status": "all_eight_fields_decoded_and_Icechunk_readback_equal",
+        "checked_at": "2026-12-20T18:54:44.235144+00:00",
+        "evidence": "docs/diagnostics/cams-pilot-validation-2026-12-20.json"
+      }
+    },
+    {
+      "id": "cams-shetland-pilot-standardised",
+      "stage": "standardised",
+      "status": "available",
+      "provider": "Copernicus CAMS / ADS",
+      "product": "CAMS gridded solar radiation",
+      "version": "4.6_rev2",
+      "sources": [
+        "https://ads.atmosphere.copernicus.eu/datasets/cams-gridded-solar-radiation",
+        "https://www.soda-pro.com/help/cams-services/cams-radiation-service/download-gridded-dataset"
+      ],
+      "licence": {
+        "identifier": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Copernicus CAMS gridded solar radiation, version 4.6_rev2, DOI 10.24381/9ab61afa; retain licence and modification statement.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-20"
+      },
+      "coverage": {
+        "geography": "Shetland pilot box, not all GB",
+        "latitude_centres_bounds": [
+          59.849998474121094,
+          61.150001525878906
+        ],
+        "longitude_centres_bounds": [
+          -2.1500000953674316,
+          -0.6499999761581421
+        ],
+        "shape_time_lat_lon": [
+          2880,
+          14,
+          16
+        ],
+        "temporal_resolution": "PT15M",
+        "first_interval_end": "2025-06-01T00:15:00Z",
+        "last_interval_end": "2025-07-01T00:00:00Z",
+        "permanently_masked_pixels": 84,
+        "total_pixels": 224,
+        "intermittently_missing_values": 0
+      },
+      "variables": [
+        {
+          "name": "bhi_clear_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        },
+        {
+          "name": "bhi_all_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        },
+        {
+          "name": "dni_clear_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        },
+        {
+          "name": "dni_all_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        },
+        {
+          "name": "dhi_clear_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        },
+        {
+          "name": "dhi_all_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        },
+        {
+          "name": "ghi_clear_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        },
+        {
+          "name": "ghi_all_sky",
+          "units": "Wh m-2",
+          "temporal_semantics": "Energy over 15-minute interval ending at UTC timestamp; mean W/m2 = value * 4"
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "UTC valid time; retain interval bounds and native time encoding.",
+        "forecast_reference_time": "Not applicable: satellite-based radiation estimate; no forecast issue time.",
+        "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
+        "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
+      },
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/cams/4.6_rev2/pilot-shetland-2025-06.icechunk",
+          "format": "Icechunk / Zarr v3",
+          "receipt_time": "2026-12-20T18:23:24.706357+00:00",
+          "snapshot_id": "GA6G1Y4DN0DPX1KAFZ1G"
+        }
+      ],
+      "validation": {
+        "status": "all_eight_fields_decoded_and_Icechunk_readback_equal",
+        "checked_at": "2026-12-20T18:54:44.235144+00:00",
+        "evidence": "docs/diagnostics/cams-pilot-validation-2026-12-20.json"
+      },
+      "derived_from": [
+        "cams-shetland-pilot-raw"
+      ]
     }
-  ]
+  ],
+  "authorised_bulk_datasets": [
+    "era5-single-levels-region",
+    "era5-pressure-levels-region",
+    "era5-static-region",
+    "ocf-uk-pv"
+  ],
+  "operational_runbook": "docs/operations.md",
+  "updated_at": "2026-12-20T18:54:44.235144+00:00"
 }

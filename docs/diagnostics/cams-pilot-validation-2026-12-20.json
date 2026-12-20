@@ -1,0 +1,180 @@
+{
+  "request": {
+    "variable": [
+      "global_horizontal_irradiation",
+      "direct_horizontal_irradiation",
+      "diffuse_horizontal_irradiation",
+      "direct_normal_irradiation"
+    ],
+    "sky_type": [
+      "clear",
+      "observed_cloud"
+    ],
+    "version": [
+      "4.6_rev2"
+    ],
+    "year": [
+      "2025"
+    ],
+    "month": [
+      "06"
+    ],
+    "area": [
+      61.2,
+      -2.2,
+      59.8,
+      -0.6
+    ]
+  },
+  "request_id": "6ca584f4-750d-4121-b203-cf4226de8bf7",
+  "received_at": "2026-12-20T18:23:24.706357+00:00",
+  "archived_at": "2026-12-20T18:34:15.795394+00:00",
+  "provider_publication_time": null,
+  "raw_path": "raw/cams/solar-radiation/4.6_rev2/pilot-shetland-2025-06/provider-response.zip",
+  "raw_sha256": "d1c0390cd7932b07d4aca09631113eac4f93278d7434e467bacd56cc1c121ed7",
+  "icechunk_path": "standardised/cams/4.6_rev2/pilot-shetland-2025-06.icechunk",
+  "icechunk_snapshot": "GA6G1Y4DN0DPX1KAFZ1G",
+  "time_first_utc": "2025-06-01T00:15:00",
+  "time_last_utc": "2025-07-01T00:00:00",
+  "latitude_bounds": [
+    59.849998474121094,
+    61.150001525878906
+  ],
+  "longitude_bounds": [
+    -2.1500000953674316,
+    -0.6499999761581421
+  ],
+  "fields": {
+    "bhi_clear_sky": {
+      "shape": [
+        2880,
+        14,
+        16
+      ],
+      "dtype": "float32",
+      "source_dtype": "uint8",
+      "source_scale_factor": 1.2,
+      "units": "Wh m-2",
+      "minimum": 0.0,
+      "maximum": 177.60000610351562,
+      "permanently_missing_pixels": 84,
+      "intermittently_missing_values": 0
+    },
+    "bhi_all_sky": {
+      "shape": [
+        2880,
+        14,
+        16
+      ],
+      "dtype": "float32",
+      "source_dtype": "uint8",
+      "source_scale_factor": 1.2,
+      "units": "Wh m-2",
+      "minimum": 0.0,
+      "maximum": 175.1999969482422,
+      "permanently_missing_pixels": 84,
+      "intermittently_missing_values": 0
+    },
+    "dni_clear_sky": {
+      "shape": [
+        2880,
+        14,
+        16
+      ],
+      "dtype": "float32",
+      "source_dtype": "uint8",
+      "source_scale_factor": 1.2,
+      "units": "Wh m-2",
+      "minimum": 0.0,
+      "maximum": 226.8000030517578,
+      "permanently_missing_pixels": 84,
+      "intermittently_missing_values": 0
+    },
+    "dni_all_sky": {
+      "shape": [
+        2880,
+        14,
+        16
+      ],
+      "dtype": "float32",
+      "source_dtype": "uint8",
+      "source_scale_factor": 1.2,
+      "units": "Wh m-2",
+      "minimum": 0.0,
+      "maximum": 224.39999389648438,
+      "permanently_missing_pixels": 84,
+      "intermittently_missing_values": 0
+    },
+    "dhi_clear_sky": {
+      "shape": [
+        2880,
+        14,
+        16
+      ],
+      "dtype": "float32",
+      "source_dtype": "uint8",
+      "source_scale_factor": 1.2,
+      "units": "Wh m-2",
+      "minimum": 0.0,
+      "maximum": 82.80000305175781,
+      "permanently_missing_pixels": 84,
+      "intermittently_missing_values": 0
+    },
+    "dhi_all_sky": {
+      "shape": [
+        2880,
+        14,
+        16
+      ],
+      "dtype": "float32",
+      "source_dtype": "uint8",
+      "source_scale_factor": 1.2,
+      "units": "Wh m-2",
+      "minimum": 0.0,
+      "maximum": 114.0,
+      "permanently_missing_pixels": 84,
+      "intermittently_missing_values": 0
+    },
+    "ghi_clear_sky": {
+      "shape": [
+        2880,
+        14,
+        16
+      ],
+      "dtype": "float32",
+      "source_dtype": "uint8",
+      "source_scale_factor": 1.2,
+      "units": "Wh m-2",
+      "minimum": 0.0,
+      "maximum": 207.60000610351562,
+      "permanently_missing_pixels": 84,
+      "intermittently_missing_values": 0
+    },
+    "ghi_all_sky": {
+      "shape": [
+        2880,
+        14,
+        16
+      ],
+      "dtype": "float32",
+      "source_dtype": "uint8",
+      "source_scale_factor": 1.2,
+      "units": "Wh m-2",
+      "minimum": 0.0,
+      "maximum": 207.60000610351562,
+      "permanently_missing_pixels": 84,
+      "intermittently_missing_values": 0
+    }
+  },
+  "component_closure": {
+    "all_sky": {
+      "maximum_absolute_Wh_m2": 1.20001220703125,
+      "passed": true
+    },
+    "clear_sky": {
+      "maximum_absolute_Wh_m2": 1.20001220703125,
+      "passed": true
+    }
+  },
+  "validation": "All eight fields decoded once using CF scaling; complete Icechunk read-back equality passed."
+}

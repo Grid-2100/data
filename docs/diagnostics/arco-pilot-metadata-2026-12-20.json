@@ -1,0 +1,1340 @@
+{
+  "metadata": {
+    ".zattrs": {
+      "Conventions": "CF-1.7",
+      "GRIB_centre": "ecmf",
+      "GRIB_centreDescription": "European Centre for Medium-Range Weather Forecasts",
+      "GRIB_edition": 1,
+      "GRIB_subCentre": 0,
+      "history": "2024-09-02T04:48 GRIB to CDM+CF via cfgrib-0.9.10.4/ecCodes-2.26.0 with {\"source\": \"../../../../../admp-scratch/data/arco-job-76964210-9c34-4488-a458-d3511cc8a37a-inputs/pre-reanalysis_era5_single_levels-sfc:1-sst-20150131-000000.grib\", \"filter_by_keys\": {}, \"encode_cf\": [\"parameter\", \"time\", \"geography\", \"vertical\"]}",
+      "institution": "European Centre for Medium-Range Weather Forecasts"
+    },
+    ".zgroup": {
+      "zarr_format": 2
+    },
+    "blh/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "blh/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "unknown",
+      "GRIB_cfVarName": "blh",
+      "GRIB_dataType": "an",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "Boundary layer height",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 159,
+      "GRIB_shortName": "blh",
+      "GRIB_stepType": "instant",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "m",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "Boundary layer height",
+      "standard_name": "unknown",
+      "units": "m"
+    },
+    "cbh/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "cbh/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "unknown",
+      "GRIB_cfVarName": "cbh",
+      "GRIB_dataType": "fc",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "Cloud base height",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 228023,
+      "GRIB_shortName": "cbh",
+      "GRIB_stepType": "instant",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "m",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "Cloud base height",
+      "standard_name": "unknown",
+      "units": "m"
+    },
+    "d2m/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "d2m/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "unknown",
+      "GRIB_cfVarName": "d2m",
+      "GRIB_dataType": "an",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "2 metre dewpoint temperature",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 168,
+      "GRIB_shortName": "2d",
+      "GRIB_stepType": "instant",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "K",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "2 metre dewpoint temperature",
+      "standard_name": "unknown",
+      "units": "K"
+    },
+    "fdir/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "fdir/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "unknown",
+      "GRIB_cfVarName": "fdir",
+      "GRIB_dataType": "fc",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "Total sky direct solar radiation at surface",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 228021,
+      "GRIB_shortName": "fdir",
+      "GRIB_stepType": "accum",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "J m**-2",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "Total sky direct solar radiation at surface",
+      "standard_name": "unknown",
+      "units": "J m**-2"
+    },
+    "fg10/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "fg10/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "unknown",
+      "GRIB_cfVarName": "fg10",
+      "GRIB_dataType": "fc",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "10 metre wind gust since previous post-processing",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 49,
+      "GRIB_shortName": "10fg",
+      "GRIB_stepType": "max",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "m s**-1",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "10 metre wind gust since previous post-processing",
+      "standard_name": "unknown",
+      "units": "m s**-1"
+    },
+    "latitude/.zarray": {
+      "chunks": [
+        721
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f8",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        721
+      ],
+      "zarr_format": 2
+    },
+    "latitude/.zattrs": {
+      "_ARRAY_DIMENSIONS": [
+        "latitude"
+      ],
+      "long_name": "latitude",
+      "standard_name": "latitude",
+      "stored_direction": "decreasing",
+      "units": "degrees_north"
+    },
+    "longitude/.zarray": {
+      "chunks": [
+        1440
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f8",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "longitude/.zattrs": {
+      "_ARRAY_DIMENSIONS": [
+        "longitude"
+      ],
+      "long_name": "longitude",
+      "standard_name": "longitude",
+      "units": "degrees_east"
+    },
+    "msl/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "msl/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "air_pressure_at_mean_sea_level",
+      "GRIB_cfVarName": "msl",
+      "GRIB_dataType": "an",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "Mean sea level pressure",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 151,
+      "GRIB_shortName": "msl",
+      "GRIB_stepType": "instant",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "Pa",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "Mean sea level pressure",
+      "standard_name": "air_pressure_at_mean_sea_level",
+      "units": "Pa"
+    },
+    "skt/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "skt/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "unknown",
+      "GRIB_cfVarName": "skt",
+      "GRIB_dataType": "an",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "Skin temperature",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 235,
+      "GRIB_shortName": "skt",
+      "GRIB_stepType": "instant",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "K",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "Skin temperature",
+      "standard_name": "unknown",
+      "units": "K"
+    },
+    "slhf/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "slhf/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "surface_upward_latent_heat_flux",
+      "GRIB_cfVarName": "slhf",
+      "GRIB_dataType": "fc",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "Surface latent heat flux",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 147,
+      "GRIB_shortName": "slhf",
+      "GRIB_stepType": "accum",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "J m**-2",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "Surface latent heat flux",
+      "standard_name": "surface_upward_latent_heat_flux",
+      "units": "J m**-2"
+    },
+    "sp/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "sp/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "surface_air_pressure",
+      "GRIB_cfVarName": "sp",
+      "GRIB_dataType": "an",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "Surface pressure",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 134,
+      "GRIB_shortName": "sp",
+      "GRIB_stepType": "instant",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "Pa",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "Surface pressure",
+      "standard_name": "surface_air_pressure",
+      "units": "Pa"
+    },
+    "sshf/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "sshf/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "surface_upward_sensible_heat_flux",
+      "GRIB_cfVarName": "sshf",
+      "GRIB_dataType": "fc",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "Surface sensible heat flux",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 146,
+      "GRIB_shortName": "sshf",
+      "GRIB_stepType": "accum",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "J m**-2",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "Surface sensible heat flux",
+      "standard_name": "surface_upward_sensible_heat_flux",
+      "units": "J m**-2"
+    },
+    "ssrd/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "ssrd/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "surface_downwelling_shortwave_flux_in_air",
+      "GRIB_cfVarName": "ssrd",
+      "GRIB_dataType": "fc",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "Surface solar radiation downwards",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 169,
+      "GRIB_shortName": "ssrd",
+      "GRIB_stepType": "accum",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "J m**-2",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "Surface solar radiation downwards",
+      "standard_name": "surface_downwelling_shortwave_flux_in_air",
+      "units": "J m**-2"
+    },
+    "sst/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "sst/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "unknown",
+      "GRIB_cfVarName": "sst",
+      "GRIB_dataType": "an",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "Sea surface temperature",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 34,
+      "GRIB_shortName": "sst",
+      "GRIB_stepType": "instant",
+      "GRIB_stepUnits": 1,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "K",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "Sea surface temperature",
+      "standard_name": "unknown",
+      "units": "K"
+    },
+    "strd/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "strd/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "unknown",
+      "GRIB_cfVarName": "strd",
+      "GRIB_dataType": "fc",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "Surface thermal radiation downwards",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 175,
+      "GRIB_shortName": "strd",
+      "GRIB_stepType": "accum",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "J m**-2",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "Surface thermal radiation downwards",
+      "standard_name": "unknown",
+      "units": "J m**-2"
+    },
+    "t2m/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "t2m/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "unknown",
+      "GRIB_cfVarName": "t2m",
+      "GRIB_dataType": "an",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "2 metre temperature",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 167,
+      "GRIB_shortName": "2t",
+      "GRIB_stepType": "instant",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "K",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "2 metre temperature",
+      "standard_name": "unknown",
+      "units": "K"
+    },
+    "tcc/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "tcc/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "cloud_area_fraction",
+      "GRIB_cfVarName": "tcc",
+      "GRIB_dataType": "an",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "Total cloud cover",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 164,
+      "GRIB_shortName": "tcc",
+      "GRIB_stepType": "instant",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "(0 - 1)",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "Total cloud cover",
+      "standard_name": "cloud_area_fraction",
+      "units": "(0 - 1)"
+    },
+    "time/.zarray": {
+      "chunks": [
+        41138
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<i8",
+      "fill_value": null,
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240
+      ],
+      "zarr_format": 2
+    },
+    "time/.zattrs": {
+      "_ARRAY_DIMENSIONS": [
+        "time"
+      ],
+      "calendar": "proleptic_gregorian",
+      "units": "seconds since 1970-01-01"
+    },
+    "tp/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "tp/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "unknown",
+      "GRIB_cfVarName": "tp",
+      "GRIB_dataType": "fc",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "Total precipitation",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 228,
+      "GRIB_shortName": "tp",
+      "GRIB_stepType": "accum",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "m",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "Total precipitation",
+      "standard_name": "unknown",
+      "units": "m"
+    },
+    "u10/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "u10/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "unknown",
+      "GRIB_cfVarName": "u10",
+      "GRIB_dataType": "an",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "10 metre U wind component",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 165,
+      "GRIB_shortName": "10u",
+      "GRIB_stepType": "instant",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "m s**-1",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "10 metre U wind component",
+      "standard_name": "unknown",
+      "units": "m s**-1"
+    },
+    "u100/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "u100/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "unknown",
+      "GRIB_cfVarName": "u100",
+      "GRIB_dataType": "an",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "100 metre U wind component",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 228246,
+      "GRIB_shortName": "100u",
+      "GRIB_stepType": "instant",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "m s**-1",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "100 metre U wind component",
+      "standard_name": "unknown",
+      "units": "m s**-1"
+    },
+    "v10/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "v10/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "unknown",
+      "GRIB_cfVarName": "v10",
+      "GRIB_dataType": "an",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "10 metre V wind component",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 166,
+      "GRIB_shortName": "10v",
+      "GRIB_stepType": "instant",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "m s**-1",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "10 metre V wind component",
+      "standard_name": "unknown",
+      "units": "m s**-1"
+    },
+    "v100/.zarray": {
+      "chunks": [
+        67584,
+        4,
+        4
+      ],
+      "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "lz4",
+        "id": "blosc",
+        "shuffle": 1
+      },
+      "dtype": "<f4",
+      "fill_value": "NaN",
+      "filters": null,
+      "order": "C",
+      "shape": [
+        762240,
+        721,
+        1440
+      ],
+      "zarr_format": 2
+    },
+    "v100/.zattrs": {
+      "GRIB_NV": 0,
+      "GRIB_Nx": 1440,
+      "GRIB_Ny": 721,
+      "GRIB_cfName": "unknown",
+      "GRIB_cfVarName": "v100",
+      "GRIB_dataType": "an",
+      "GRIB_gridDefinitionDescription": "Latitude/Longitude Grid",
+      "GRIB_gridType": "regular_ll",
+      "GRIB_iDirectionIncrementInDegrees": 0.25,
+      "GRIB_iScansNegatively": 0,
+      "GRIB_jDirectionIncrementInDegrees": 0.25,
+      "GRIB_jPointsAreConsecutive": 0,
+      "GRIB_jScansPositively": 0,
+      "GRIB_latitudeOfFirstGridPointInDegrees": 90.0,
+      "GRIB_latitudeOfLastGridPointInDegrees": -90.0,
+      "GRIB_longitudeOfFirstGridPointInDegrees": 0.0,
+      "GRIB_longitudeOfLastGridPointInDegrees": 359.75,
+      "GRIB_missingValue": 3.4028234663852886e+38,
+      "GRIB_name": "100 metre V wind component",
+      "GRIB_numberOfPoints": 1038240,
+      "GRIB_paramId": 228247,
+      "GRIB_shortName": "100v",
+      "GRIB_stepType": "instant",
+      "GRIB_stepUnits": 1,
+      "GRIB_totalNumber": 0,
+      "GRIB_typeOfLevel": "surface",
+      "GRIB_units": "m s**-1",
+      "_ARRAY_DIMENSIONS": [
+        "time",
+        "latitude",
+        "longitude"
+      ],
+      "coordinates": "number time step surface latitude longitude valid_time",
+      "long_name": "100 metre V wind component",
+      "standard_name": "unknown",
+      "units": "m s**-1"
+    }
+  },
+  "zarr_consolidated_format": 1
+}

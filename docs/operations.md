@@ -1,0 +1,248 @@
+# Unattended acquisition and recovery
+
+Deployed 20 December 2026. This supersedes the pre-implementation status in the
+original acquisition assessment. ERA5 and the pinned public OCF UK PV snapshot
+are enabled for bulk acquisition. ENS reuse, CAMS bulk history and live electricity
+collectors remain on hold.
+
+## Running work
+
+| Lane | Work | Deployment status |
+| --- | --- | --- |
+| ERA5 | 810 ECMWF ARCO tasks; 624 monthly CDS selections and one static selection | Running; ARCO pilot, initial tiles, static fields and January 2016 single-level month passed. |
+| PV | 263 pinned Hugging Face files | Complete: 6,249,299,834 bytes (5.82 GiB). |
+| CAMS pilot | June 2025, small Shetland box, all eight radiation fields | Validated and saved in Icechunk; no bulk worker queued. |
+
+The ERA5 queue covers 2001-01-01 through **2026-12-14 23:00 UTC**, a fixed initial
+backfill cutoff. It does not yet add new days or reconcile later ERA5T revisions.
+The array time axis extends through 2026-12-31; allocated coordinates do not mean
+data are available. Read coverage metadata before using any window. January 2016
+single- and pressure-level requests have early priority to exercise both full
+monthly conversion paths, then ARCO history runs ahead of remaining CDS months.
+
+One ERA5 worker limits the project to one active Copernicus job and checks CDS
+and ADS account jobs before submitting another. PV has a separate worker. CDS
+preparation/queues dominate completion time: allow days to weeks for 624 monthly
+requests. Pilot timing is not a reliable full-history ETA; use completed monthly
+durations to refine it. No requester-pays storage, paid APIs or cloud compute are
+permitted. Workstation ingress uses Jack's unmetered 1 Gbps BT connection.
+
+## Source routing
+
+ECMWF's geographically chunked ARCO store supplies 18 single-level fields for
+2001–2025: `t2m,d2m,skt,u10,v10,u100,v100,fg10,tcc,sp,msl,blh,tp,sst,sshf,slhf,ssrd,fdir`.
+The other 15 single-level fields, all 2026 single-level data, all six pressure
+variables at eight levels, and static fields use CDS GRIB. Selections are in
+`config/acquisition-plan.json`; actual source receipts are recorded per task.
+
+The [ARCO pilot](diagnostics/arco-pilot-2026-12-20.json) compared temperature,
+solar radiation and precipitation with the earlier CDS sample. Temperature
+differed by 0.000092 K; solar radiation matched exactly. Both precipitation
+samples were zero, so this does not validate nonzero accumulation values.
+Decoded coordinates increase from -90 to 90 latitude and -180 to 179.75 longitude;
+stale GRIB orientation attributes were not used for region selection.
+
+ARCO source chunks are `(67584 hours, 4 latitude, 4 longitude)`. The worker gathers
+bounded spatial tiles and rechunks for experiments, retaining source objects,
+ETags and checksums. This cache is a regional subset, **not** a complete standalone
+global Zarr archive. Use the standardised Icechunk dataset. ARCO lacks reliable
+`expver`, forecast reference and historical publication times; these remain
+unknown. CDS retains GRIB `expver`, reference time and start/end steps. Neither
+route establishes operational weather availability in a historical experiment.
+
+Google ARCO and Dynamical.org remain assessed alternatives in the original plan.
+Google's global chunks amplify regional transfers; the tested ECMWF ARCO route
+is used here. No existing ENS archive has been adopted.
+
+## Permanent layout and catalogue
+
+Paths below are relative to `/mnt/wd_18tb/data/grid-2100`:
+
+```text
+raw/
+  ecmwf/era5/{single,pressure,static}/YEAR/MONTH/<task-id>.grib
+  ecmwf/era5-arco/assessment-2026-12-20/  # selected original objects
+  ocf/uk-pv/02f17566e1b1a56dc8fd25cfabec67f065066e07/
+  cams/solar-radiation/4.6_rev2/pilot-shetland-2025-06/provider-response.zip
+standardised/
+  era5/gb-surroundings/{single-levels,pressure-levels,static}.icechunk/
+  cams/4.6_rev2/pilot-shetland-2025-06.icechunk/
+manifests/
+  era5/<task-id>.json
+  uk-pv/<task-id>.json
+  uk-pv/receipts/<task-id>.json
+  cams/pilot-shetland-2025-06.json
+```
+
+Stores are created on first ingestion; a planned path is not availability.
+Raw and standardised datasets have separate catalogue records with provenance
+links. Detailed coverage lives with each dataset, not in continually rewritten
+Git files. The SSD working root is configured but currently unused.
+
+PV retains provider Parquet, CSV and documentation unchanged. Every Parquet was
+fully decoded in bounded batches; LFS files were checked against provider SHA-256.
+Bad-data flags and known month-boundary gaps remain intact. Thirty-minute values
+are interval energy in Wh (mean W = value × 2). The card describes five-minute
+values as scaled instantaneous samples (W = value × 12), not integrated energy.
+
+## Icechunk layout and access
+
+| Dataset | Coordinates | Chunks per variable |
+| --- | --- | --- |
+| ERA5 single levels | Hourly UTC; ascending latitude 47…63, longitude -16…6; 65 × 89 at 0.25° | `(168, 32, 32)` |
+| ERA5 pressure levels | Same, with 1000, 975, 950, 925, 900, 850, 700, 500 hPa | `(168, 1, 32, 32)` |
+| Static | Same latitude/longitude | Spatial tiles |
+| CAMS pilot | 15-minute interval ends, 14 × 16 grid | `(192, 32, 32)` (two days per time chunk) |
+
+Weather values use float32 with lossless Zstd/bitshuffle compression. A full ERA5
+chunk is about 0.66 MiB uncompressed. Weekly chunks support multi-day context and
+42-hour targets; spatial tiles support regional reads, and individual pressure
+chunks avoid reading all eight levels. No normalisation, resampling, data split
+or experiment feature selection is baked in. Dense ERA5 numeric arrays would
+occupy about 400 GiB before compression, excluding native sources and metadata;
+retain headroom for staging and old snapshots within the 3 TiB cap.
+
+Units remain native. Hourly ERA5 solar energy in J/m² divided by 3600 gives mean
+W/m² over its interval. Preserve source interval and sign conventions when deriving
+features. CAMS Wh/m² per 15-minute interval multiplied by 4 gives mean W/m².
+Do not treat accumulated energy as instantaneous irradiance.
+
+Every commit includes `_ingest/<task-id>`, linked to a manifest. `_coverage/present`
+marks field, level where relevant, hour and spatial tile: zero means unacquired;
+one means ingested even when a provider value is legitimately NaN. `_provenance`
+retains GRIB metadata. Actual receipt times live in manifests; publication times
+remain null unless supplied. Never backdate receipt timestamps.
+
+Use a pinned snapshot for reproducibility. The reader refuses unacquired windows:
+
+```python
+from grid2100.reader import Era5Reader
+
+reader = Era5Reader(
+    "/mnt/wd_18tb/data/grid-2100/standardised/era5/gb-surroundings/single-levels.icechunk"
+)
+print(reader.snapshot_id)  # record in experiment configuration
+window = reader.read_window("t2m", "2025-01-01T00:00:00Z", "2025-01-04T00:00:00Z")
+# Pressure stores accept pressure_level=850; omit it to read all levels.
+```
+
+An unavailable window raises `IncompleteCoverage`. Supply `snapshot_id=...` to
+reopen an exact version. Returned numeric data are capped at 512 MiB per read.
+Direct Zarr access is possible, but must retain coverage checks. The current
+runtime uses Zarr directly and has no pandas/xarray dependency.
+
+## Configuration and credentials
+
+- Config: `~/.config/grid-2100/storage.toml` (0600), from
+  `config/production.example.toml`. `--config PATH` precedes the CLI command.
+- Queue: `~/.local/state/grid-2100/acquisition.sqlite`, durable SQLite WAL with
+  tasks, attempts, provider job IDs and events. Health JSON and locks live nearby.
+- CDS: existing `~/.cdsapirc`, unchanged. Its token also authenticated ADS after
+  Jack accepted the product terms.
+- PV: `~/.config/grid-2100/credentials/hf-token` (0600), securely copied from the
+  available token; workers do not depend on an interactive environment variable.
+- Units: `~/.config/systemd/user/grid2100-{era5,pv}.{service,timer}`.
+
+Never commit credentials or log signed provider URLs. Use consistent SQLite
+backup when preserving queue state; copying only the database during WAL activity
+can omit recent job IDs. Preserve manifests and Icechunk snapshots with raw data.
+No second physical backup of the archive has been configured.
+
+## Operation
+
+Run from `/home/jack/dev/grid-2100`:
+
+```bash
+.venv/bin/python -m grid2100 status
+systemctl --user status grid2100-era5.service grid2100-pv.service
+journalctl --user -u grid2100-era5.service -n 30 --no-pager
+systemctl --user list-timers 'grid2100-*'
+```
+
+PV being inactive is expected after completion; its timer remains enabled. Pause
+both a service and its timer to prevent automatic restart:
+
+```bash
+systemctl --user stop grid2100-era5.timer grid2100-era5.service
+# Resume without discarding the remote request or completed data:
+systemctl --user start grid2100-era5.timer grid2100-era5.service
+```
+
+Network/429/5xx errors receive exponential backoff, jitter and up to six attempts.
+Permanent failures or exhausted retries block the lane, shown in `status`, rather
+than silently skipping months. Resolve the cause, then:
+
+```bash
+.venv/bin/python -m grid2100 retry TASK_ID
+systemctl --user start grid2100-era5.service
+```
+
+This preserves the provider job. `--new-request` discards it; use only after
+inspecting the original job, since careless use duplicates requests. Interrupted
+submissions are reconciled with account jobs; ambiguity stops for investigation.
+
+On a fresh installation, review machine-specific config/UUIDs and credentials,
+then run `scripts/install_runtime.py`, `python -m grid2100 seed`, and finally
+`scripts/install_runtime.py --enable`. Seeding is offline and idempotent for the
+same selections. Do not rerun installation to inspect this existing deployment.
+
+## Disk protection and recovery
+
+The HDD cap is 3 TiB, including raw data, staging, old/uncommitted Icechunk chunks
+and caches, with a 1 TiB filesystem free-space floor. The configured SSD cap is
+150 GiB with a 100 GiB free-space floor; these workers do not write there. Shared
+reservations account for concurrent work: 3 GiB per ERA5 task, 512 MiB per PV task.
+Usage includes all archive files. Automatic Icechunk garbage collection is not
+enabled; abandoned chunks count against the cap. Never delete chunks manually.
+
+The worker checks mountpoint, expected filesystem UUID, device and directory
+inode before opening the archive and repeats checks during transfers/conversion.
+Linux Landlock confines writes to the already opened archive/state directory
+inodes, including native library threads. If the disk disappears and its path
+falls through to the root filesystem, the kernel denies writes there. This closes
+the race in path checks alone. Landlock ABI 3+ is required; the workstation reports
+ABI 8. Failure to establish confinement aborts work. No root/kernel settings changed.
+
+Transfers use bounded streaming, validated lengths/checksums, identity-checked
+range resume and atomic completion. Icechunk commits are atomic: a killed writer
+leaves the previous snapshot readable. Ingestion markers prevent duplicate commits
+if the queue update is interrupted. Locks enforce one writer per lane/store.
+
+Systemd restarts failed services after 60 seconds; timers retry every five minutes
+and after boot. User lingering is enabled, and both mounts have fstab entries.
+Missing storage pauses work until it returns. The workers are independent of SSH,
+the laptop and Codex. ERA5 is capped at 4 GiB RAM, PV at 2 GiB; initial measured
+peaks were below 600 MiB and 100 MiB respectively.
+
+[Recovery evidence](diagnostics/recovery-validation-2026-12-20.json) records tests
+for HTTP interruption, range/checksum failures, idempotency, budgets, missing/wrong
+mounts, inode path replacement under Landlock, killed Icechunk writers, remote-job
+recovery, GRIB conversion and coverage-aware reads. A real SIGKILL of only the
+ERA5 worker recovered via systemd using the same saved CDS job ID and completed
+the static dataset. No physical reboot or real disk unmount was performed, to
+avoid disrupting other projects; boot wiring and simulated unavailability were checked.
+
+## CAMS setup and pilot
+
+ADS setup is complete on this workstation: Jack accepted the gridded product
+terms, and the existing CDS token successfully authenticated ADS. No further
+credential is needed. For another account/machine, follow the
+[ADS API setup](https://ads.atmosphere.copernicus.eu/how-to-api) and accept the
+[product terms](https://ads.atmosphere.copernicus.eu/datasets/cams-gridded-solar-radiation).
+`scripts/configure_ads.py` supports hidden-input setup of a separate ADS credential
+if needed; it is unnecessary here.
+
+The [pilot](diagnostics/cams-pilot-validation-2026-12-20.json) requested June 2025,
+`4.6_rev2`, N61.2/W-2.2/S59.8/E-0.6, both sky conditions and four radiation components.
+Its 1,766,819-byte ZIP contains eight NetCDF arrays, each 2880 × 14 × 16. Timestamps
+run from June 1 00:15 to July 1 00:00 UTC, the ends of 15-minute intervals. Packed
+uint8 values have scale 1.2 and fill 255. CF scaling was applied exactly once;
+canonical values are float32 Wh/m².
+
+There are 84 permanently masked pixels out of 224, with no intermittently missing
+values in this sample. GHI = direct horizontal + diffuse horizontal holds within
+one quantisation step (maximum error 1.2000122 Wh/m²) for both skies. All saved
+values passed Icechunk read-back equality. Snapshot: `GA6G1Y4DN0DPX1KAFZ1G`.
+This northern pilot does not validate all GB pixels or historical versions. The
+form advertises 2005–2025, with no 2026 gridded tail. A general CAMS backfill worker
+and whole-GB mask/history validation remain future work.

@@ -1,7 +1,7 @@
 [project]
 name = "grid-2100"
 version = "0.1.0"
-description = "Independent electricity forecasting research: data inventory and acquisition planning"
+description = "Grid 2100 public research data acquisition, validation and preparation"
 requires-python = ">=3.12"
 dependencies = [
   "cdsapi>=0.7.7",
@@ -9,6 +9,7 @@ dependencies = [
   "eccodeslib>=2.50.2.38",
   "h3>=4",
   "icechunk>=1",
+  "netcdf4>=1.7",
   "numpy>=2",
   "polars>=1",
   "pyarrow>=20",
@@ -20,7 +21,16 @@ dependencies = [
 [tool.uv]
 package = false
 
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
 [dependency-groups]
 dev = [
     "jsonschema>=4",
+    "pytest>=8",
+    "ruff>=0.14",
 ]

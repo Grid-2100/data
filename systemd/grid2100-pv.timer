@@ -1,0 +1,12 @@
+[Unit]
+Description=Resume Grid 2100 public UK PV work after reboot or interruption
+
+[Timer]
+OnBootSec=2min
+OnCalendar=*-*-* *:00/5:00
+Persistent=true
+RandomizedDelaySec=15
+Unit=grid2100-pv.service
+
+[Install]
+WantedBy=timers.target

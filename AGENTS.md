@@ -1,7 +1,8 @@
 # Working on Grid 2100
 
-Read `README.md`, `docs/data-acquisition-plan-2026-12-20.md` and
-`docs/catalogue-design.md` before continuing the data work.
+Read `README.md`, `docs/operations.md`, `docs/repository-structure.md` and
+`docs/catalogue-design.md` before continuing the data work. The original
+`docs/data-acquisition-plan-2026-12-20.md` records the pre-implementation assessment.
 
 - Grid 2100 is independent of OCF and NGED. Never use confidential NGED electricity
   data or their site mappings. Do not import their code or derived research outputs.
@@ -10,8 +11,20 @@ Read `README.md`, `docs/data-acquisition-plan-2026-12-20.md` and
   licence, transformation and permission checks; inspection is not approval to adopt.
 - Work on data infrastructure only for now. No training or public website work.
 - No external publication, push, deployment or messages to providers are authorised.
-- The initial acquisition plan is awaiting review. Do not start bulk downloads or
-  install collection timers until Jack approves that next phase.
+- Do not spend money or create chargeable resources. Use free provider access;
+  no paid APIs, requester-pays buckets or cloud compute. Jack's BT connection is
+  1 Gbps with unmetered ingress; this is not permission for provider-side charges.
+- Jack approved implementing unattended workers, recovery tests and starting
+  ERA5 and the public OCF UK PV snapshot on 20 December 2026. Pilot ECMWF ARCO
+  first. Systemd services for these acquisitions are authorised. ENS reuse is on
+  hold. ADS authentication and the small gridded CAMS validation pilot succeeded;
+  do not start CAMS bulk history yet. Live electricity collectors have not been
+  authorised to start.
+- Save reusable gridded weather arrays in tidy Icechunk stores with documented
+  chunking, coordinates, units, source revisions and acquisition manifests.
+  Jack clarified that tabular UK PV should retain its sensible upstream Parquet
+  layout; Icechunk is not required for every dataset. Retain native sources and
+  tabular metadata where useful for provenance.
 - Include ERA5 irradiance; prefer CAMS in future ML experiments.
 - Consider Dynamical.org for NWP and Google ARCO ERA5, including chunk-transfer costs.
 - Use the isolated uv environment, configurable roots and Polars for tabular work.
@@ -22,3 +35,12 @@ Read `README.md`, `docs/data-acquisition-plan-2026-12-20.md` and
 - Preserve valid/observation time, forecast initialisation/issue time, provider
   publication time, and actual receipt time separately. Unknown times remain null.
 - Keep findings and decisions in version-controlled Markdown and catalogue records.
+- ERA5 is running under user systemd; UK PV's pinned snapshot is complete. Check
+  `python -m grid2100 status` before touching the queue. Preserve stored provider
+  job IDs and Icechunk snapshots; never blindly reseed new editions or clear state.
+- The local checkout stays at `/home/jack/dev/grid-2100`: services use that path.
+  `origin` is `https://github.com/Grid-2100/data.git`, currently public. A supplied
+  repository URL does not override Jack's earlier no-publication instruction.
+- Do not update the live environment or writer layout while acquisition runs.
+  Stop only the relevant Grid 2100 service/timer before a production upgrade,
+  validate the change and then resume it; leave other projects' services alone.

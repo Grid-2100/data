@@ -1,0 +1,36 @@
+# Approved 2026-12-20. This file contains no credentials.
+archive_root = "/mnt/wd_18tb/data/grid-2100"
+working_root = "/mnt/data/grid-2100"
+state_root = "/home/jack/.local/state/grid-2100"
+
+[archive]
+mountpoint = "/mnt/wd_18tb"
+expected_filesystem_uuid = "ade51883-6eb4-414e-b61a-90056fb16bb4"
+budget_bytes = 3298534883328
+minimum_filesystem_free_bytes = 1099511627776
+
+[working]
+mountpoint = "/mnt/data"
+expected_filesystem_uuid = "10423dde-b368-4035-9929-3f3936484a60"
+budget_bytes = 161061273600
+minimum_filesystem_free_bytes = 107374182400
+
+[acquisition]
+bulk_downloads_enabled = true
+copernicus_active_requests = 1
+max_transient_attempts = 6
+paid_access_allowed = false
+requester_pays_allowed = false
+cloud_compute_allowed = false
+
+[credentials]
+hf_token_file = "/home/jack/.config/grid-2100/credentials/hf-token"
+# The existing Copernicus token was also verified against ADS after terms acceptance.
+cds_file = "/home/jack/.cdsapirc"
+
+[era5]
+start = "2001-01-01T00:00:00Z"
+# Full array allocation is explicit; unacquired hours have coverage=0 and NaN values.
+allocated_end_exclusive = "2027-01-01T00:00:00Z"
+arco_end_exclusive = "2026-01-01T00:00:00Z"
+cds_end_exclusive = "2026-12-15T00:00:00Z"

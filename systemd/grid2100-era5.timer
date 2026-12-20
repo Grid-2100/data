@@ -1,0 +1,12 @@
+[Unit]
+Description=Resume Grid 2100 ERA5 work after reboot, transient failures or remounts
+
+[Timer]
+OnBootSec=2min
+OnCalendar=*-*-* *:00/5:00
+Persistent=true
+RandomizedDelaySec=15
+Unit=grid2100-era5.service
+
+[Install]
+WantedBy=timers.target

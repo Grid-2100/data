@@ -1,5 +1,8 @@
 # Grid 2100: archive inventory and Christmas acquisition plan
 
+> Historical assessment before implementation. For authorised running downloads,
+> validated pilots and recovery instructions, see [the operations runbook](operations.md).
+
 Assessment date: **20 December 2026**. Status: **ready for review; bulk downloads
 and new collection services have not been started**. Findings are a snapshot of
 changing archives and provider services, not a guarantee of future availability.
