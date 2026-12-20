@@ -1,0 +1,125 @@
+{
+  "single": {
+    "request": {
+      "product_type": [
+        "reanalysis"
+      ],
+      "variable": [
+        "2m_temperature",
+        "2m_dewpoint_temperature",
+        "skin_temperature",
+        "10m_u_component_of_wind",
+        "10m_v_component_of_wind",
+        "100m_u_component_of_wind",
+        "100m_v_component_of_wind",
+        "10m_wind_gust_since_previous_post_processing",
+        "total_cloud_cover",
+        "low_cloud_cover",
+        "medium_cloud_cover",
+        "high_cloud_cover",
+        "surface_pressure",
+        "mean_sea_level_pressure",
+        "boundary_layer_height",
+        "total_precipitation",
+        "snowfall",
+        "snow_depth",
+        "soil_temperature_level_1",
+        "soil_temperature_level_2",
+        "soil_temperature_level_3",
+        "soil_temperature_level_4",
+        "volumetric_soil_water_layer_1",
+        "volumetric_soil_water_layer_2",
+        "volumetric_soil_water_layer_3",
+        "volumetric_soil_water_layer_4",
+        "sea_surface_temperature",
+        "surface_sensible_heat_flux",
+        "surface_latent_heat_flux",
+        "surface_solar_radiation_downwards",
+        "total_sky_direct_solar_radiation_at_surface",
+        "surface_solar_radiation_downward_clear_sky",
+        "clear_sky_direct_solar_radiation_at_surface"
+      ],
+      "year": [
+        "2001"
+      ],
+      "month": [
+        "01"
+      ],
+      "day": [
+        "01"
+      ],
+      "time": [
+        "12:00"
+      ],
+      "area": [
+        63,
+        -16,
+        47,
+        6
+      ],
+      "data_format": "grib",
+      "download_format": "unarchived"
+    },
+    "request_id": "226afa70-ec75-48a8-9b77-df6e0763c46f",
+    "submitted_at_utc": "2026-12-20T17:42:34.644113+00:00",
+    "status": "downloaded",
+    "bytes": 389372,
+    "messages": 33,
+    "download_seconds": 0.39,
+    "receipt_time_utc": "2026-12-20T17:43:05.436381+00:00",
+    "validation": "GRIB framing/message count only; values not yet decoded"
+  },
+  "pressure": {
+    "request": {
+      "product_type": [
+        "reanalysis"
+      ],
+      "variable": [
+        "temperature",
+        "relative_humidity",
+        "u_component_of_wind",
+        "v_component_of_wind",
+        "geopotential",
+        "vertical_velocity"
+      ],
+      "year": [
+        "2001"
+      ],
+      "month": [
+        "01"
+      ],
+      "day": [
+        "01"
+      ],
+      "time": [
+        "12:00"
+      ],
+      "area": [
+        63,
+        -16,
+        47,
+        6
+      ],
+      "data_format": "grib",
+      "download_format": "unarchived",
+      "pressure_level": [
+        "1000",
+        "975",
+        "950",
+        "925",
+        "900",
+        "850",
+        "700",
+        "500"
+      ]
+    },
+    "request_id": "c5073c87-6f4f-49d9-bdff-834ebace60da",
+    "submitted_at_utc": "2026-12-20T17:43:05.747208+00:00",
+    "status": "downloaded",
+    "bytes": 560544,
+    "messages": 48,
+    "download_seconds": 0.346,
+    "receipt_time_utc": "2026-12-20T17:43:38.138429+00:00",
+    "validation": "GRIB framing/message count only; values not yet decoded"
+  }
+}

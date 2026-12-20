@@ -1,0 +1,237 @@
+[
+  {
+    "name": "variable",
+    "label": "Variable",
+    "help": "Please consult the documentation for more information on these variables",
+    "required": true,
+    "css": "todo",
+    "type": "StringListWidget",
+    "details": {
+      "values": [
+        "global_horizontal_irradiation",
+        "direct_horizontal_irradiation",
+        "diffuse_horizontal_irradiation",
+        "direct_normal_irradiation"
+      ],
+      "columns": 2,
+      "labels": {
+        "global_horizontal_irradiation": "Global horizontal irradiation (GHI)",
+        "direct_horizontal_irradiation": "Direct (beam) horizontal irradiation (BHI)",
+        "diffuse_horizontal_irradiation": "Diffuse horizontal irradiation (DHI)",
+        "direct_normal_irradiation": "Direct (beam) normal irradiation (BNI)"
+      }
+    },
+    "id": "variable"
+  },
+  {
+    "name": "sky_type",
+    "label": "Sky type",
+    "help": null,
+    "required": true,
+    "css": "todo",
+    "type": "StringListWidget",
+    "details": {
+      "values": [
+        "clear",
+        "observed_cloud"
+      ],
+      "columns": 2,
+      "labels": {
+        "clear": "Clear",
+        "observed_cloud": "Observed cloud (\"all-sky\")"
+      }
+    },
+    "id": "sky_type"
+  },
+  {
+    "name": "version",
+    "label": "Version",
+    "help": null,
+    "required": true,
+    "css": "todo",
+    "type": "StringListWidget",
+    "details": {
+      "values": [
+        "4.5",
+        "4.6",
+        "4.6_rev2"
+      ],
+      "columns": 2,
+      "labels": {
+        "4.5": "4.5",
+        "4.6": "4.6",
+        "4.6_rev2": "4.6 (rev2)"
+      }
+    },
+    "id": "version"
+  },
+  {
+    "name": "year",
+    "label": "Year",
+    "help": null,
+    "required": true,
+    "css": "todo",
+    "type": "StringListWidget",
+    "details": {
+      "values": [
+        "2005",
+        "2006",
+        "2007",
+        "2008",
+        "2009",
+        "2010",
+        "2011",
+        "2012",
+        "2013",
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "columns": 8,
+      "labels": {
+        "2005": "2005",
+        "2006": "2006",
+        "2007": "2007",
+        "2008": "2008",
+        "2009": "2009",
+        "2010": "2010",
+        "2011": "2011",
+        "2012": "2012",
+        "2013": "2013",
+        "2014": "2014",
+        "2015": "2015",
+        "2016": "2016",
+        "2017": "2017",
+        "2018": "2018",
+        "2019": "2019",
+        "2020": "2020",
+        "2021": "2021",
+        "2022": "2022",
+        "2023": "2023",
+        "2024": "2024",
+        "2025": "2025"
+      }
+    },
+    "id": "year"
+  },
+  {
+    "name": "month",
+    "label": "Month",
+    "help": null,
+    "required": true,
+    "css": "todo",
+    "type": "StringListWidget",
+    "details": {
+      "values": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12"
+      ],
+      "columns": 6,
+      "labels": {
+        "01": "January",
+        "02": "February",
+        "03": "March",
+        "04": "April",
+        "05": "May",
+        "06": "June",
+        "07": "July",
+        "08": "August",
+        "09": "September",
+        "10": "October",
+        "11": "November",
+        "12": "December"
+      }
+    },
+    "id": "month"
+  },
+  {
+    "name": "area_group",
+    "help": "Select one widget from the choice below",
+    "label": "Geographical area",
+    "type": "ExclusiveGroupWidget",
+    "children": [
+      "global",
+      "area"
+    ],
+    "details": {
+      "default": "global"
+    },
+    "id": "area_group"
+  },
+  {
+    "name": "global",
+    "type": "FreeEditionWidget",
+    "label": "Whole available region",
+    "details": {
+      "accordion": false,
+      "default-open": true,
+      "text": "With this option selected the entire available area will be provided"
+    },
+    "id": "global"
+  },
+  {
+    "name": "area",
+    "type": "GeographicExtentWidget",
+    "label": "Sub-region extraction",
+    "help": "Select a sub-region to extract. Selecting a large region may lead to request failure due to internal memory constraints.",
+    "details": {
+      "precision": 2,
+      "extentlabels": {
+        "n": "North",
+        "w": "West",
+        "s": "South",
+        "e": "East"
+      },
+      "default": {
+        "n": 90,
+        "e": 180,
+        "s": -90,
+        "w": -180
+      },
+      "range": {
+        "n": 90,
+        "w": -180,
+        "s": -90,
+        "e": 180
+      }
+    },
+    "id": "area"
+  },
+  {
+    "type": "LicenceWidget",
+    "name": "licences",
+    "label": "Terms of use",
+    "help": null,
+    "details": {
+      "licences": [
+        {
+          "id": "cc-by",
+          "revision": 1,
+          "label": "CC-BY licence",
+          "contents_url": "https://object-store.os-api.cci2.ecmwf.int:443/cci2-prod-catalogue/licences/cc-by/cc-byv1_2b61eb0b42e053566cb9447c1d2847a69a275c095e00fca00bad1bf5326a9432.md",
+          "attachment_url": "https://spdx.org/licenses/CC-BY-4.0",
+          "spdx_identifier": "CC-BY-4.0"
+        }
+      ]
+    }
+  }
+]

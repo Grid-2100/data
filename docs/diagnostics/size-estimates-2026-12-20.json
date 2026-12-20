@@ -1,0 +1,31 @@
+{
+  "hours": 227496,
+  "era5_cells": 5785,
+  "float32_GiB_per_field": 4.902721792459488,
+  "single_float32_GiB": 161.7898191511631,
+  "pressure_float32_GiB": 235.33064603805542,
+  "cams_times": 736320,
+  "cams_cells_upper_bound": 14036,
+  "cams_float32_GiB": 308.00662994384766,
+  "cams_uint8_GiB": 77.00165748596191,
+  "single_month_fields": 24552,
+  "pressure_month_fields": 35712,
+  "single_month_float32_GiB": 0.5291153490543365,
+  "pressure_month_float32_GiB": 0.7696223258972168,
+  "google_horizontal_amplification": 179.47104580812447,
+  "google_pressure_amplification": 830.0535868625756,
+  "google_t2m_sample_extrapolated_GiB": 496.5846983939409,
+  "google_temperature_all37_sample_extrapolated_TiB": 17.55169233178458,
+  "transfer_days_per_TiB": {
+    "20": 5.090331610074074,
+    "100": 1.0180663220148147,
+    "300": 0.33935544067160495,
+    "1000": 0.10180663220148149
+  },
+  "cds_624_month_jobs_days": {
+    "5": 2.1666666666666665,
+    "30": 13.0,
+    "120": 52.0,
+    "270": 117.0
+  }
+}

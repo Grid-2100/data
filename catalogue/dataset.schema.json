@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grid2100:dataset:v1",
+  "title": "Grid 2100 dataset record",
+  "type": "object",
+  "required": ["id", "stage", "status", "provider", "product", "version", "sources", "licence", "coverage", "variables", "time_semantics", "local_assets", "validation"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]+$"},
+    "stage": {"enum": ["raw", "standardised", "derived", "experiment"]},
+    "status": {"enum": ["proposed", "external_candidate", "acquiring", "available", "blocked", "retired"]},
+    "provider": {"type": "string"},
+    "product": {"type": "string"},
+    "version": {"type": ["string", "null"]},
+    "sources": {"type": "array", "items": {"type": "string"}},
+    "licence": {
+      "type": "object", "required": ["identifier", "url", "attribution", "redistribution", "checked_at"],
+      "properties": {
+        "identifier": {"type": ["string", "null"]},
+        "url": {"type": ["string", "null"]},
+        "attribution": {"type": "string"},
+        "redistribution": {"enum": ["permitted_with_conditions", "restricted", "unknown"]},
+        "checked_at": {"type": ["string", "null"]}
+      }
+    },
+    "coverage": {"type": "object"},
+    "variables": {
+      "type": "array", "items": {
+        "type": "object", "required": ["name", "units", "temporal_semantics"],
+        "properties": {
+          "name": {"type": "string"},
+          "units": {"type": ["string", "null"]},
+          "temporal_semantics": {"type": "string"}
+        }
+      }
+    },
+    "time_semantics": {
+      "type": "object",
+      "required": ["valid_time", "forecast_reference_time", "provider_publication_time", "receipt_time"],
+      "properties": {
+        "valid_time": {"type": "string"},
+        "forecast_reference_time": {"type": "string"},
+        "provider_publication_time": {"type": "string"},
+        "receipt_time": {"type": "string"}
+      }
+    },
+    "local_assets": {"type": "array", "items": {"type": "object"}},
+    "validation": {"type": "object"}
+  }
+}
