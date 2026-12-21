@@ -10,7 +10,8 @@ Read `README.md`, `docs/operations.md`, `docs/repository-structure.md` and
   Existing public upstream weather data are reuse candidates only after provenance,
   licence, transformation and permission checks; inspection is not approval to adopt.
 - Work on data infrastructure only for now. No training or public website work.
-- No external publication, push, deployment or messages to providers are authorised.
+- Routine GitHub pushes to this repository are authorised as described below.
+  Other external publication, deployment and messages to providers require approval.
 - Do not spend money or create chargeable resources. Use free provider access;
   no paid APIs, requester-pays buckets or cloud compute. Jack's BT connection is
   1 Gbps with unmetered ingress; this is not permission for provider-side charges.
@@ -39,8 +40,9 @@ Read `README.md`, `docs/operations.md`, `docs/repository-structure.md` and
   `grid2100 status` before touching the queue. Preserve stored provider
   job IDs and Icechunk snapshots; never blindly reseed new editions or clear state.
 - The local checkout stays at `/home/jack/dev/grid-2100`: services use that path.
-  `origin` is `https://github.com/Grid-2100/data.git`, currently public. Jack approved
-  the initial push through 21ca0bb. Further pushes require his direction.
+  `origin` is `https://github.com/Grid-2100/data.git`, currently public. Jack authorised
+  routine pushes of reviewed code and documentation to this repository on
+  21 December 2026. Keep datasets, private information and credentials out of Git.
 - Do not update the live environment or writer layout while acquisition runs.
   Stop only the relevant Grid 2100 service/timer before a production upgrade,
   validate the change and then resume it; leave other projects' services alone.
