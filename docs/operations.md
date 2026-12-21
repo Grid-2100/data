@@ -7,12 +7,14 @@ See the [adversarial reviews and recovery checks](downloader-review-2026-12-20.m
 
 ## Running work
 
+Status checked 21 December 2026. Use the status command below for live progress.
+
 | Lane | Work | Deployment status |
 | --- | --- | --- |
-| ERA5 | 810 ECMWF ARCO tasks; 624 monthly CDS selections and one static selection | Running; ARCO pilot, initial tiles, static fields and both January 2016 months verified. |
+| ERA5 | 810 ECMWF ARCO tasks; 624 monthly CDS selections and one static selection | 117 ARCO and 3 CDS tasks complete. Blocked on a [likely masked SST chunk](datasets/era5/README.md#sea-surface-temperature-over-land). |
 | PV | 263 pinned Hugging Face files | Complete: 6,249,299,834 bytes (5.82 GiB). |
 | CAMS pilot | June 2025, small Shetland box, all eight radiation fields | Validated and saved separately. |
-| CAMS GB | 252 monthly ADS requests, January 2005 through December 2025 | Backfill running. See manifests for the acquired months and masks. |
+| CAMS GB | 252 monthly ADS requests, January 2005 through December 2025 | All 252 complete. See [known gaps](datasets/cams/README.md#known-gaps). |
 
 The ERA5 queue covers 2001-01-01 through **2026-12-14 23:00 UTC**, a fixed initial
 backfill cutoff. It does not yet add new days or reconcile later ERA5T revisions.

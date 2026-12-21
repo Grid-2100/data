@@ -15,8 +15,14 @@ have been changed.
 The current `data` checkout is sufficient; create the others when they have work
 to contain. GitHub stores code and small metadata, not archives, credentials,
 SQLite state or caches. Downloads run on the workstation, not GitHub Actions.
-No paid resources are permitted. A software licence has not yet been selected;
-upstream dataset licences are recorded separately and remain applicable.
+No paid resources are permitted. MIT is the intended software licence, pending
+addition of the licence file. Upstream dataset licences remain separate.
+
+Keep each dataset's user-facing notes in `docs/datasets/<name>/README.md`
+and link them from the root README. For each observation, record the edition
+or snapshot, dates and area checked, evidence, effects on analysis and any
+known resolution. Distinguish provider masks, incomplete acquisition and local
+conversion issues. Keep detailed per-file receipts alongside the archive.
 
 The local directory remains `/home/jack/dev/grid-2100` despite the remote name
 `data`: systemd units reference that path. A future move must stop only Grid 2100

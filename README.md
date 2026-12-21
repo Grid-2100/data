@@ -8,11 +8,55 @@ Grid 2100 is Jack Kelly's independent personal research project, separate from O
 Climate Fix and NGED. The first research focus is GB national electricity demand.
 The current scope is **data acquisition, validation and preparation**.
 
+## Design aims
+
+- **Use a common GB region.** Our target `gb_large` matches the offshore-inclusive
+  box in nwp-archivist. Keep native cell centres within **49–61.5° N, 10° W–3.5° E**,
+  including the edges. Record the actual footprint, grid and masks. Some regional
+  products cover only part of this area. Current backfill bounds are listed below.
+- **Archive the highest practical spatial and temporal resolution.** Preserve
+  individual forecast members, native units and interval bounds. Keep reusable
+  gridded data in Icechunk and suitable tabular data in Parquet. Leave resampling
+  and experiment-specific choices to downstream users.
+- **Make historical forecasts reproducible.** Pin source versions and snapshots.
+  Distinguish valid time, issue time, publication time and local receipt time.
+  Leave unknowns explicit. Record observations about data quality in the dataset
+  READMEs, with links to evidence and advice for users.
+- **Keep archives current.** Aim to use one resumable process for backfills,
+  newly released data and revisions. Isolate failed tasks where safe, keep gaps
+  visible, respect provider limits and pause writes when storage is unsafe.
+  Today's workers resume fixed backfills. Discovery and revision tracking are
+  future work.
+- **Make the tools easy to run independently.** Aim for small, testable Python
+  commands, per-provider setup, configurable paths and optional scheduling.
+  The current systemd installation is specific to Jack's workstation.
+- **Plan for reuse.** We intend to use MIT for the code. Dataset licences and
+  attribution remain separate. Future publication to Source Cooperative would
+  use validated, versioned releases after a redistribution review. No automatic
+  publication is configured.
+
+## Dataset guides
+
+| Dataset | Current selection | Guide |
+| --- | --- | --- |
+| ERA5 | Hourly, 0.25°, 47–63° N, 16° W–6° E | [Coverage, SST masks and GRIB correction](docs/datasets/era5/README.md) |
+| CAMS solar radiation | 15 minutes, 0.1°, 49.5–61.5° N, 9° W–2.5° E | [Missing intervals, masks and recent data](docs/datasets/cams/README.md) |
+| OCF UK PV | Five- and thirty-minute series from individual systems | [Snapshot, units and quality flags](docs/datasets/uk-pv/README.md) |
+
+Both current weather selections predate the common crop. ERA5 includes
+irradiance. We prefer CAMS for future solar experiments where available.
+Forecast archiving may move here later. The existing nwp-archivist continues
+independently and ENS reuse remains on hold.
+
 ## Start here
+
+`grid2100/` contains the acquisition code and readers, `tests/` the recovery and
+validation tests, `catalogue/` the dataset register and `config/` the example
+settings. See `scripts/` for diagnostics, `systemd/` for scheduling and `docs/`
+for the dataset guides and runbooks. Archives and credentials live outside Git.
 
 - [Operations, recovery and Icechunk access](docs/operations.md) — read this first.
 - [Repository responsibilities](docs/repository-structure.md)
-
 - [Inventory and Christmas acquisition plan, 20 December 2026](docs/data-acquisition-plan-2026-12-20.md)
 - [Catalogue and storage design](docs/catalogue-design.md)
 - [Machine-readable dataset catalogue](catalogue/datasets.json)
@@ -20,26 +64,18 @@ The current scope is **data acquisition, validation and preparation**.
 - [Runtime configuration example](config/production.example.toml)
 - [Diagnostic evidence](docs/diagnostics/)
 
-**ERA5 and CAMS are running unattended under user systemd.** Their regional
-weather arrays use Icechunk, with original provider bytes and receipts retained.
-The public OCF UK PV snapshot is complete: 263 files, 6,249,299,834 bytes at revision
-`02f17566e1b1a56dc8fd25cfabec67f065066e07`. PV retains native Parquet and CSV.
-The GB CAMS queue spans January 2005 through December 2025. The gridded archive
-contains eight fields of 15-minute irradiation. Read [the two-round downloader
-review](docs/downloader-review-2026-12-20.md) for known provider gaps and the
-January 2016 ERA5 pressure correction. ENS reuse remains on hold.
+The [installation and operating instructions](docs/operations.md#operation)
+cover the workstation deployment. Use the live queue to check progress and
+blocked tasks. An enabled timer can be waiting on an issue that needs review.
 
 ```bash
 .venv/bin/python -m grid2100 status
 journalctl --user -u grid2100-era5.service -u grid2100-cams.service -n 20 --no-pager
 ```
 
-Acquisition does not depend on Codex, SSH, the laptop or ChatGPT. The catalogue is
-a versioned register; use the commands above for current progress.
-
-ERA5 irradiance **is included**, following Jack's correction on 20 December 2026.
-CAMS remains the preferred irradiance source for future ML experiments. Google
-ARCO ERA5 and Dynamical.org are explicitly assessed in the acquisition plan.
+Acquisition does not depend on Codex, SSH, the laptop or ChatGPT.
+See the [downloader review](docs/downloader-review-2026-12-20.md) for recovery
+tests and the acquisition plan for assessments of Google ARCO and Dynamical.org.
 
 ## Development and diagnostics
 
