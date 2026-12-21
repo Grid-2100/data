@@ -1,0 +1,664 @@
+{
+  "commit": "f6944325dd95584cddd437b28e7520718bb03c8f",
+  "base": "src/grid2100_data",
+  "method": "In a fresh copy for each record, replace the first occurrence of before starting at the specified one-based line of module.py. Run the tests using that copy. Q01 duplicated R56 and is omitted.",
+  "mutations": [
+    {
+      "id": "R01",
+      "module": "precision",
+      "line": 13,
+      "before": "dtype=\"f8\"",
+      "after": "dtype=\"f4\"",
+      "result": "detected",
+      "first_failure": "tests/test_precision.py::test_cams_packing"
+    },
+    {
+      "id": "R02",
+      "module": "precision",
+      "line": 14,
+      "before": "254:",
+      "after": "253:",
+      "result": "detected",
+      "first_failure": "tests/test_precision.py::test_cams_packing"
+    },
+    {
+      "id": "R03",
+      "module": "precision",
+      "line": 18,
+      "before": "or np.any(codes == 254)",
+      "after": "",
+      "result": "detected",
+      "first_failure": "tests/test_precision.py::test_cams_packing"
+    },
+    {
+      "id": "R04",
+      "module": "precision",
+      "line": 29,
+      "before": "= 255",
+      "after": "= 0",
+      "result": "detected",
+      "first_failure": "tests/test_precision.py::test_cams_packing"
+    },
+    {
+      "id": "R05",
+      "module": "precision",
+      "line": 30,
+      "before": "if not np.array_equal(unpack_cams(codes), values, equal_nan=True):",
+      "after": "if False:",
+      "result": "detected",
+      "first_failure": "tests/test_precision.py::test_cams_packing"
+    },
+    {
+      "id": "R06",
+      "module": "precision",
+      "line": 39,
+      "before": "or any",
+      "after": "or False and any",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R07",
+      "module": "precision",
+      "line": 53,
+      "before": "12, 0.03125",
+      "after": "11, 0.03125",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R08",
+      "module": "precision",
+      "line": 54,
+      "before": "12, 8.0",
+      "after": "11, 16.0",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R09",
+      "module": "precision",
+      "line": 58,
+      "before": "23, 0.0",
+      "after": "12, 0.01",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R10",
+      "module": "precision",
+      "line": 59,
+      "before": "14, 128.0",
+      "after": "12, 512.0",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R11",
+      "module": "precision",
+      "line": 70,
+      "before": "or np.isinf(values).any()",
+      "after": "",
+      "result": "detected",
+      "first_failure": "tests/test_precision.py::test_precision"
+    },
+    {
+      "id": "R12",
+      "module": "precision",
+      "line": 83,
+      "before": "values[fallback]",
+      "after": "0",
+      "result": "detected",
+      "first_failure": "tests/test_precision.py::test_precision"
+    },
+    {
+      "id": "R13",
+      "module": "precision",
+      "line": 85,
+      "before": "+=",
+      "after": "=",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R14",
+      "module": "precision",
+      "line": 87,
+      "before": "stats[\"max_abs_error\"]",
+      "after": "0.0",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R15",
+      "module": "weather",
+      "line": 353,
+      "before": "or attrs",
+      "after": "or False and attrs",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R16",
+      "module": "weather",
+      "line": 359,
+      "before": "np.any",
+      "after": "np.all",
+      "result": "detected",
+      "first_failure": "tests/test_weather_integrity.py::test_shifted_clock_and_covered_hours_are_rejected"
+    },
+    {
+      "id": "R17",
+      "module": "weather",
+      "line": 373,
+      "before": "precision.round_era(name, values, errors)",
+      "after": "values",
+      "result": "detected",
+      "first_failure": "tests/test_precision.py::test_arco_ingest_and_replay_across_chunk_boundary"
+    },
+    {
+      "id": "R18",
+      "module": "weather",
+      "line": 375,
+      "before": "if not",
+      "after": "if False and not",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R19",
+      "module": "weather",
+      "line": 398,
+      "before": "or span.stop",
+      "after": "or False and span.stop",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R20",
+      "module": "weather",
+      "line": 411,
+      "before": "= 1",
+      "after": "= 0",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R21",
+      "module": "weather",
+      "line": 584,
+      "before": "(level,)",
+      "after": "(0,)",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R22",
+      "module": "weather",
+      "line": 589,
+      "before": "= values[local, level]",
+      "after": "= 0",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R23",
+      "module": "weather",
+      "line": 600,
+      "before": "=errors",
+      "after": "={}",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R24",
+      "module": "cams",
+      "line": 113,
+      "before": "and np.isclose(float(v.scale_factor), 1.2)",
+      "after": "",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R25",
+      "module": "cams",
+      "line": 204,
+      "before": "and np.array_equal(group[\"time\"][:], times)",
+      "after": "",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R26",
+      "module": "cams",
+      "line": 303,
+      "before": "not used[ys, xs].any()",
+      "after": "True",
+      "result": "detected",
+      "first_failure": "tests/test_cams.py::test_partition_covers_once"
+    },
+    {
+      "id": "R27",
+      "module": "cams",
+      "line": 309,
+      "before": "used.all()",
+      "after": "True",
+      "result": "detected",
+      "first_failure": "tests/test_cams.py::test_partition_covers_once"
+    },
+    {
+      "id": "R28",
+      "module": "cams",
+      "line": 328,
+      "before": "marker[\"source_sha256\"] == receipt[\"sha256\"]",
+      "after": "True",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R29",
+      "module": "cams",
+      "line": 334,
+      "before": "not np.any(present[window])",
+      "after": "True",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R30",
+      "module": "cams",
+      "line": 350,
+      "before": "[:, iy, ix]",
+      "after": "[:, :, ix]",
+      "result": "detected",
+      "first_failure": "tests/test_cams.py::test_leap_month_commit_replay_and_boundary"
+    },
+    {
+      "id": "R31",
+      "module": "cams",
+      "line": 357,
+      "before": "precision.unpack_cams(group[name][target])",
+      "after": "values",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R32",
+      "module": "cams",
+      "line": 380,
+      "before": "<= 2.401",
+      "after": "<= 999",
+      "result": "detected",
+      "first_failure": "tests/test_cams.py::test_invalid_month_never_commits[closure]"
+    },
+    {
+      "id": "R33",
+      "module": "reader",
+      "line": 41,
+      "before": "if self.layout",
+      "after": "if False and self.layout",
+      "result": "detected",
+      "first_failure": "tests/test_precision.py::test_migration"
+    },
+    {
+      "id": "R34",
+      "module": "reader",
+      "line": 78,
+      "before": "int(matches[0])",
+      "after": "0",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R35",
+      "module": "reader",
+      "line": 93,
+      "before": "or not np.all",
+      "after": "or False and not np.all",
+      "result": "detected",
+      "first_failure": "tests/test_recovery.py::test_actual_cds_sample_icechunk_roundtrip_and_idempotency[single]"
+    },
+    {
+      "id": "R36",
+      "module": "reader",
+      "line": 100,
+      "before": "if count",
+      "after": "if False and count",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R37",
+      "module": "reader",
+      "line": 109,
+      "before": "times - 3600",
+      "after": "times",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R38",
+      "module": "reader",
+      "line": 142,
+      "before": "or not np.all",
+      "after": "or False and not np.all",
+      "result": "detected",
+      "first_failure": "tests/test_cams.py::test_leap_month_commit_replay_and_boundary"
+    },
+    {
+      "id": "R39",
+      "module": "reader",
+      "line": 149,
+      "before": "np.dtype(\"f4\").itemsize",
+      "after": "1",
+      "result": "detected",
+      "first_failure": "tests/test_cams.py::test_leap_month_commit_replay_and_boundary"
+    },
+    {
+      "id": "R40",
+      "module": "reader",
+      "line": 166,
+      "before": "ends - step",
+      "after": "ends",
+      "result": "detected",
+      "first_failure": "tests/test_cams.py::test_leap_month_commit_replay_and_boundary"
+    },
+    {
+      "id": "R41",
+      "module": "upgrade",
+      "line": 39,
+      "before": "_check(not expected)",
+      "after": "pass",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R42",
+      "module": "upgrade",
+      "line": 74,
+      "before": "attributes=attrs",
+      "after": "attributes=dict(attrs, units=\"wrong\")",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R43",
+      "module": "upgrade",
+      "line": 106,
+      "before": "_check(report[\"source_snapshot\"] == base)",
+      "after": "pass",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R44",
+      "module": "upgrade",
+      "line": 108,
+      "before": "if name",
+      "after": "if False and name",
+      "result": "detected",
+      "first_failure": "tests/test_precision.py::test_migration"
+    },
+    {
+      "id": "R45",
+      "module": "upgrade",
+      "line": 126,
+      "before": "if not",
+      "after": "if False and not",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R46",
+      "module": "upgrade",
+      "line": 144,
+      "before": "=precision.VERSION",
+      "after": "=1",
+      "result": "detected",
+      "first_failure": "tests/test_precision.py::test_migration"
+    },
+    {
+      "id": "R47",
+      "module": "upgrade",
+      "line": 166,
+      "before": "asyncio.run(_verify_chunks(original, candidate, fields))",
+      "after": "pass",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R48",
+      "module": "upgrade",
+      "line": 168,
+      "before": "from_snapshot_id=base",
+      "after": "from_snapshot_id=None",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R49",
+      "module": "upgrade",
+      "line": 169,
+      "before": "_sync(guard)",
+      "after": "pass",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R50",
+      "module": "storage",
+      "line": 247,
+      "before": "+ other",
+      "after": "",
+      "result": "detected",
+      "first_failure": "tests/test_budget.py::test_reservation_survives_other_lane_finishing_during_scan"
+    },
+    {
+      "id": "R51",
+      "module": "storage",
+      "line": 251,
+      "before": ", \"--block-size=1\"",
+      "after": ",",
+      "result": "detected",
+      "first_failure": "tests/test_budget.py::test_rename_race_retries_only_the_failed_measure"
+    },
+    {
+      "id": "R52",
+      "module": "storage",
+      "line": 253,
+      "before": "used + reserved",
+      "after": "used",
+      "result": "detected",
+      "first_failure": "tests/test_budget.py::test_reservation_survives_other_lane_finishing_during_scan"
+    },
+    {
+      "id": "R53",
+      "module": "provenance",
+      "line": 120,
+      "before": "if marker",
+      "after": "if False and marker",
+      "result": "detected",
+      "first_failure": "tests/test_provenance.py::test_replaced_bytes_rejected_even_with_rebuilt_manifest[cds]"
+    },
+    {
+      "id": "R54",
+      "module": "provenance",
+      "line": 136,
+      "before": "if record",
+      "after": "if False and record",
+      "result": "detected",
+      "first_failure": "tests/test_provenance.py::test_resume_after_commit_and_preserve_completed_manifest[cds]"
+    },
+    {
+      "id": "R55",
+      "module": "worker",
+      "line": 153,
+      "before": "\"quarantined\"",
+      "after": "\"blocked\"",
+      "result": "detected",
+      "first_failure": "tests/test_regions.py::test_isolation[MissingObject-quarantined]"
+    },
+    {
+      "id": "R56",
+      "module": "worker",
+      "line": 145,
+      "before": "attempts <",
+      "after": "attempts <=",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "R57",
+      "module": "http",
+      "line": 165,
+      "before": "if offset",
+      "after": "if False and offset",
+      "result": "detected",
+      "first_failure": "tests/test_transport.py::test_validator_cannot_resume_without_checksum[W/\"weak\"]"
+    },
+    {
+      "id": "R58",
+      "module": "http",
+      "line": 273,
+      "before": "if sha256",
+      "after": "if False and sha256",
+      "result": "detected",
+      "first_failure": "tests/test_recovery.py::test_checksum_failure_never_publishes"
+    },
+    {
+      "id": "Q02",
+      "module": "worker",
+      "line": 150,
+      "before": "or (\n                    not retry and isinstance(exc, ObjectTransferFailure)\n                )",
+      "after": "or False",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "Q03",
+      "module": "worker",
+      "line": 168,
+      "before": "if isolated:\n",
+      "after": "if False:\n",
+      "result": "detected",
+      "first_failure": "tests/test_regions.py::test_isolation[MissingObject-quarantined]"
+    },
+    {
+      "id": "Q04",
+      "module": "worker",
+      "line": 147,
+      "before": "min(3600, 30 * 2 ** (attempts - 1))",
+      "after": "0",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "Q05",
+      "module": "worker",
+      "line": 58,
+      "before": "if any(r[\"status\"] not in (\"done\", \"superseded\") for r in counts)",
+      "after": "if False",
+      "result": "detected",
+      "first_failure": "tests/test_regions.py::test_isolation[MissingObject-quarantined]"
+    },
+    {
+      "id": "Q06",
+      "module": "state",
+      "line": 93,
+      "before": "AND status='running'",
+      "after": "AND 0",
+      "result": "detected",
+      "first_failure": "tests/test_cams.py::test_coverage_and_recovery"
+    },
+    {
+      "id": "Q07",
+      "module": "state",
+      "line": 80,
+      "before": "until=MAX(until,excluded.until)",
+      "after": "until=excluded.until",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "Q08",
+      "module": "state",
+      "line": 106,
+      "before": "remote[\"next_attempt\"] > time.time()",
+      "after": "False",
+      "result": "detected",
+      "first_failure": "tests/test_recovery.py::test_queue_recovers_same_remote_job_and_waits_before_new_work"
+    },
+    {
+      "id": "Q09",
+      "module": "state",
+      "line": 114,
+      "before": "t.status IS NOT 'done'",
+      "after": "t.status != 'done'",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "Q10",
+      "module": "state",
+      "line": 125,
+      "before": "\",remote_job=NULL,submitting_at=NULL\" if new_request else \"\"",
+      "after": "\"\"",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "Q11",
+      "module": "providers",
+      "line": 245,
+      "before": "if len(matches) != 1:",
+      "after": "if not matches:",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "Q12",
+      "module": "providers",
+      "line": 238,
+      "before": "if info.get(\"processID\") != dataset:",
+      "after": "if False:",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "Q13",
+      "module": "providers",
+      "line": 243,
+      "before": "if normalized_request(actual) == normalized_request(request):",
+      "after": "if True:",
+      "result": "survived",
+      "first_failure": null
+    },
+    {
+      "id": "Q14",
+      "module": "providers",
+      "line": 249,
+      "before": "state.update(task[\"id\"], remote_job=matches[0])",
+      "after": "pass",
+      "result": "detected",
+      "first_failure": "tests/test_recovery.py::test_interrupted_submission_matches_existing_request"
+    },
+    {
+      "id": "Q15",
+      "module": "providers",
+      "line": 60,
+      "before": "if state.remaining(provider):",
+      "after": "if False:",
+      "result": "detected",
+      "first_failure": "tests/test_cams.py::test_rate_limit_survives_restart_across_both_weather_workers"
+    },
+    {
+      "id": "Q16",
+      "module": "providers",
+      "line": 268,
+      "before": "status in (400, 401, 403, 404, 413, 422, 429)",
+      "after": "status in (400, 401, 403, 404, 413, 422)",
+      "result": "detected",
+      "first_failure": "tests/test_cams.py::test_definitive_rejection_vs_ambiguous_post"
+    }
+  ]
+}
