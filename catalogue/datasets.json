@@ -565,7 +565,7 @@
         "interval_count_target": 736320,
         "months_target": 252,
         "known_gaps": [
-          "The original central subset contains masked cells and whole-subset gaps on four January days across 2005 and 2006. Check each expanded monthly manifest for current counts."
+          "The original central subset contains masked cells and whole-subset gaps on four January days across 2005 and 2006. Check each full-area monthly manifest for current counts."
         ],
         "region": "gb_large"
       },
@@ -620,19 +620,13 @@
       "local_assets": [
         {
           "path": "/mnt/wd_18tb/data/grid-2100/raw/cams/solar-radiation/4.6_rev2/gb_large",
-          "format": "Monthly ZIPs or spatial tiles, each with eight NetCDF files",
+          "format": "One full-area ZIP per month with eight NetCDF files",
           "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/cams/gb_large"
-        },
-        {
-          "path": "/mnt/wd_18tb/data/grid-2100/raw/cams/solar-radiation/4.6_rev2/gb",
-          "format": "Monthly ZIP with eight NetCDF files",
-          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/cams/gb",
-          "availability": "Completed smaller central selection reused on this workstation"
         }
       ],
       "validation": {
-        "status": "Expansion in progress. See per-month source lists, validation and Icechunk coverage.",
-        "checked_at": "2026-12-21T10:12:00+00:00",
+        "status": "Direct full-area backfill in progress. See monthly manifests and Icechunk coverage.",
+        "checked_at": "2026-12-21T16:47:30+00:00",
         "evidence": "docs/datasets/cams/README.md"
       },
       "source_cooperative": "review_required_before_publication"
@@ -3765,7 +3759,7 @@
         "interval_count_target": 736320,
         "months_target": 252,
         "known_gaps": [
-          "The original central subset contains masked cells and whole-subset gaps on four January days across 2005 and 2006. Check each expanded monthly manifest for current counts."
+          "The original central subset contains masked cells and whole-subset gaps on four January days across 2005 and 2006. Check each full-area monthly manifest for current counts."
         ],
         "region": "gb_large"
       },
@@ -3825,8 +3819,8 @@
         }
       ],
       "validation": {
-        "status": "Expansion in progress. See per-month source lists, validation and Icechunk coverage.",
-        "checked_at": "2026-12-21T10:12:00+00:00",
+        "status": "Direct full-area backfill in progress. See monthly manifests and Icechunk coverage.",
+        "checked_at": "2026-12-21T16:47:30+00:00",
         "evidence": "docs/datasets/cams/README.md"
       },
       "derived_from": [

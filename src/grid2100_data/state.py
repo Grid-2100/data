@@ -58,7 +58,7 @@ class State:
         return ident
 
     def inputs(self, ident):
-        """Verified upstream tasks that supply a local crop or mosaic."""
+        """Verified upstream tasks that supply a local crop."""
         rows = self.db.execute(
             """
             SELECT t.* FROM inputs i LEFT JOIN tasks t ON i.source=t.id

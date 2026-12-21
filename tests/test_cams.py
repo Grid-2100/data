@@ -70,7 +70,7 @@ def tiny(tmp_path, monkeypatch):
     os.close(guard.fd)
 
 
-def fixture_month(guard, month, err=None, *, crop=CROP, scale=1):
+def fixture_month(guard, month, err=None, *, crop=CROP):
     lat, lon = crop.axes("cams")
     times = cams.interval_ends(2024, month)
     path = guard.path(f"{crop.name}-{month}.zip")
@@ -102,7 +102,7 @@ def fixture_month(guard, month, err=None, *, crop=CROP, scale=1):
                     v.units = "W h m-2"
                     v.valid_range = np.array([0, 253], dtype="u1")
                     val = 3 if alias == "ghi" else 2 if alias == "bhi" else 1
-                    v[:] = val * scale
+                    v[:] = val
                     v[:, 0, 1] = 255
                     v[1, 1, 0] = 254
                     if err == "nan" and alias == "dni":
@@ -114,7 +114,7 @@ def fixture_month(guard, month, err=None, *, crop=CROP, scale=1):
     payload = cams.selection(2024, month, crop)
     task = dict(id=task_id("ads", payload), kind="ads", payload=payload)
     return (
-        [(path, payload["area"])],
+        path,
         guard,
         task,
         "manifest.json",
@@ -258,25 +258,6 @@ def test_rate_limit_survives_restart_across_both_weather_workers(tmp_path):
         os.close(guard.fd)
 
 
-def test_partition_covers_once(tiny, monkeypatch):
-    from contextlib import ExitStack
-
-    monkeypatch.setattr(cams, "open_month", lambda *args: ({}, {k: {} for k in cams.FIELDS}))
-    left = (None, [50.2, -2, 50, -1.9])
-    right = (None, [50.2, -1.9, 50, -1.8])
-    with ExitStack() as stack:
-
-        def check(*parts):
-            return cams.mosaic(stack, parts, 2024, 1, None, LAT, LON)
-
-        tiles, _ = check(left, right)
-        assert len(tiles) == 2
-        with pytest.raises(PermanentFailure, match="Incomplete"):
-            check(left)
-        with pytest.raises(PermanentFailure, match="Overlapping"):
-            check(left, left)
-
-
 def test_new_user_downloads_full_region(tmp_path):
     state = State(tmp_path)
     cams.seed_cams(state)
@@ -286,71 +267,63 @@ def test_new_user_downloads_full_region(tmp_path):
     assert first["kind"] == "ads"
 
 
-def test_replay_four_archived_sources_without_a_network_request(tiny, monkeypatch):
-    import json
-
+def saved_month(guard, state, month):
     from grid2100_data.http import digest_file
     from grid2100_data.storage import atomic_json
 
-    # Different field values in each partition reveal wrong order or orientation.
-    target = Region("custom", (50.2, -2.2, 49.8, -1.6))
-    config = {"region": target.name, "regions": {target.name: target.bounds}}
+    request = cams.selection(2024, month, CROP)
+    key = state.add("cams", "ads", month, dict(request, region=CROP.descriptor()))
+    path = guard.path(f"raw/cams/solar-radiation/4.6_rev2/test/2024/{month:02d}.zip")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fixture_month(guard, month)[0].rename(path)
+    receipt = dict(
+        sha256=digest_file(path),
+        bytes=path.stat().st_size,
+        source_id=f"ads:{key}",
+        complete=True,
+        received_at="2026-01-01T00:00:00Z",
+        request_id="saved",
+    )
+    atomic_json(path.with_name(path.name + ".receipt.json"), receipt)
+    return path, receipt
+
+
+def test_full_month_acquisition_and_replay(tiny, monkeypatch):
+    import json
+
+    config = {"region": CROP.name, "regions": {CROP.name: CROP.bounds}}
     state = State(tiny.root)
-    payload = dict(cams.selection(2024, 2, target), region=target.descriptor())
-    key = state.add("cams", "ads", 0, payload)
-    for i, area in enumerate(
-        [CROP.bounds, (50.2, -2.2, 50, -2), (50.2, -1.8, 50, -1.6), (50, -2.2, 49.8, -1.6)], 1
-    ):
-        crop = Region(f"sample{i}", area)
-        args = fixture_month(tiny, 2, crop=crop, scale=i)
-        path = args[0][0][0]
-        request = args[2]["payload"]
-        kind = "ads" if i == 1 else "ads_tile"
-        part = state.add(
-            "cams", kind, i, request if i == 1 else dict(request, region=target.descriptor())
-        )
-        rec = dict(
-            sha256=digest_file(path),
-            bytes=path.stat().st_size,
-            source_id=f"{kind}:{part}",
-            complete=True,
-            received_at=f"2026-01-0{i}T00:00:00Z",
-        )
-        atomic_json(path.with_name(path.name + ".receipt.json"), rec)
-        manifest = f"{part}.json"
-        atomic_json(
-            tiny.path(manifest),
-            dict(
-                task_id=part,
-                receipt=rec,
-                dataset=cams.DATASET,
-                source_path=path.name,
-                request=request,
-                request_id=str(i),
-            ),
-        )
-        state.db.execute("insert into inputs values(?,?)", (key, part))
-        state.update(part, status="done", result=json.dumps(dict(manifest=manifest)))
-    monkeypatch.setattr(cams, "retrieve", lambda *a, **kw: pytest.fail("Unexpected network access"))
-    task = state.next("cams")
-    args = task, state, tiny, config, lambda *_: None
+    path, receipt = saved_month(tiny, state, 2)
+    args = state.next("cams"), state, tiny, config, lambda *_: None
+    monkeypatch.setattr(
+        providers, "copernicus_client", lambda *_: pytest.fail("Unexpected network access")
+    )
     result = cams.acquire_cams(*args)
     record = json.loads(tiny.path(result["manifest"]).read_text())
     assert record["version"] == "4.6_rev2"
     assert record["provenance"]["licence"]["redistribution"] == "permitted_with_conditions"
-    assert len(record["sources"]) == 4
+    assert record["request"] == cams.selection(2024, 2, CROP)
+    assert record["receipt"] == receipt
+    assert record["request_id"] == "saved"
+    assert record["source_path"] == str(path.relative_to(tiny.root))
+    assert (
+        record["validation"]["fields"]["ghi_all_sky"]["source_variable"]
+        == cams.FIELDS["ghi_all_sky"]
+    )
     assert cams.acquire_cams(*args) == result
     tiny.path(result["manifest"]).unlink()
     assert cams.acquire_cams(*args) == result
-    repo = cams.repository(tiny.path(cams.store(target)))
-    group = zarr.open_group(repo.readonly_session("main").store, mode="r", use_consolidated=False)
-    slab = precision.unpack_cams(group["ghi_all_sky"][31 * 96])
-    np.testing.assert_allclose(slab[2, ::2], [7.2, 3.6, 10.8], rtol=1e-6)
-    assert slab[0, 0] == pytest.approx(14.4)
-    assert np.isnan(slab[3, 3])
     path.write_bytes(b"changed")
     with pytest.raises(PermanentFailure, match="checksum"):
         cams.acquire_cams(*args)
+
+
+def test_incomplete_area_rejected_before_request(tiny, monkeypatch):
+    config = {"region": CROP.name, "regions": {CROP.name: CROP.bounds}}
+    payload = dict(cams.selection(2024, 1, CROP), area=[50.1, -2, 50, -1.8])
+    monkeypatch.setattr(cams, "retrieve", lambda *_: pytest.fail("Unexpected network access"))
+    with pytest.raises(PermanentFailure, match="selection"):
+        cams.acquire_cams(dict(kind="ads", payload=payload), None, tiny, config, None)
 
 
 def test_cams_crash_before_manifest_then_upgrade(tiny, monkeypatch):
@@ -405,12 +378,12 @@ def test_cams_crash_before_manifest_then_upgrade(tiny, monkeypatch):
 
 
 def test_cams_replay_rejects_changed_source_and_overwrite(tiny):
-    parts, guard, task, manifest, receipt, heartbeat, crop = fixture_month(tiny, 2)
-    snapshot, _ = cams.ingest_month(parts, guard, task, manifest, receipt, heartbeat, crop)
+    path, guard, task, manifest, receipt, heartbeat, crop = fixture_month(tiny, 2)
+    snapshot, _ = cams.ingest_month(path, guard, task, manifest, receipt, heartbeat, crop)
     with pytest.raises(PermanentFailure, match="source has changed"):
-        cams.ingest_month(parts, guard, task, manifest, {"sha256": "changed"}, heartbeat, crop)
+        cams.ingest_month(path, guard, task, manifest, {"sha256": "changed"}, heartbeat, crop)
     with pytest.raises(PermanentFailure, match="already ingested"):
-        cams.ingest_month(parts, guard, dict(task, id="other"), manifest, receipt, heartbeat, crop)
+        cams.ingest_month(path, guard, dict(task, id="other"), manifest, receipt, heartbeat, crop)
     assert cams.repository(tiny.path(cams.store(crop))).lookup_branch("main") == snapshot
 
 
@@ -448,3 +421,41 @@ def test_cams_lost_write_cannot_commit(tiny, monkeypatch):
     with pytest.raises(PermanentFailure, match="read-back"):
         cams.ingest_month(*args)
     assert repo.lookup_branch("main") == before
+
+
+def test_verify_cams_requires_every_month_and_matches_source_codes(tiny, monkeypatch):
+    import json
+
+    from grid2100_data.verify_cams import verify
+
+    config = {"region": CROP.name, "regions": {CROP.name: CROP.bounds}}
+    state = State(tiny.root)
+    monkeypatch.setattr(
+        providers, "copernicus_client", lambda *_: pytest.fail("Expected offline replay")
+    )
+    for month in range(1, 13):
+        path, _ = saved_month(tiny, state, month)
+        task = state.next("cams")
+        result = cams.acquire_cams(task, state, tiny, config, lambda *_: None)
+        state.update(task["id"], status="done", result=json.dumps(result))
+        if month == 11:
+            with pytest.raises(PermanentFailure, match="Incomplete"):
+                verify(tiny, CROP)
+    summary = verify(tiny, CROP)
+    assert summary["months"] == 12 and summary["intervals"] == 366 * 96
+    assert summary["snapshot"] == result["icechunk_snapshot"]
+    with path.open("r+b") as stream:
+        original = stream.read(1)
+        stream.seek(0)
+        stream.write(b"X")
+        stream.flush()
+        with pytest.raises(PermanentFailure, match="checksum"):
+            verify(tiny, CROP)
+        stream.seek(0)
+        stream.write(original)
+    session = cams.repository(tiny.path(cams.store(CROP))).writable_session("main")
+    g = zarr.open_group(session.store, mode="r+")
+    g["ghi_all_sky"][0, 0, 0] = 0
+    session.commit("simulated later corruption")
+    with pytest.raises(PermanentFailure, match="data mismatch"):
+        verify(tiny, CROP)

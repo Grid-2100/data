@@ -83,13 +83,13 @@ def test_isolation(tmp_path, monkeypatch, error, expected):
 
 def test_incomplete_inputs_prevent_commit(tmp_path):
     state = State(tmp_path)
-    src = state.add("cams", "ads_tile", 1, dict(tile=1))
-    dst = state.add("cams", "ads", 0, dict(tile=2))
+    src = state.add("era5", "cds", 1, dict(tile=1))
+    dst = state.add("era5", "cds", 0, dict(tile=2))
     state.db.execute("INSERT INTO inputs VALUES (?,?)", (dst, src))
     state.update(src, status="quarantined")
-    assert state.next("cams") is None
+    assert state.next("era5") is None
     state.update(src, status="done", result="{}")
-    assert state.next("cams")["id"] == dst
+    assert state.next("era5")["id"] == dst
     assert state.inputs(dst)[0]["id"] == src
 
 

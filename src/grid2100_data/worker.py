@@ -88,7 +88,7 @@ def run(config, guard, lane, max_tasks=None):
                 used = reserve_space(state, guard, lane, reserve)
                 health["archive_bytes_at_task_start"] = used
                 state.event(task["id"], "started")
-                if task["kind"] in ("ads", "ads_tile"):
+                if task["kind"] == "ads":
                     from .cams import acquire_cams
 
                     function = acquire_cams

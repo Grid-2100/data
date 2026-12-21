@@ -95,7 +95,7 @@ def check_outstanding(state, task):
     # A killed process releases its flock, but its submitted request can still be live.
     row = state.db.execute(
         """
-        SELECT id FROM tasks WHERE id<>? AND kind IN ('cds','ads','ads_tile')
+        SELECT id FROM tasks WHERE id<>? AND kind IN ('cds','ads')
         AND status IN ('running','pending','blocked','quarantined')
         AND submitting_at IS NOT NULL AND remote_job IS NULL LIMIT 1
     """,
@@ -286,7 +286,7 @@ def retrieve(
     source_id = f"{task['kind']}:{task['id']}"
     rel = (
         f"manifests/cams/{region(config).name}/{task['id']}.json"
-        if task["kind"] in ("ads", "ads_tile")
+        if task["kind"] == "ads"
         else f"manifests/era5/{task['id']}.json"
     )
     complete = local_complete(path)
@@ -299,7 +299,7 @@ def retrieve(
             None, path, guard=guard, max_bytes=max_bytes, source_id=source_id, validate=validate
         )
         return receipt, receipt.get("request_id") or task.get("remote_job")
-    endpoint = ADS if task["kind"] in ("ads", "ads_tile") else CDS
+    endpoint = ADS if task["kind"] == "ads" else CDS
     heartbeat({"waiting_for": "copernicus.lock"})
     with provider_slot(state, "copernicus", guard):
         guard.check()

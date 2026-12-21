@@ -53,14 +53,14 @@ inspection/provenance records, never in operational Grid 2100 configuration.
     ecmwf/era5-single-levels/<edition>/<selection>/year=2001/month=01/
     ecmwf/era5-pressure-levels/<edition>/<selection>/year=2001/month=01/
     ecmwf/era5-static/<edition>/<selection>/
-    cams/solar-radiation/4.6_rev2/gb/2005/01.zip
+    cams/solar-radiation/4.6_rev2/gb_large/2005/01.zip
     ocf/uk-pv/<hf-commit>/                # preserve upstream relative filenames
     pvlive/national/receipt_date=YYYY-MM-DD/
     elexon/<endpoint>/receipt_date=YYYY-MM-DD/
     forecast-availability/<provider>/receipt_date=YYYY-MM-DD/
   standardised/
     era5/<selection>/<conversion-version>.icechunk/
-    cams/4.6_rev2/gb.icechunk/
+    cams/4.6_rev2/gb_large.icechunk/
     uk-pv/<hf-commit>/<conversion-version>/  # Parquet
     live/<product>/<conversion-version>/   # revision-preserving Parquet
     nwp/<provider>/<product>/<grid>/<version>.icechunk/
@@ -225,8 +225,8 @@ necessary for the worker implementation, unlike broad tests for prose changes.
 
 For each new weather ingestion, follow the snapshot's `_ingest` marker to
 the relative manifest path. A single direct download has a request and
-receipt. A composite CAMS month has a target selection plus a list of source
-requests, job IDs, paths and receipts. ERA5 ARCO lists each object, including
+receipt. Each CAMS month has one full-area ADS selection, job ID, provider ZIP,
+checksum and Icechunk commit. ERA5 ARCO lists each object, including
 independent SST mask evidence. Keep original receipt times on reuse.
 The manifests and store attributes include the product version, catalogue
 identifier, source links, licence, attribution and redistribution conditions.

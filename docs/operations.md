@@ -14,7 +14,7 @@ Status checked 21 December 2026. Use the status command below for live progress.
 | ERA5 | 360 ECMWF ARCO tiles; 624 monthly CDS selections and one static selection | Running on `gb_large`. All three original GRIBs reused. See [SST masks](datasets/era5/README.md#sea-surface-temperature-over-land). |
 | PV | 263 pinned Hugging Face files | Complete: 6,249,299,834 bytes (5.82 GiB). |
 | CAMS pilot | June 2025, small Shetland box, all eight radiation fields | Validated and saved separately. |
-| CAMS GB | 252 months, January 2005 through December 2025 | Original smaller archive complete. Expanding to `gb_large` with three additional tiles per month. See [known gaps](datasets/cams/README.md#known-gaps-in-the-original-central-selection). |
+| CAMS GB | 252 months, January 2005 through December 2025 | Full `gb_large` monthly downloads restarted on 21 December. See [known gaps](datasets/cams/README.md#known-gaps-in-the-original-central-selection). |
 
 The ERA5 queue covers 2001-01-01 through **2026-12-14 23:00 UTC**, a fixed initial
 backfill cutoff. It does not yet add new days or reconcile later ERA5T revisions.
@@ -73,8 +73,6 @@ raw/
   ecmwf/era5-arco/assessment-2026-12-20/  # selected original objects
   ocf/uk-pv/02f17566e1b1a56dc8fd25cfabec67f065066e07/
   cams/solar-radiation/4.6_rev2/gb_large/YEAR/MM.zip  # direct monthly download
-  cams/solar-radiation/4.6_rev2/gb_large/tiles/<task-id>/YEAR/MM.zip
-  cams/solar-radiation/4.6_rev2/gb/YEAR/MM.zip  # retained centre on this host
   cams/solar-radiation/4.6_rev2/pilot-shetland-2025-06/provider-response.zip
 standardised/
   era5/gb_large/{single-levels,pressure-levels,static}.icechunk/
@@ -240,7 +238,7 @@ Use `grid2100-cams` in the same commands to pause and resume CAMS.
 Network/429/5xx errors receive exponential backoff, jitter and up to six attempts.
 A missing object, an incomplete GRIB, a failed provider task or repeated
 truncation/checksum failures quarantine the affected task. Other independent
-tasks can run. A dependent mosaic waits until every source is verified.
+tasks can run. A local ERA5 crop waits until its input is verified.
 Authentication, ambiguous submissions, unexpected schema changes and unclassified
 errors block the affected worker. A missing mount or exhausted budget pauses writes.
 Both blocked and quarantined tasks appear in `status`. Resolve the cause before
@@ -292,15 +290,47 @@ is `gb_large`. The [README](../README.md#choose-a-region) explains how to choose
 a different box before seeding. Task identities include the name and coordinates.
 A worker refuses a queued region that differs from its configuration.
 
-On this workstation, previous weather tasks with a null region predate this
-feature. Completed tasks remain available as sources. Superseded tasks had
-no open jobs and are excluded from scheduling. The old `gb-surroundings`
-ERA5 and `gb.icechunk` CAMS stores are preserved separately. The original
-queue was backed up as `before-gb-large.sqlite` in the state directory.
-The `inputs` table links new crops to completed files. A fresh CAMS queue
-needs only one full-area request per month.
+On this workstation, the earlier ERA5 crop remains available separately.
+The `inputs` table links ERA5 tasks to verified source files. Superseded
+tasks are excluded from scheduling. Do not rerun installation to inspect
+this existing deployment.
 
-Do not rerun installation to inspect this existing deployment.
+## CAMS verification and retirement
+
+A fresh installation and this workstation use the same direct monthly requests.
+After acquisition, run the following offline audit to compare all eight packed
+arrays with every monthly ZIP. It checks coverage, coordinates, checksums,
+receipt and manifest identities, snapshot ancestry, source codes and masks.
+Incomplete backfills fail this check. It does not delete anything.
+
+```bash
+.venv/bin/python -B -m grid2100_data.verify_cams
+```
+
+On 21 December 2026 we stopped CAMS between ADS jobs, backed up the live queue
+to `~/.local/state/grid-2100/before-cams-monthly-20261221.sqlite` and moved the
+old raw files, stores and manifests under `retired/cams-20261221/` on the
+archive disk. Resolve paths in the old manifests relative to that directory.
+The original 252 months and 756 planned strip tasks are superseded. The
+252 full-area selections retain their task IDs. Each prior result is in
+the queue backup and event log. Never restore that entire database over
+the live queue because other workers have continued independently.
+
+Jack authorised a one-time local cleanup after validation. The separate
+`grid2100-cams-retire.service` waits for every direct month to finish, locks
+only CAMS, runs the full audit above and compares all 357 previous source ZIPs
+against the matching cells of the new downloads, including native mask codes.
+It checks the disk, directory identities and a fixed file inventory. Only the
+two retired raw directories and their two Icechunk stores are eligible for
+deletion. Keep the old manifests, queue history, new archive and Shetland pilot.
+The service runs independently of Codex and resumes after reboot.
+
+Inspect `journalctl --user -u grid2100-cams-retire.service` and
+`~/.local/state/grid-2100/cams-retirement-20261221/`. The job writes
+`verified.json` before removing any old payloads and `complete.json` after
+removal and disk sync. A validation mismatch needs investigation. Do not
+force completion or delete either archive to clear an error. This service is
+specific to the workstation migration and is excluded from normal installs.
 
 ## Disk protection and recovery
 

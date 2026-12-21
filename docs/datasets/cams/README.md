@@ -8,13 +8,13 @@ The `gb_large` target has 125 × 135 centres at 49.05–61.45° N, 9.95° W–3.
 The original central archive has 120 × 115 centres at 49.55–61.45° N,
 8.95° W–2.45° E. Both use the native 0.1° grid.
 
-Fresh backfills request the complete region once per month. To reuse our
-original ZIPs we queued the west, east and south strips separately on the
-workstation. These add 3,075 pixels to 13,800 existing pixels per interval.
-Assembly verifies checksums and native coordinates and requires each cell
-to be supplied exactly once before committing the month. Read the expanded
-store's coverage and manifests for progress and quality. Missing pixels
-and intervals can differ from the original central selection.
+We request the entire configured area once per month. Each ADS ZIP contains
+eight NetCDF files. The corresponding manifest records the selection, receipt,
+version, checksum, validation results and Icechunk snapshot. The full-area
+backfill started on 21 December 2026. The first month, June 2025, matched the
+previous four source files exactly across all eight variables and native masks.
+Read the current manifests and coverage flags for availability and gaps.
+See [offline verification and retention](../../operations.md#cams-verification-and-retirement).
 
 Each value is energy in Wh/m² over the 15 minutes **ending** at its UTC
 timestamp. Multiply by four for interval-average W/m². The
