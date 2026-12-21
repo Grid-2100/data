@@ -128,18 +128,18 @@ def run(config, guard, lane, max_tasks=None):
                     errno.ESTALE,
                     errno.EDQUOT,
                 }:
-                    reason = f"Storage I/O error {exc.errno}"
                     # A subsequent sync can succeed after a write-back error has
                     # been reported once. Check the retained source before retry.
                     if isinstance(exc, ArchiveSyncError) and exc.errno == errno.EIO:
                         reason = "Archive syncfs EIO. Verify snapshot against source before retry."
-                        state.update(task["id"], status="blocked", error=reason)
+                        status = "blocked"
                         state.event(task["id"], "blocked", dict(reason=reason))
                         health["phase"] = "blocked"
-                        heartbeat(reason)
-                        return
-                    state.update(task["id"], status="pending", error=reason)
-                    health["phase"] = "storage_paused"
+                    else:
+                        reason = f"Storage I/O error {exc.errno}"
+                        status = "pending"
+                        health["phase"] = "storage_paused"
+                    state.update(task["id"], status=status, error=reason)
                     heartbeat(reason)
                     return
                 attempts = task["attempts"] + 1

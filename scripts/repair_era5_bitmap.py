@@ -135,7 +135,6 @@ def repair(guard, config, apply):
                 group["z"][tuple(change["index"])] = change["value"]
             audit(group, data, guard, corrected=True)
             snapshot = finish_commit(
-                repo,
                 session,
                 group,
                 TASK,

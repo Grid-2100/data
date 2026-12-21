@@ -4,7 +4,7 @@ import json
 from datetime import datetime, timezone
 
 from . import RESOURCES
-from .regions import region
+from .regions import era5_tiles, region
 from .weather import SPECS, epoch
 
 
@@ -43,8 +43,8 @@ def seed(state, config):
     priority = 100
     for time_chunk in range(last, first - 1, -1):
         for variable in arco:
-            for y in range(0, len(lat), 32):
-                for x in range(0, len(lon), 32):
+            for y in era5_tiles(len(lat)):
+                for x in era5_tiles(len(lon)):
                     state.add(
                         "era5",
                         "arco",
@@ -53,8 +53,8 @@ def seed(state, config):
                             region=crop.descriptor(),
                             variable=variable,
                             time_chunk=time_chunk,
-                            latitude_indices=[y, min(y + 32, len(lat))],
-                            longitude_indices=[x, min(x + 32, len(lon))],
+                            latitude_indices=y,
+                            longitude_indices=x,
                             source_metadata="arco-pilot-metadata-2026-12-20",
                         ),
                     )

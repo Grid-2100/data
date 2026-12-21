@@ -38,16 +38,14 @@ def legacy_cams(tmp_path):
     g = zarr.group(s.store)
     fields = list(cams.FIELDS)
     g.attrs.update(dict(variables=fields, version=cams.VERSION, grid2100_layout_version=1))
-    coverage = np.array([1, 1, 0, 0, 1], dtype="u1")
     g.create_array(
         "time", data=np.arange(1, 6, dtype="i8") * 900, attributes={"interval_end": True}
     )
     for axis in ("latitude", "longitude"):
         g.create_array(axis, data=np.array([0.0]))
-    g.create_group("_coverage").create_array("present", data=coverage)
+    g.create_group("_coverage").create_array("present", data=np.array([1, 1, 0, 0, 1], dtype="u1"))
     g.create_group("_ingest").create_group("task").attrs["manifest"] = "original"
-    codes = np.array([0, 27, 255, 255, 253], dtype="u1")[:, None, None]
-    values = precision.unpack_cams(codes)
+    values = np.array([0, 32.4, np.nan, np.nan, 303.6], dtype="f4")[:, None, None]
     for name in fields:
         g.create_array(
             name,
@@ -68,7 +66,6 @@ def legacy_cams(tmp_path):
 def test_migration(legacy_cams, monkeypatch):
     path, repo, before, guard = legacy_cams
     fields = list(cams.FIELDS)
-    coverage = np.array([1, 1, 0, 0, 1], dtype="u1")
     codes = np.array([0, 27, 255, 255, 253], dtype="u1")[:, None, None]
     values = precision.unpack_cams(codes)
     original = upgrade._convert
@@ -94,7 +91,7 @@ def test_migration(legacy_cams, monkeypatch):
         group = reader.group
         result = reader.read_window(fields[0], "1970-01-01", "1970-01-01T00:30")
         np.testing.assert_array_equal(result["values"], values[:2])
-        np.testing.assert_array_equal(group["_coverage/present"][:], coverage)
+        np.testing.assert_array_equal(group["_coverage/present"][:], [1, 1, 0, 0, 1])
         assert group["_ingest/task"].attrs["manifest"] == "original"
         for name in fields:
             np.testing.assert_array_equal(group[name][:], expected)
@@ -346,15 +343,13 @@ def test_reject_changed_precision_and_incorrect_readback():
     group["t2m"].attrs["precision"] = dict(fraction_bits=11)
     with pytest.raises(PermanentFailure, match="variable"):
         weather.check_unwritten(group, "t2m", "single", (0, slice(0, 1), 0, 0))
-    array = np.zeros(3, dtype="f4")
-    array.flags.writeable = False
 
     class LostWrite:
         def __setitem__(self, index, data):
             pass
 
         def __getitem__(self, index):
-            return array[index]
+            return np.zeros(3, dtype="f4")[index]
 
     with pytest.raises(PermanentFailure, match="read-back"):
         weather.write_era(LostWrite(), slice(None), "t2m", np.ones(3, dtype="f4"), {})
@@ -373,58 +368,64 @@ def test_upgrade_rejects_wrong_checkpoint_parent(legacy_cams):
     assert repo.lookup_branch("main") == base
 
 
-@pytest.mark.parametrize("fault", ["write", "missing", "race", "sync"])
-def test_upgrade_failure_before_and_after_promotion(legacy_cams, monkeypatch, fault):
-    _, repo, base, guard = legacy_cams
-    if fault == "write":
-        write = zarr.Array.__setitem__
+def test_upgrade_failure_lost_write(legacy_cams, monkeypatch):
+    path, repo, base, guard = legacy_cams
+    write = zarr.Array.__setitem__
 
-        def lost_write(self, key, value):
-            if self.path != "ghi_all_sky":
-                write(self, key, value)
+    def lost_write(self, key, value):
+        if self.path != "ghi_all_sky":
+            write(self, key, value)
 
-        monkeypatch.setattr(zarr.Array, "__setitem__", lost_write)
-        with pytest.raises(PermanentFailure, match="read-back"):
-            upgrade.migrate(repo, guard, "cams")
-    elif fault == "missing":
-        coordinates = icechunk.Session.chunk_coordinates
-
-        async def drop_chunks(self, path):
-            if self.snapshot_id == base:
-                async for c in coordinates(self, path):
-                    yield c
-
-        monkeypatch.setattr(icechunk.Session, "chunk_coordinates", drop_chunks)
-        with pytest.raises(PermanentFailure):
-            upgrade.migrate(repo, guard, "cams")
-    elif fault == "race":
-        reset = icechunk.Repository.reset_branch
-
-        def advance(self, *args, **kwargs):
-            writer = self.writable_session("main")
-            zarr.open_group(writer.store, mode="r+").attrs["changed"] = True
-            writer.commit("independent advance")
-            return reset(self, *args, **kwargs)
-
-        monkeypatch.setattr(icechunk.Repository, "reset_branch", advance)
-        with pytest.raises(icechunk.ConflictError):
-            upgrade.migrate(repo, guard, "cams")
-        assert CamsReader(legacy_cams[0]).group.attrs["changed"]
-        return
-    else:
-        sync = upgrade.sync_archive
-
-        def fail_after_publish(g):
-            if repo.lookup_branch("main") != base:
-                raise OSError("failed after promotion")
-            sync(g)
-
-        with monkeypatch.context() as m:
-            m.setattr(upgrade, "sync_archive", fail_after_publish)
-            for _ in range(2):
-                with pytest.raises(OSError, match="after promotion"):
-                    upgrade.migrate(repo, guard, "cams")
-        ready = repo.lookup_branch("main")
-        assert ready != base and upgrade.migrate(repo, guard, "cams") == ready
-        return
+    monkeypatch.setattr(zarr.Array, "__setitem__", lost_write)
+    with pytest.raises(PermanentFailure, match="read-back"):
+        upgrade.migrate(repo, guard, "cams")
     assert repo.lookup_branch("main") == base
+
+
+def test_upgrade_failure_missing_chunks(legacy_cams, monkeypatch):
+    path, repo, base, guard = legacy_cams
+    coordinates = icechunk.Session.chunk_coordinates
+
+    async def drop_chunks(self, path):
+        if self.snapshot_id == base:
+            async for c in coordinates(self, path):
+                yield c
+
+    monkeypatch.setattr(icechunk.Session, "chunk_coordinates", drop_chunks)
+    with pytest.raises(PermanentFailure):
+        upgrade.migrate(repo, guard, "cams")
+    assert repo.lookup_branch("main") == base
+
+
+def test_upgrade_failure_branch_race(legacy_cams, monkeypatch):
+    path, repo, base, guard = legacy_cams
+    reset = icechunk.Repository.reset_branch
+
+    def advance(self, *args, **kwargs):
+        writer = self.writable_session("main")
+        zarr.open_group(writer.store, mode="r+").attrs["changed"] = True
+        writer.commit("independent advance")
+        return reset(self, *args, **kwargs)
+
+    monkeypatch.setattr(icechunk.Repository, "reset_branch", advance)
+    with pytest.raises(icechunk.ConflictError):
+        upgrade.migrate(repo, guard, "cams")
+    assert CamsReader(path).group.attrs["changed"]
+
+
+def test_upgrade_failure_post_promotion_sync(legacy_cams, monkeypatch):
+    path, repo, base, guard = legacy_cams
+    sync = upgrade.sync_archive
+
+    def fail_after_publish(g):
+        if repo.lookup_branch("main") != base:
+            raise OSError("failed after promotion")
+        sync(g)
+
+    with monkeypatch.context() as m:
+        m.setattr(upgrade, "sync_archive", fail_after_publish)
+        for _ in range(2):
+            with pytest.raises(OSError, match="after promotion"):
+                upgrade.migrate(repo, guard, "cams")
+    ready = repo.lookup_branch("main")
+    assert ready != base and upgrade.migrate(repo, guard, "cams") == ready

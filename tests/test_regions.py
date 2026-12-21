@@ -186,3 +186,27 @@ def test_same_region_drives_all_requests(tmp_path):
         elif p["start"] in ("2016-01-01T00:00:00Z", "2001-01-01T00:00:00Z"):
             assert cds_request(p)["area"] == [52, -6, 41, 10]
     assert stops == {(y, x) for y in [32, 45] for x in [32, 64, 65]}
+
+
+def test_layout_uses_exact_edge_tiles_and_checks_saved_widths():
+    import zarr
+
+    from grid2100_data import weather
+    from grid2100_data.regions import era5_tiles
+
+    assert era5_tiles(55) == [[0, 32], [32, 55]]
+    assert era5_tiles(64) == [[0, 32], [32, 64]]
+    config = {"era5": {"start": "2024-01-01", "allocated_end_exclusive": "2024-01-02"}}
+    group = zarr.group()
+    weather.ensure_weather(group, "single", config)
+    mask = group["_coverage/present"]
+    assert mask.shape[1:] == (24, 2, 2)
+    assert group["t2m"].chunks == (168, 32, 32)
+    for axis in ("latitude_tile_width", "longitude_tile_width"):
+        group["_coverage"].attrs[axis] = 30
+        with pytest.raises(PermanentFailure, match="layout"):
+            weather.ensure_weather(group, "single", config)
+        group["_coverage"].attrs[axis] = 32
+    mask.resize((*mask.shape[:-1], 3))
+    with pytest.raises(PermanentFailure, match="layout"):
+        weather.ensure_weather(group, "single", config)

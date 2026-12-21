@@ -381,7 +381,7 @@ def test_cams_crash_before_manifest_then_upgrade(tiny, monkeypatch):
     manifest = f"manifests/cams/{CROP.name}/{tid}.json"
     validation = {"readback": "legacy"}
     old = weather.finish_commit(
-        repo, session, g, task, tiny, manifest, dict(source_sha256="source", validation=validation)
+        session, g, task, tiny, manifest, dict(source_sha256="source", validation=validation)
     )
     assert upgrade.migrate(repo, tiny, "cams") != old
     monkeypatch.setattr(

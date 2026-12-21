@@ -215,8 +215,6 @@ def download(
                 or (length is not None and int(length) != total - offset)
             ):
                 raise PermanentFailure("Server returned an inconsistent byte range length")
-            if validator and _strong_etag(response.headers.get("etag")) != validator and not sha256:
-                raise PermanentFailure("Source validator changed during resumed transfer")
         else:
             offset = 0
             total = (

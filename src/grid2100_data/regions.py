@@ -6,6 +6,18 @@ from dataclasses import dataclass
 
 import numpy as np
 
+# Layouts 1 and 2 use the same tile boundaries in the queue and coverage mask.
+ERA5_TILE = 32
+
+
+def era5_tiles(size):
+    """Half-open index pairs, including a possibly shorter edge tile."""
+    return [[i, min(i + ERA5_TILE, size)] for i in range(0, size, ERA5_TILE)]
+
+
+def era5_tile_shape(nlat, nlon):
+    return len(era5_tiles(nlat)), len(era5_tiles(nlon))
+
 
 @dataclass(frozen=True)
 class Region:

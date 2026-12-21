@@ -10,7 +10,7 @@ from . import cams, precision
 from .http import PermanentFailure
 from .state import utcnow
 from .storage import sync_archive
-from .weather import SPECS, codec, units
+from .weather import SPECS, check_era_field, codec, units
 
 
 def _check(ok):
@@ -49,9 +49,8 @@ def _windows(times, array):
 def _convert(source, target, name, kind):
     old = source[name]
     solar = kind == "cams"
-    _check(old.dtype == np.float32 and np.isnan(old.fill_value))
+    precision.check_decoded(old)
     attrs = dict(old.attrs)
-    _check("scale_factor" not in attrs and "add_offset" not in attrs)
     if solar:
         _check(attrs["units"] == "Wh m-2" and attrs["source_variable"] == cams.FIELDS[name])
         attrs.update(precision.CAMS_ATTRS)
@@ -65,7 +64,7 @@ def _convert(source, target, name, kind):
             chunks=old.chunks,
             dimension_names=old.metadata.dimension_names,
             compressors=codec(),
-            fill_value=255,
+            fill_value=precision.CAMS_FILL,
             attributes=attrs,
         )
     else:
@@ -73,6 +72,14 @@ def _convert(source, target, name, kind):
         new = target[name]
         new.attrs["precision"] = precision.ERA_PRECISION[name]
     return old, new
+
+
+def _check_encoding(group, kind, fields):
+    for name in fields:
+        if kind == "cams":
+            cams.check_stored_field(group[name], name)
+        else:
+            check_era_field(group[name], name, kind)
 
 
 def migrate(repo, guard, kind):
@@ -84,19 +91,7 @@ def migrate(repo, guard, kind):
     if kind == "cams":
         _check(source.attrs["version"] == cams.VERSION)
     if source.attrs["grid2100_layout_version"] == precision.VERSION:
-        for name in fields:
-            if kind == "cams":
-                precision.check_cams_array(source[name])
-                _check(
-                    source[name].attrs["units"] == "Wh m-2"
-                    and source[name].attrs["source_variable"] == cams.FIELDS[name]
-                )
-            else:
-                _check(source[name].attrs["precision"] == precision.ERA_PRECISION[name])
-                _check(
-                    "scale_factor" not in source[name].attrs
-                    and "add_offset" not in source[name].attrs
-                )
+        _check_encoding(source, kind, fields)
         sync_archive(guard)
         return base
     _check(source.attrs["grid2100_layout_version"] == 1)
@@ -162,19 +157,7 @@ def migrate(repo, guard, kind):
         checked.attrs["precision_upgrade"] == report
         and checked.attrs["grid2100_layout_version"] == precision.VERSION
     )
-    for name in fields:
-        if kind == "cams":
-            precision.check_cams_array(checked[name])
-            _check(
-                checked[name].attrs["units"] == "Wh m-2"
-                and checked[name].attrs["source_variable"] == cams.FIELDS[name]
-            )
-        else:
-            _check(checked[name].attrs["precision"] == precision.ERA_PRECISION[name])
-            _check(
-                "scale_factor" not in checked[name].attrs
-                and "add_offset" not in checked[name].attrs
-            )
+    _check_encoding(checked, kind, fields)
     asyncio.run(_verify_chunks(original, candidate, fields))
     guard.check()
     repo.reset_branch("main", ready, from_snapshot_id=base)

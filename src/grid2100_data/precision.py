@@ -7,15 +7,18 @@ from .http import PermanentFailure
 
 VERSION = 2
 ERA_PROCESSING = "Native units and grid, ascending latitude. Float32 rounded as described by each variable's precision attribute. Original source objects retained."
-CAMS_PROCESSING = "CF packed uint8 in ascending pixel order. Mask 255 before scaling by 1.2. Provider missing and invalid codes share one mask."
-CAMS_ATTRS = {"scale_factor": 1.2, "_FillValue": 255, "valid_range": [0, 253]}
+CAMS_FILL = 255
+CAMS_SCALE = 1.2
+CAMS_RANGE = [0, 253]
+CAMS_PROCESSING = f"CF packed uint8 in ascending pixel order. Mask {CAMS_FILL} before scaling by {CAMS_SCALE}. Provider missing and invalid codes share one mask."
+CAMS_ATTRS = {"scale_factor": CAMS_SCALE, "_FillValue": CAMS_FILL, "valid_range": CAMS_RANGE}
 # Reproduce netCDF4's float64 multiplication followed by the original float32 cast.
-_CAMS_VALUES = (np.arange(256, dtype="f8") * CAMS_ATTRS["scale_factor"]).astype("f4")
-_CAMS_VALUES[254:] = np.nan
+_CAMS_VALUES = (np.arange(256, dtype="f8") * CAMS_SCALE).astype("f4")
+_CAMS_VALUES[CAMS_RANGE[1] + 1 :] = np.nan
 
 
 def unpack_cams(codes):
-    if codes.dtype != np.uint8 or np.any(codes == 254):
+    if codes.dtype != np.uint8 or np.any((codes > CAMS_RANGE[1]) & (codes != CAMS_FILL)):
         raise PermanentFailure("Invalid stored CAMS code")
     return _CAMS_VALUES[codes]
 
@@ -25,18 +28,28 @@ def pack_cams(values):
     if values.dtype != np.float32:
         raise PermanentFailure("Expected decoded float32 CAMS values")
     with np.errstate(invalid="ignore"):
-        codes = np.rint(values / np.float32(1.2)).astype("u1")
-    codes[np.isnan(values)] = 255
+        codes = np.rint(values / np.float32(CAMS_SCALE)).astype("u1")
+    codes[np.isnan(values)] = CAMS_FILL
     if not np.array_equal(unpack_cams(codes), values, equal_nan=True):
         raise PermanentFailure("CAMS values are not exactly representable in source packing")
     return codes
+
+
+def check_decoded(array):
+    if (
+        array.dtype != np.float32
+        or not np.isnan(array.fill_value)
+        or "scale_factor" in array.attrs
+        or "add_offset" in array.attrs
+    ):
+        raise PermanentFailure("Expected decoded float32 variable with NaN fill and no CF scaling")
 
 
 def check_cams_array(array):
     if (
         "add_offset" in array.attrs
         or array.dtype != np.uint8
-        or array.fill_value != 255
+        or array.fill_value != CAMS_FILL
         or any(array.attrs.get(key) != value for key, value in CAMS_ATTRS.items())
     ):
         raise PermanentFailure("Unexpected CAMS encoding")

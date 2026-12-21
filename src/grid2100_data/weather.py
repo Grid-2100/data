@@ -13,7 +13,7 @@ from zarr.codecs import BloscCodec
 from . import RESOURCES, precision
 from .http import PermanentFailure, TaskFailure
 from .provenance import verify_manifest
-from .regions import region
+from .regions import ERA5_TILE, era5_tile_shape, era5_tiles, region
 from .state import utcnow
 from .storage import sync_archive
 
@@ -54,6 +54,7 @@ SL_ALIASES = [
     "cdir",
 ]
 PL_ALIASES = ["t", "r", "u", "v", "z", "w"]
+CHUNK_HOURS = 168
 LEVELS = [1000, 975, 950, 925, 900, 850, 700, 500]
 SHORT_NAMES = dict(t2m="2t", d2m="2d", u10="10u", v10="10v", u100="100u", v100="100v", fg10="10fg")
 SPECS = {}
@@ -134,6 +135,8 @@ def ensure_weather(group, kind, config):
     n = (end - start) // 3600
     lat, lon = region(config).axes("era5")
     fields = list(SPECS[kind])
+    prefix = (len(fields), len(LEVELS)) if kind == "pressure" else (len(fields),)
+    coverage_shape = (*prefix, n, *era5_tile_shape(len(lat), len(lon)))
     if "grid2100_layout_version" in group.attrs:
         # The integer offsets used for both values and coverage must refer to
         # the exact same axes on every restart, including after config changes.
@@ -141,6 +144,9 @@ def ensure_weather(group, kind, config):
             group.attrs["grid2100_layout_version"] != precision.VERSION
             or group.attrs["variables"] != fields
             or group["_coverage"].attrs["variable_names"] != fields
+            or group["_coverage"].attrs.get("latitude_tile_width") != ERA5_TILE
+            or group["_coverage"].attrs.get("longitude_tile_width") != ERA5_TILE
+            or group["_coverage/present"].shape != coverage_shape
             or group["_provenance"].attrs["variable_names"] != fields
             or group["time"].shape != (n,)
             or not np.array_equal(group["time"][:], np.arange(start, end, 3600))
@@ -211,8 +217,7 @@ def ensure_weather(group, kind, config):
     )
     shape = (n, len(lat), len(lon))
     dims = ("time", "latitude", "longitude")
-    chunks = (168, 32, 32)
-    prefix = (len(fields),)
+    chunks = (CHUNK_HOURS, ERA5_TILE, ERA5_TILE)
     pdims = ("variable",)
     if kind == "pressure":
         create_array(
@@ -227,8 +232,7 @@ def ensure_weather(group, kind, config):
         )
         shape = (n, len(LEVELS), len(lat), len(lon))
         dims = ("time", "pressure_level", "latitude", "longitude")
-        chunks = (168, 1, 32, 32)
-        prefix += (len(LEVELS),)
+        chunks = (CHUNK_HOURS, 1, ERA5_TILE, ERA5_TILE)
         pdims += ("pressure_level",)
     for name, spec in SPECS[kind].items():
         attrs = dict(
@@ -249,16 +253,16 @@ def ensure_weather(group, kind, config):
         dict(
             variable_names=fields,
             meaning="0 not ingested; 1 ingested including legitimate provider missing values",
-            latitude_tile_width=32,
-            longitude_tile_width=32,
+            latitude_tile_width=ERA5_TILE,
+            longitude_tile_width=ERA5_TILE,
         )
     )
     create_array(
         cover,
         "present",
-        prefix + (n, (len(lat) + 31) // 32, (len(lon) + 31) // 32),
+        coverage_shape,
         "u1",
-        (1,) * len(prefix) + (168, 1, 1),
+        (1,) * len(prefix) + (CHUNK_HOURS, 1, 1),
         pdims + ("time", "latitude_tile", "longitude_tile"),
         fill_value=0,
     )
@@ -275,7 +279,7 @@ def ensure_weather(group, kind, config):
         "expver",
         prefix + (n,),
         "u1",
-        (1,) * len(prefix) + (168,),
+        (1,) * len(prefix) + (CHUNK_HOURS,),
         pdims + ("time",),
         fill_value=0,
     )
@@ -284,7 +288,7 @@ def ensure_weather(group, kind, config):
         "forecast_reference_time",
         prefix + (n,),
         "i8",
-        (1,) * len(prefix) + (168,),
+        (1,) * len(prefix) + (CHUNK_HOURS,),
         pdims + ("time",),
         fill_value=int(np.iinfo(np.int64).min),
         attrs=dict(time_attrs, meaning="GRIB reference time; not operational publication time"),
@@ -295,7 +299,7 @@ def ensure_weather(group, kind, config):
             name,
             prefix + (n,),
             "i2",
-            (1,) * len(prefix) + (168,),
+            (1,) * len(prefix) + (CHUNK_HOURS,),
             pdims + ("time",),
             fill_value=-32768,
             attrs=dict(units="h"),
@@ -303,7 +307,7 @@ def ensure_weather(group, kind, config):
     group.create_group("_ingest")
 
 
-def finish_commit(repo, session, group, task, guard, manifest, metadata):
+def finish_commit(session, group, task, guard, manifest, metadata):
     guard.check()
     marker = group["_ingest"].create_group(task["id"])
     marker.attrs.update(
@@ -337,6 +341,12 @@ def already_committed(repo, task, guard):
     return None
 
 
+def verify_ingest(repo, task, guard, manifest):
+    existing = already_committed(repo, task, guard)
+    snapshot, marker = existing or (None, None)
+    return snapshot, verify_manifest(guard, manifest, task, marker)
+
+
 def check_window(group, start, count):
     t0 = (start - int(group["time"][0])) // 3600
     if start % 3600 or count < 1 or t0 < 0 or t0 + count > group["time"].shape[0]:
@@ -344,20 +354,21 @@ def check_window(group, start, count):
     return t0, t0 + count
 
 
-def check_unwritten(group, name, kind, selection):
+def check_era_field(array, name, kind):
+    precision.check_decoded(array)
     spec = SPECS[kind][name]
-    attrs = group[name].attrs
+    attrs = array.attrs
     if (
-        "scale_factor" in attrs
-        or "add_offset" in attrs
-        or group[name].dtype != np.float32
-        or not np.isnan(group[name].fill_value)
-        or attrs.get("precision") != precision.ERA_PRECISION[name]
+        attrs.get("precision") != precision.ERA_PRECISION[name]
         or attrs["grib_parameter_id"] != spec["grib_parameter_id"]
         or attrs["units"] != units(spec["units"])
         or attrs["cds_variable"] != spec["name"]
     ):
         raise PermanentFailure("ERA5 variable definition changed")
+
+
+def check_unwritten(group, name, kind, selection):
+    check_era_field(group[name], name, kind)
     if np.any(group["_coverage/present"][selection]):
         raise PermanentFailure("Refusing to overwrite previously ingested ERA5 values")
 
@@ -366,7 +377,7 @@ def time_blocks(start, length):
     """Each output chunk is written at most once for the incoming time window."""
     offset = 0
     while offset < length:
-        stop = min(length, offset + 168 - (start + offset) % 168)
+        stop = min(length, offset + CHUNK_HOURS - (start + offset) % CHUNK_HOURS)
         yield offset, stop
         offset = stop
 
@@ -381,10 +392,9 @@ def write_era(array, selection, name, values, errors):
 def ingest_arco(task, buffer, start_time, latitude_slice, longitude_slice, guard, config, manifest):
     path = guard.path(f"standardised/era5/{region(config).name}/single-levels.icechunk")
     repo = repository(path)
-    existing = already_committed(repo, task, guard) if repo.lookup_branch("main") else None
-    digest = verify_manifest(guard, manifest, task, existing[1] if existing else None)
-    if existing:
-        return existing[0]
+    snapshot, digest = verify_ingest(repo, task, guard, manifest)
+    if snapshot:
+        return snapshot
     session = repo.writable_session("main")
     group = zarr.open_group(session.store, mode="a", use_consolidated=False)
     ensure_weather(group, "single", config)
@@ -392,17 +402,16 @@ def ingest_arco(task, buffer, start_time, latitude_slice, longitude_slice, guard
     i = list(SPECS["single"]).index(name)
     t0, t1 = check_window(group, start_time, len(buffer))
     for axis, span, size in (
-        (1, latitude_slice, len(group["latitude"][:])),
-        (2, longitude_slice, len(group["longitude"][:])),
+        (1, latitude_slice, group["latitude"].shape[0]),
+        (2, longitude_slice, group["longitude"].shape[0]),
     ):
         if (
-            span.start not in range(0, size, 32)
-            or span.stop != min(span.start + 32, size)
+            [span.start, span.stop] not in era5_tiles(size)
             or span.step not in (None, 1)
             or buffer.shape[axis] != span.stop - span.start
         ):
             raise PermanentFailure("Incomplete or misaligned ARCO spatial tile")
-    yt, xt = latitude_slice.start // 32, longitude_slice.start // 32
+    yt, xt = latitude_slice.start // ERA5_TILE, longitude_slice.start // ERA5_TILE
     check_unwritten(group, name, "single", (i, slice(t0, t1), yt, xt))
     errors = {}
     array = group[name]
@@ -412,7 +421,6 @@ def ingest_arco(task, buffer, start_time, latitude_slice, longitude_slice, guard
         write_era(array, selection, name, buffer[a:b], errors)
     group["_coverage/present"][i, t0:t1, yt, xt] = 1
     return finish_commit(
-        repo,
         session,
         group,
         task,
@@ -562,10 +570,9 @@ def ingest_grib(task, path, guard, config, manifest):
     kind = task["payload"]["product"]
     store = guard.path(f"standardised/era5/{region(config).name}/{kind}-levels.icechunk")
     repo = repository(store)
-    existing = already_committed(repo, task, guard) if repo.lookup_branch("main") else None
-    digest = verify_manifest(guard, manifest, task, existing[1] if existing else None)
-    if existing:
-        return existing[0]
+    snapshot, digest = verify_ingest(repo, task, guard, manifest)
+    if snapshot:
+        return snapshot
     data, provenance = decode_grib(path, task, guard, config)
     session = repo.writable_session("main")
     group = zarr.open_group(session.store, mode="a", use_consolidated=False)
@@ -590,7 +597,6 @@ def ingest_grib(task, path, guard, config, manifest):
             for key, values in provenance.items():
                 group[f"_provenance/{key}"][prefix + (slice(t0, t1),)] = values[local, level]
     snapshot = finish_commit(
-        repo,
         session,
         group,
         task,
@@ -611,10 +617,9 @@ def ingest_grib(task, path, guard, config, manifest):
 
 def ingest_static(task, path, guard, config, manifest):
     repo = repository(guard.path(f"standardised/era5/{region(config).name}/static.icechunk"))
-    existing = already_committed(repo, task, guard)
-    digest = verify_manifest(guard, manifest, task, existing[1] if existing else None)
-    if existing:
-        return existing[0]
+    snapshot, digest = verify_ingest(repo, task, guard, manifest)
+    if snapshot:
+        return snapshot
     session = repo.writable_session("main")
     group = zarr.open_group(session.store, mode="a", use_consolidated=False)
     if "grid2100_layout_version" in group.attrs:
@@ -690,7 +695,7 @@ def ingest_static(task, path, guard, config, manifest):
                     name,
                     values.shape,
                     "f4",
-                    (32, 32),
+                    (ERA5_TILE, ERA5_TILE),
                     ("latitude", "longitude"),
                     data=values,
                     fill_value=float("nan"),
@@ -704,7 +709,6 @@ def ingest_static(task, path, guard, config, manifest):
     if seen != set(expected):
         raise PermanentFailure("Incomplete static fields")
     return finish_commit(
-        repo,
         session,
         group,
         task,

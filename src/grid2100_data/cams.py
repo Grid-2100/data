@@ -93,8 +93,8 @@ def interval_ends(year, month):
 
 
 def check_field(source, name, expected, axes):
-    lat, lon = axes
     """Validate identity, packing and every coordinate before reading data."""
+    lat, lon = axes
     field = FIELDS[name]
     require(
         set(source.variables) == {field, "latitude", "longitude", "time"},
@@ -109,10 +109,10 @@ def check_field(source, name, expected, axes):
     require(
         v.dtype == np.dtype("u1")
         and v.units == "W h m-2"
-        and int(v._FillValue) == 255
-        and np.isclose(float(v.scale_factor), 1.2)
+        and int(v._FillValue) == precision.CAMS_FILL
+        and np.isclose(float(v.scale_factor), precision.CAMS_SCALE)
         and getattr(v, "add_offset", 0) == 0
-        and np.array_equal(v.valid_range, [0, 253]),
+        and np.array_equal(v.valid_range, precision.CAMS_RANGE),
         "Unexpected CAMS units or packing",
     )
     time = source["time"]
@@ -139,28 +139,13 @@ def check_field(source, name, expected, axes):
     return v, iy, ix
 
 
-def check_zip(path):
-    with zipfile.ZipFile(path) as archive:
-        members = archive.infolist()
-        require(
-            len(members) == 8
-            and len(set(archive.namelist())) == 8
-            and sum(m.file_size for m in members) <= 512 * 1024**2
-            and all(0 < m.file_size <= 96 * 1024**2 for m in members),
-            "Invalid CAMS ZIP member count or size",
-        )
-        require(archive.testzip() is None, "Corrupt CAMS ZIP member")
-
-
-def open_month(stack, path, year, month, expected, axes):
-    archive = stack.enter_context(zipfile.ZipFile(path))
+def checked_members(archive):
     members = archive.infolist()
     require(
-        len(members) == 8 and sum(m.file_size for m in members) <= 512 * 1024**2,
-        "Unexpected CAMS ZIP member count or size",
+        len(members) == len(set(archive.namelist())) == len(FIELDS)
+        and sum(m.file_size for m in members) <= 512 * 1024**2,
+        "Invalid CAMS ZIP member count or size",
     )
-    fields = {}
-    metadata = {}
     for item in members:
         require(
             0 < item.file_size <= 96 * 1024**2
@@ -168,6 +153,20 @@ def open_month(stack, path, year, month, expected, axes):
             and "\\" not in item.filename,
             "Invalid CAMS ZIP member",
         )
+    return members
+
+
+def check_zip(path):
+    with zipfile.ZipFile(path) as archive:
+        checked_members(archive)
+        require(archive.testzip() is None, "Corrupt CAMS ZIP member")
+
+
+def open_month(stack, path, year, month, expected, axes):
+    archive = stack.enter_context(zipfile.ZipFile(path))
+    fields = {}
+    metadata = {}
+    for item in checked_members(archive):
         matches = [
             f"{alias}_{sky}"
             for code, (alias, _) in COMPONENTS.items()
@@ -186,10 +185,18 @@ def open_month(stack, path, year, month, expected, axes):
             creation_date=getattr(source, "creation_date", None),
             source_variable=FIELDS[name],
             scale_factor=float(fields[name][0].scale_factor),
-            fill=255,
-            valid_range=[0, 253],
+            fill=precision.CAMS_FILL,
+            valid_range=precision.CAMS_RANGE,
         )
     return fields, metadata
+
+
+def check_stored_field(array, name):
+    precision.check_cams_array(array)
+    require(
+        array.attrs.get("units") == "Wh m-2" and array.attrs.get("source_variable") == FIELDS[name],
+        "Existing CAMS field definition differs",
+    )
 
 
 def layout(group, crop):
@@ -207,14 +214,11 @@ def layout(group, crop):
             and group["_coverage/present"].shape == times.shape,
             "Existing CAMS coordinates or version differ",
         )
-        for name, field in FIELDS.items():
+        for name in FIELDS:
             v = group[name]
-            precision.check_cams_array(v)
+            check_stored_field(v, name)
             require(
-                v.shape == shape
-                and v.chunks == CHUNKS
-                and v.attrs["units"] == "Wh m-2"
-                and v.attrs["source_variable"] == field,
+                v.shape == shape and v.chunks == CHUNKS,
                 "Existing CAMS field layout differs",
             )
         return
@@ -263,7 +267,7 @@ def layout(group, crop):
             "u1",
             CHUNKS,
             ("time", "latitude", "longitude"),
-            fill_value=255,
+            fill_value=precision.CAMS_FILL,
             attrs=dict(
                 **precision.CAMS_ATTRS,
                 units="Wh m-2",
@@ -403,7 +407,6 @@ def ingest_month(parts, guard, task, manifest, receipt, heartbeat, crop, expecte
     )
     present[window] = 1
     snapshot = finish_commit(
-        repo,
         session,
         group,
         task,

@@ -219,7 +219,6 @@ def main():
             manifest_rel = "manifests/cams/pilot-shetland-2025-06.json"
             group.create_group("_ingest")
             snapshot = finish_commit(
-                repo,
                 session,
                 group,
                 task,

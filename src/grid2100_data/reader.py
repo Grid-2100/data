@@ -8,6 +8,7 @@ import numpy as np
 import zarr
 
 from . import precision
+from .regions import era5_tile_shape
 
 
 class IncompleteCoverage(ValueError):
@@ -84,7 +85,8 @@ class Era5Reader(_SnapshotReader):
         present = group["_coverage/present"][
             coverage_prefix + (time_slice, slice(None), slice(None))
         ]
-        expected = (t1 - t0, *((group[k].shape[0] + 31) // 32 for k in ("latitude", "longitude")))
+        nlat, nlon = group["latitude"].shape[0], group["longitude"].shape[0]
+        expected = (t1 - t0, *era5_tile_shape(nlat, nlon))
         if isinstance(coordinate, np.ndarray):
             expected = (len(coordinate), *expected)
         times = group["time"][time_slice]
@@ -94,7 +96,7 @@ class Era5Reader(_SnapshotReader):
             or not np.array_equal(times, np.arange(first, last, 3600))
         ):
             raise IncompleteCoverage("Some requested hours or spatial tiles have not been ingested")
-        count = (t1 - t0) * group["latitude"].shape[0] * group["longitude"].shape[0]
+        count = (t1 - t0) * nlat * nlon
         if isinstance(coordinate, np.ndarray):
             count *= len(coordinate)
         if count * np.dtype("f4").itemsize > max_bytes:
