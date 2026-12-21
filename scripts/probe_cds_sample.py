@@ -18,6 +18,7 @@ logging.disable(logging.CRITICAL)
 
 def main():
     from grid2100.copernicus import copernicus_client, job_id
+    from grid2100.regions import DEFAULT
     from grid2100.storage import atomic_json
 
     plan = json.loads(Path("config/acquisition-plan.json").read_text())
@@ -40,16 +41,26 @@ def main():
             "month": ["01"],
             "day": ["01"],
             "time": ["12:00"],
-            "area": plan["domain_north_west_south_east"],
+            "area": DEFAULT.area("era5"),
             "data_format": "grib",
             "download_format": "unarchived",
         }
         if kind == "pressure":
             request["pressure_level"] = list(map(str, plan["pressure_levels_hpa"]))
+        if entry.get("status") == "downloaded" and target.exists():
+            saved = entry["request"]
+            n, w, s, e = saved["area"]
+            north, west, south, east = request["area"]
+            if (
+                n >= north
+                and w <= west
+                and s <= south
+                and e >= east
+                and dict(saved, area=request["area"]) == request
+            ):
+                continue
         if entry and entry.get("request") != request:
             raise SystemExit("Saved CDS sample selection differs")
-        if entry.get("status") == "downloaded" and target.exists():
-            continue
         entry["request"] = request
         try:
             if "request_id" in entry:

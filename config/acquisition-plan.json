@@ -1,11 +1,5 @@
 {
   "status": "era5_cams_running_pv_complete",
-  "domain_north_west_south_east": [
-    63,
-    -16,
-    47,
-    6
-  ],
   "grid_degrees": [
     0.25,
     0.25
@@ -74,12 +68,6 @@
     700,
     500
   ],
-  "cams_domain_north_west_south_east": [
-    61.5,
-    -9,
-    49.5,
-    2.5
-  ],
   "cams_preferred_version": "4.6_rev2",
   "irradiance_preference_for_future_experiments": "CAMS; retain ERA5 irradiance as a separate source",
   "copernicus_max_active_requests_across_products": 1,
@@ -98,5 +86,6 @@
   "cloud_compute_allowed": false,
   "era5_backfill_end_exclusive": "2026-12-15T00:00:00Z",
   "cams_start_month": "2005-01",
-  "cams_end_month": "2025-12"
+  "cams_end_month": "2025-12",
+  "region": "gb_large"
 }

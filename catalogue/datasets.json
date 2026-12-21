@@ -24,25 +24,27 @@
       },
       "coverage": {
         "bounds_north_west_south_east": [
-          63,
-          -16,
-          47,
-          6
+          61.5,
+          -10,
+          49,
+          3.5
         ],
         "spatial_resolution_degrees": [
           0.25,
           0.25
         ],
         "shape_lat_lon": [
-          65,
-          89
+          51,
+          55
         ],
         "requested_start": "2001-01-01T00:00:00Z",
         "advertised_latest_date": "2026-12-14",
         "temporal_resolution": "PT1H",
         "latest_complete_hour": "resolve_at_acquisition",
         "coverage_kind": "target_extent_with_partial_local_acquisition; consult manifests and Icechunk coverage",
-        "backfill_end_exclusive": "2026-12-15T00:00:00Z"
+        "backfill_end_exclusive": "2026-12-15T00:00:00Z",
+        "region": "gb_large",
+        "source_extent_notice": "Selected domain. Reused raw files and source chunks may cover a larger area."
       },
       "variables": [
         {
@@ -297,12 +299,13 @@
         }
       ],
       "validation": {
-        "status": "ARCO pilot and initial tiles plus full January 2016 CDS month ingested",
-        "checked_at": "2026-12-20T18:54:44.235144+00:00",
-        "evidence": "docs/diagnostics/recovery-validation-2026-12-20.json"
+        "status": "New regional grid verified against retained source data. See coverage for availability.",
+        "checked_at": "2026-12-21T10:13:42+00:00",
+        "evidence": "docs/datasets/era5/README.md"
       },
       "preferred_acquisition": "Regional CDS GRIB; pilot official ECMWF geographically chunked ARCO for 18 overlapping variables.",
-      "irradiance_preference": "Retain ERA5 irradiance; CAMS preferred for future ML experiments."
+      "irradiance_preference": "Retain ERA5 irradiance; CAMS preferred for future ML experiments.",
+      "source_cooperative": "review_required_before_publication"
     },
     {
       "id": "era5-pressure-levels-region",
@@ -323,18 +326,18 @@
       },
       "coverage": {
         "bounds_north_west_south_east": [
-          63,
-          -16,
-          47,
-          6
+          61.5,
+          -10,
+          49,
+          3.5
         ],
         "spatial_resolution_degrees": [
           0.25,
           0.25
         ],
         "shape_lat_lon": [
-          65,
-          89
+          51,
+          55
         ],
         "requested_start": "2001-01-01T00:00:00Z",
         "advertised_latest_date": "2026-12-14",
@@ -351,7 +354,9 @@
           700,
           500
         ],
-        "backfill_end_exclusive": "2026-12-15T00:00:00Z"
+        "backfill_end_exclusive": "2026-12-15T00:00:00Z",
+        "region": "gb_large",
+        "source_extent_notice": "Selected domain. Reused raw files and source chunks may cover a larger area."
       },
       "variables": [
         {
@@ -412,10 +417,11 @@
         }
       ],
       "validation": {
-        "status": "January 2016 fully checked, acquisition underway",
-        "checked_at": "2026-12-20T20:07:30.190845+00:00",
-        "evidence": "docs/diagnostics/era5-bitmap-repair-2026-12-20.json"
-      }
+        "status": "New regional grid verified against retained source data. See coverage for availability.",
+        "checked_at": "2026-12-21T10:13:42+00:00",
+        "evidence": "docs/datasets/era5/README.md"
+      },
+      "source_cooperative": "review_required_before_publication"
     },
     {
       "id": "era5-static-region",
@@ -436,10 +442,10 @@
       },
       "coverage": {
         "bounds_north_west_south_east": [
-          63,
-          -16,
-          47,
-          6
+          61.5,
+          -10,
+          49,
+          3.5
         ],
         "spatial_resolution_degrees": [
           0.25,
@@ -447,7 +453,13 @@
         ],
         "temporal_resolution": "static; record reference edition/date",
         "coverage_kind": "static_reference_selection_complete",
-        "backfill_end_exclusive": "2001-01-01T01:00:00Z"
+        "backfill_end_exclusive": "2001-01-01T01:00:00Z",
+        "region": "gb_large",
+        "shape_lat_lon": [
+          51,
+          55
+        ],
+        "source_extent_notice": "Selected domain. Reused raw files and source chunks may cover a larger area."
       },
       "variables": [
         {
@@ -506,10 +518,11 @@
         }
       ],
       "validation": {
-        "status": "all eight fields ingested",
-        "checked_at": "2026-12-20T18:54:44.235144+00:00",
-        "evidence": "docs/diagnostics/recovery-validation-2026-12-20.json"
-      }
+        "status": "New regional grid verified against retained source data. See coverage for availability.",
+        "checked_at": "2026-12-21T10:13:42+00:00",
+        "evidence": "docs/datasets/era5/README.md"
+      },
+      "source_cooperative": "review_required_before_publication"
     },
     {
       "id": "cams-gridded-solar-gb",
@@ -532,9 +545,9 @@
       "coverage": {
         "bounds_north_west_south_east": [
           61.5,
-          -9,
-          49.5,
-          2.5
+          -10,
+          49,
+          3.5
         ],
         "spatial_resolution_degrees": [
           0.1,
@@ -543,18 +556,18 @@
         "temporal_resolution": "PT15M",
         "advertised_start": "2005-01-01",
         "advertised_end": "2025-12-31",
-        "actual_grid_centres_and_land_mask": "49.55 to 61.45 N, -8.95 to 2.45 E in steps of 0.1 degree. 6710 pixels masked throughout each of two verified months.",
+        "actual_grid_centres_and_land_mask": "49.05 to 61.45 N, -9.95 to 3.45 E at 0.1 degree. Native masks retained.",
         "coverage_kind": "Target window, see monthly receipts and _coverage/present for acquired intervals",
         "shape_lat_lon": [
-          120,
-          115
+          125,
+          135
         ],
         "interval_count_target": 736320,
         "months_target": 252,
         "known_gaps": [
-          "Hugh Town, Isles of Scilly, masked in both initial months",
-          "January 2005 includes 40 quarter-hours absent across all four all-sky components and four more missing for horizontal components"
-        ]
+          "The original central subset contains masked cells and whole-subset gaps on four January days across 2005 and 2006. Check each expanded monthly manifest for current counts."
+        ],
+        "region": "gb_large"
       },
       "variables": [
         {
@@ -606,16 +619,23 @@
       },
       "local_assets": [
         {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/cams/solar-radiation/4.6_rev2/gb_large",
+          "format": "Monthly ZIPs or spatial tiles, each with eight NetCDF files",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/cams/gb_large"
+        },
+        {
           "path": "/mnt/wd_18tb/data/grid-2100/raw/cams/solar-radiation/4.6_rev2/gb",
           "format": "Monthly ZIP with eight NetCDF files",
-          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/cams/gb"
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/cams/gb",
+          "availability": "Completed smaller central selection reused on this workstation"
         }
       ],
       "validation": {
-        "status": "Initial GB months validated, backfill underway",
-        "checked_at": "2026-12-20T20:07:30.190845+00:00",
-        "evidence": "docs/diagnostics/cams-gb-2026-12-20.json"
-      }
+        "status": "Expansion in progress. See per-month source lists, validation and Icechunk coverage.",
+        "checked_at": "2026-12-21T10:12:00+00:00",
+        "evidence": "docs/datasets/cams/README.md"
+      },
+      "source_cooperative": "review_required_before_publication"
     },
     {
       "id": "ocf-uk-pv",
@@ -693,7 +713,8 @@
         "checked_at": "2026-12-20T18:54:44.235144+00:00",
         "evidence": "docs/diagnostics/uk-pv-completion-2026-12-20.json",
         "downloaded": true
-      }
+      },
+      "source_cooperative": "review_gated_access_terms_before_publication"
     },
     {
       "id": "dynamical-ecmwf-ens-15day-gb",
@@ -2720,7 +2741,7 @@
       "licence": {
         "identifier": "Elexon-BMRS-data-licence",
         "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
-        "attribution": "Contains BMRS data \u00a9 Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
         "redistribution": "permitted_with_conditions",
         "checked_at": "2026-12-20"
       },
@@ -2765,7 +2786,7 @@
       "licence": {
         "identifier": "Elexon-BMRS-data-licence",
         "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
-        "attribution": "Contains BMRS data \u00a9 Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
         "redistribution": "permitted_with_conditions",
         "checked_at": "2026-12-20"
       },
@@ -2810,7 +2831,7 @@
       "licence": {
         "identifier": "Elexon-BMRS-data-licence",
         "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
-        "attribution": "Contains BMRS data \u00a9 Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
         "redistribution": "permitted_with_conditions",
         "checked_at": "2026-12-20"
       },
@@ -2916,25 +2937,26 @@
       },
       "coverage": {
         "bounds_north_west_south_east": [
-          63,
-          -16,
-          47,
-          6
+          61.5,
+          -10,
+          49,
+          3.5
         ],
         "spatial_resolution_degrees": [
           0.25,
           0.25
         ],
         "shape_lat_lon": [
-          65,
-          89
+          51,
+          55
         ],
         "requested_start": "2001-01-01T00:00:00Z",
         "advertised_latest_date": "2026-12-14",
         "temporal_resolution": "PT1H",
         "latest_complete_hour": "resolve_at_acquisition",
         "coverage_kind": "target_extent_with_partial_local_acquisition; consult manifests and Icechunk coverage",
-        "backfill_end_exclusive": "2026-12-15T00:00:00Z"
+        "backfill_end_exclusive": "2026-12-15T00:00:00Z",
+        "region": "gb_large"
       },
       "variables": [
         {
@@ -3210,15 +3232,15 @@
       },
       "local_assets": [
         {
-          "path": "/mnt/wd_18tb/data/grid-2100/standardised/era5/gb-surroundings/single-levels.icechunk",
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/era5/gb_large/single-levels.icechunk",
           "format": "Icechunk / Zarr v3",
           "availability": "created on first successful ingestion; read _coverage/present"
         }
       ],
       "validation": {
-        "status": "ARCO pilot and initial tiles plus full January 2016 CDS month ingested",
-        "checked_at": "2026-12-20T18:54:44.235144+00:00",
-        "evidence": "docs/diagnostics/recovery-validation-2026-12-20.json"
+        "status": "New regional grid verified against retained source data. See coverage for availability.",
+        "checked_at": "2026-12-21T10:13:42+00:00",
+        "evidence": "docs/datasets/era5/README.md"
       },
       "preferred_acquisition": "Regional CDS GRIB; pilot official ECMWF geographically chunked ARCO for 18 overlapping variables.",
       "irradiance_preference": "Retain ERA5 irradiance; CAMS preferred for future ML experiments.",
@@ -3234,7 +3256,8 @@
           32,
           32
         ]
-      }
+      },
+      "source_cooperative": "review_required_before_publication"
     },
     {
       "id": "era5-pressure-levels-region-icechunk",
@@ -3255,18 +3278,18 @@
       },
       "coverage": {
         "bounds_north_west_south_east": [
-          63,
-          -16,
-          47,
-          6
+          61.5,
+          -10,
+          49,
+          3.5
         ],
         "spatial_resolution_degrees": [
           0.25,
           0.25
         ],
         "shape_lat_lon": [
-          65,
-          89
+          51,
+          55
         ],
         "requested_start": "2001-01-01T00:00:00Z",
         "advertised_latest_date": "2026-12-14",
@@ -3283,7 +3306,8 @@
           700,
           500
         ],
-        "backfill_end_exclusive": "2026-12-15T00:00:00Z"
+        "backfill_end_exclusive": "2026-12-15T00:00:00Z",
+        "region": "gb_large"
       },
       "variables": [
         {
@@ -3343,15 +3367,15 @@
       },
       "local_assets": [
         {
-          "path": "/mnt/wd_18tb/data/grid-2100/standardised/era5/gb-surroundings/pressure-levels.icechunk",
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/era5/gb_large/pressure-levels.icechunk",
           "format": "Icechunk / Zarr v3",
           "availability": "created on first successful ingestion; read _coverage/present"
         }
       ],
       "validation": {
-        "status": "January 2016 fully checked, acquisition underway",
-        "checked_at": "2026-12-20T20:07:30.190845+00:00",
-        "evidence": "docs/diagnostics/era5-bitmap-repair-2026-12-20.json"
+        "status": "New regional grid verified against retained source data. See coverage for availability.",
+        "checked_at": "2026-12-21T10:13:42+00:00",
+        "evidence": "docs/datasets/era5/README.md"
       },
       "derived_from": [
         "era5-pressure-levels-region"
@@ -3367,9 +3391,7 @@
           32
         ]
       },
-      "superseded_snapshots": {
-        "WEXJGCDJHQYXQ4C8TVC0": "Use 59Z1WFNDH8ADZ9NZY2Q0 or a later descendant for January 2016"
-      }
+      "source_cooperative": "review_required_before_publication"
     },
     {
       "id": "era5-static-region-icechunk",
@@ -3390,10 +3412,10 @@
       },
       "coverage": {
         "bounds_north_west_south_east": [
-          63,
-          -16,
-          47,
-          6
+          61.5,
+          -10,
+          49,
+          3.5
         ],
         "spatial_resolution_degrees": [
           0.25,
@@ -3401,7 +3423,12 @@
         ],
         "temporal_resolution": "static; record reference edition/date",
         "coverage_kind": "static_reference_selection_complete",
-        "backfill_end_exclusive": "2001-01-01T01:00:00Z"
+        "backfill_end_exclusive": "2001-01-01T01:00:00Z",
+        "region": "gb_large",
+        "shape_lat_lon": [
+          51,
+          55
+        ]
       },
       "variables": [
         {
@@ -3461,16 +3488,16 @@
       },
       "local_assets": [
         {
-          "path": "/mnt/wd_18tb/data/grid-2100/standardised/era5/gb-surroundings/static.icechunk",
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/era5/gb_large/static.icechunk",
           "format": "Icechunk / Zarr v3",
           "availability": "complete",
-          "snapshot_id": "WDYTR89KB30BSQBB602G"
+          "snapshot_id": "QAXPB2ZVCFVMCTVT7550"
         }
       ],
       "validation": {
-        "status": "all eight fields ingested",
-        "checked_at": "2026-12-20T18:54:44.235144+00:00",
-        "evidence": "docs/diagnostics/recovery-validation-2026-12-20.json"
+        "status": "New regional grid verified against retained source data. See coverage for availability.",
+        "checked_at": "2026-12-21T10:13:42+00:00",
+        "evidence": "docs/datasets/era5/README.md"
       },
       "derived_from": [
         "era5-static-region"
@@ -3483,7 +3510,8 @@
           32,
           32
         ]
-      }
+      },
+      "source_cooperative": "review_required_before_publication"
     },
     {
       "id": "cams-shetland-pilot-raw",
@@ -3713,9 +3741,9 @@
       "coverage": {
         "bounds_north_west_south_east": [
           61.5,
-          -9,
-          49.5,
-          2.5
+          -10,
+          49,
+          3.5
         ],
         "spatial_resolution_degrees": [
           0.1,
@@ -3724,18 +3752,18 @@
         "temporal_resolution": "PT15M",
         "advertised_start": "2005-01-01",
         "advertised_end": "2025-12-31",
-        "actual_grid_centres_and_land_mask": "49.55 to 61.45 N, -8.95 to 2.45 E in steps of 0.1 degree. 6710 pixels masked throughout each of two verified months.",
+        "actual_grid_centres_and_land_mask": "49.05 to 61.45 N, -9.95 to 3.45 E at 0.1 degree. Native masks retained.",
         "coverage_kind": "Target window, see monthly receipts and _coverage/present for acquired intervals",
         "shape_lat_lon": [
-          120,
-          115
+          125,
+          135
         ],
         "interval_count_target": 736320,
         "months_target": 252,
         "known_gaps": [
-          "Hugh Town, Isles of Scilly, masked in both initial months",
-          "January 2005 includes 40 quarter-hours absent across all four all-sky components and four more missing for horizontal components"
-        ]
+          "The original central subset contains masked cells and whole-subset gaps on four January days across 2005 and 2006. Check each expanded monthly manifest for current counts."
+        ],
+        "region": "gb_large"
       },
       "variables": [
         {
@@ -3787,15 +3815,15 @@
       },
       "local_assets": [
         {
-          "path": "/mnt/wd_18tb/data/grid-2100/standardised/cams/4.6_rev2/gb.icechunk",
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/cams/4.6_rev2/gb_large.icechunk",
           "format": "Icechunk / Zarr v3",
           "availability": "Per-interval _coverage/present and monthly validation summaries"
         }
       ],
       "validation": {
-        "status": "Initial GB months validated, backfill underway",
-        "checked_at": "2026-12-20T20:07:30.190845+00:00",
-        "evidence": "docs/diagnostics/cams-gb-2026-12-20.json"
+        "status": "Expansion in progress. See per-month source lists, validation and Icechunk coverage.",
+        "checked_at": "2026-12-21T10:12:00+00:00",
+        "evidence": "docs/datasets/cams/README.md"
       },
       "derived_from": [
         "cams-gridded-solar-gb"
@@ -3815,7 +3843,8 @@
         "compression": "Zstd level 3 / bitshuffle",
         "latitude_order": "ascending",
         "grid2100_layout_version": 1
-      }
+      },
+      "source_cooperative": "review_required_before_publication"
     }
   ],
   "authorised_bulk_datasets": [

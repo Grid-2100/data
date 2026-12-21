@@ -11,10 +11,10 @@ Status checked 21 December 2026. Use the status command below for live progress.
 
 | Lane | Work | Deployment status |
 | --- | --- | --- |
-| ERA5 | 810 ECMWF ARCO tasks; 624 monthly CDS selections and one static selection | 117 ARCO and 3 CDS tasks complete. Blocked on a [likely masked SST chunk](datasets/era5/README.md#sea-surface-temperature-over-land). |
+| ERA5 | 360 ECMWF ARCO tiles; 624 monthly CDS selections and one static selection | Running on `gb_large`. All three original GRIBs reused. See [SST masks](datasets/era5/README.md#sea-surface-temperature-over-land). |
 | PV | 263 pinned Hugging Face files | Complete: 6,249,299,834 bytes (5.82 GiB). |
 | CAMS pilot | June 2025, small Shetland box, all eight radiation fields | Validated and saved separately. |
-| CAMS GB | 252 monthly ADS requests, January 2005 through December 2025 | All 252 complete. See [known gaps](datasets/cams/README.md#known-gaps). |
+| CAMS GB | 252 months, January 2005 through December 2025 | Original smaller archive complete. Expanding to `gb_large` with three additional tiles per month. See [known gaps](datasets/cams/README.md#known-gaps-in-the-original-central-selection). |
 
 The ERA5 queue covers 2001-01-01 through **2026-12-14 23:00 UTC**, a fixed initial
 backfill cutoff. It does not yet add new days or reconcile later ERA5T revisions.
@@ -25,7 +25,9 @@ monthly conversion paths, then ARCO history runs ahead of remaining CDS months.
 
 CAMS and ERA5 run under separate user services. They serialise CDS, ADS and
 direct ARCO transfers with a shared file lock and check both accounts before
-new jobs. Local conversion can proceed as the other service downloads. A worker
+new jobs. Fully cached ARCO tiles replay locally using the pinned grid and
+verified receipts. On a cache miss the worker acquires the lock and checks
+the live metadata and coordinates before mixing in newly acquired fields. Local conversion can proceed as the other service downloads. A worker
 waiting for `copernicus.lock` can have an older heartbeat. Check the other
 service before assuming a stall. A job still queued after an hour yields the
 lock and reconnects on a later timer tick. Rate-limit delays persist in SQLite.
@@ -58,9 +60,8 @@ global Zarr archive. Use the standardised Icechunk dataset. ARCO lacks reliable
 unknown. CDS retains GRIB `expver`, reference time and start/end steps. Neither
 route establishes operational weather availability in a historical experiment.
 
-Google ARCO and Dynamical.org remain assessed alternatives in the original plan.
-Google's global chunks amplify regional transfers; the tested ECMWF ARCO route
-is used here. No existing ENS archive has been adopted.
+Google ARCO provides five small SST mask checks in `raw/ecmwf/era5-sst-mask/`.
+The ECMWF store supplies the regional weather values. No existing ENS archive has been adopted.
 
 ## Permanent layout and catalogue
 
@@ -71,17 +72,19 @@ raw/
   ecmwf/era5/{single,pressure,static}/YEAR/MONTH/<task-id>.grib
   ecmwf/era5-arco/assessment-2026-12-20/  # selected original objects
   ocf/uk-pv/02f17566e1b1a56dc8fd25cfabec67f065066e07/
-  cams/solar-radiation/4.6_rev2/gb/YEAR/MM.zip
+  cams/solar-radiation/4.6_rev2/gb_large/YEAR/MM.zip  # direct monthly download
+  cams/solar-radiation/4.6_rev2/gb_large/tiles/<task-id>/YEAR/MM.zip
+  cams/solar-radiation/4.6_rev2/gb/YEAR/MM.zip  # retained centre on this host
   cams/solar-radiation/4.6_rev2/pilot-shetland-2025-06/provider-response.zip
 standardised/
-  era5/gb-surroundings/{single-levels,pressure-levels,static}.icechunk/
-  cams/4.6_rev2/gb.icechunk/
+  era5/gb_large/{single-levels,pressure-levels,static}.icechunk/
+  cams/4.6_rev2/gb_large.icechunk/
   cams/4.6_rev2/pilot-shetland-2025-06.icechunk/
 manifests/
   era5/<task-id>.json
   uk-pv/<task-id>.json
   uk-pv/receipts/<task-id>.json
-  cams/gb/<task-id>.json
+  cams/gb_large/<task-id>.json
   cams/pilot-shetland-2025-06.json
 ```
 
@@ -100,10 +103,10 @@ values as scaled instantaneous samples (W = value × 12), not integrated energy.
 
 | Dataset | Coordinates | Chunks per variable |
 | --- | --- | --- |
-| ERA5 single levels | Hourly UTC; ascending latitude 47…63, longitude -16…6; 65 × 89 at 0.25° | `(168, 32, 32)` |
+| ERA5 single levels | Hourly UTC; ascending latitude 49…61.5, longitude -10…3.5, 51 × 55 at 0.25° | `(168, 32, 32)` |
 | ERA5 pressure levels | Same, with 1000, 975, 950, 925, 900, 850, 700, 500 hPa | `(168, 1, 32, 32)` |
 | Static | Same latitude/longitude | Spatial tiles |
-| CAMS GB | 736,320 UTC interval ends, 120 × 115 centres at 0.1° | `(192, 32, 32)`, two days per time chunk |
+| CAMS GB | 736,320 UTC interval ends, 125 × 135 centres at 0.1° | `(192, 32, 32)`, two days per time chunk |
 | CAMS pilot | 15-minute interval ends, 14 × 16 grid | `(192, 32, 32)` (two days per time chunk) |
 
 Weather values use float32 with lossless Zstd/bitshuffle compression. A full ERA5
@@ -111,7 +114,7 @@ chunk is about 0.66 MiB uncompressed. Weekly chunks support multi-day context an
 42-hour targets; spatial tiles support regional reads, and individual pressure
 chunks avoid reading all eight levels. No normalisation, resampling, data split
 or experiment feature selection is baked in. Dense ERA5 numeric arrays would
-occupy about 400 GiB before compression, excluding native sources and metadata;
+occupy about 193 GiB before compression, excluding native sources and metadata;
 retain headroom for staging and old snapshots within the 3 TiB cap.
 
 Units remain native. Hourly ERA5 solar energy in J/m² divided by 3600 gives mean
@@ -131,7 +134,7 @@ Use a pinned snapshot for reproducibility. The reader refuses unacquired windows
 from grid2100.reader import Era5Reader
 
 reader = Era5Reader(
-    "/mnt/wd_18tb/data/grid-2100/standardised/era5/gb-surroundings/single-levels.icechunk"
+    "/mnt/wd_18tb/data/grid-2100/standardised/era5/gb_large/single-levels.icechunk"
 )
 print(reader.snapshot_id)  # record in experiment configuration
 window = reader.read_window("t2m", "2025-01-01T00:00:00Z", "2025-01-04T00:00:00Z")
@@ -153,7 +156,7 @@ quarters for June 1, with the last interval ending at June 2 midnight.
 ```python
 from grid2100.reader import CamsReader
 
-cams = CamsReader("/mnt/wd_18tb/data/grid-2100/standardised/cams/4.6_rev2/gb.icechunk")
+cams = CamsReader("/mnt/wd_18tb/data/grid-2100/standardised/cams/4.6_rev2/gb_large.icechunk")
 day = cams.read_window("ghi_all_sky", "2025-06-01", "2025-06-02")
 mean_w_m2 = day["values"] * 4
 ```
@@ -167,7 +170,8 @@ fields were ingested. Provider gaps and masked pixels remain NaN.
 - Config: `~/.config/grid-2100/storage.toml` (0600), from
   `config/production.example.toml`. `--config PATH` precedes the CLI command.
 - Queue: `~/.local/state/grid-2100/acquisition.sqlite`, durable SQLite WAL with
-  tasks, attempts, provider job IDs and events. Health JSON and locks live nearby.
+  tasks, dependencies, attempts, provider job IDs and events. This is private
+  operational state. Tabular research data stay in Parquet and CSV. Health JSON and locks live nearby.
 - CDS: existing `~/.cdsapirc`, unchanged. Its token also authenticated ADS after
   Jack accepted the product terms.
 - PV: `~/.config/grid-2100/credentials/hf-token` (0600), securely copied from the
@@ -202,15 +206,20 @@ systemctl --user start grid2100-era5.timer grid2100-era5.service
 Use `grid2100-cams` in the same commands to pause and resume CAMS.
 
 Network/429/5xx errors receive exponential backoff, jitter and up to six attempts.
-Permanent failures or exhausted retries block the lane, shown in `status`, rather
-than silently skipping months. Resolve the cause, then:
+A missing object, an incomplete GRIB, a failed provider task or repeated
+truncation/checksum failures quarantine the affected task. Other independent
+tasks can run. A dependent mosaic waits until every source is verified.
+Authentication, ambiguous submissions, unexpected schema changes and unclassified
+errors block the affected worker. Storage or budget problems pause writes.
+Both blocked and quarantined tasks appear in `status`. Resolve the cause before
+retrying.
 
 ```bash
 .venv/bin/python -m grid2100 retry TASK_ID
 systemctl --user start grid2100-era5.service
 ```
 
-Retry accepts only blocked IDs and preserves the provider job. A previously
+Retry accepts only blocked or quarantined IDs and preserves the provider job. A previously
 verified local file takes priority on restart. For a failed scientific check,
 investigate the file, receipt, snapshot and manifest before retrying. Preserve
 suspect artifacts separately for investigation. Never delete or replace a
@@ -229,7 +238,20 @@ python -m grid2100 seed-cams
 python scripts/install_runtime.py --enable
 ```
 
-Seeding is offline and idempotent for the same selections. Do not rerun installation to inspect this existing deployment.
+Seeding is offline and idempotent for the same selections. The default region
+is `gb_large`. The [README](../README.md#choose-a-region) explains how to choose
+a different box before seeding. Task identities include the name and coordinates.
+A worker refuses a queued region that differs from its configuration.
+
+On this workstation, previous weather tasks with a null region predate this
+feature. Completed tasks remain available as sources. Superseded tasks had
+no open jobs and are excluded from scheduling. The old `gb-surroundings`
+ERA5 and `gb.icechunk` CAMS stores are preserved separately. The original
+queue was backed up as `before-gb-large.sqlite` in the state directory.
+The `inputs` table links new crops to completed files. A fresh CAMS queue
+needs only one full-area request per month.
+
+Do not rerun installation to inspect this existing deployment.
 
 ## Disk protection and recovery
 

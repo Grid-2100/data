@@ -34,7 +34,17 @@ def _identity(record):
         )
     objects = {}
     for item in record["source_objects"]:
-        source = _object(item["receipt"])
+        if "sparse_fill" in item:
+            if (
+                record["selection"]["variable"] != "sst"
+                or item["sparse_fill"] != "NaN"
+                or item["http_status"] != 404
+                or "/sst/" not in item["path"]
+            ):
+                raise PermanentFailure("Invalid sparse SST provenance")
+            source = ("sparse_fill", item["evidence"])
+        else:
+            source = _object(item["receipt"])
         if objects.setdefault(item["path"], source) != source:
             raise PermanentFailure("Conflicting ERA5 source receipts for the same object")
     if not objects:

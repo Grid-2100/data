@@ -4,14 +4,24 @@ The [ADS gridded product](https://ads.atmosphere.copernicus.eu/datasets/cams-gri
 provides global horizontal (GHI), direct horizontal (BHI), diffuse horizontal
 (DHI) and direct normal (DNI) irradiation for all-sky and clear-sky conditions.
 Edition `4.6_rev2` covers January 2005 through December 2025 in our archive.
-The 0.1° grid has 120 × 115 centres at 49.55–61.45° N, 8.95° W–2.45° E.
+The `gb_large` target has 125 × 135 centres at 49.05–61.45° N, 9.95° W–3.45° E.
+The original central archive has 120 × 115 centres at 49.55–61.45° N,
+8.95° W–2.45° E. Both use the native 0.1° grid.
+
+Fresh backfills request the complete region once per month. To reuse our
+original ZIPs we queued the west, east and south strips separately on the
+workstation. These add 3,075 pixels to 13,800 existing pixels per interval.
+Assembly verifies checksums and native coordinates and requires each cell
+to be supplied exactly once before committing the month. Read the expanded
+store's coverage and manifests for progress and quality. Missing pixels
+and intervals can differ from the original central selection.
 
 Each value is energy in Wh/m² over the 15 minutes **ending** at its UTC
 timestamp. Multiply by four for interval-average W/m². The
 [reader](../../operations.md#icechunk-layout-and-access) selects by interval
 start and returns both bounds.
 
-## Known gaps
+## Known gaps in the original central selection
 
 On 21 December 2026 we verified that all 736,320 intervals were ingested in
 Icechunk snapshot `RNKX6D0R4K3RCFBG1JNG`. All 252 monthly manifests were
@@ -37,9 +47,15 @@ See the [original mask and overlap checks](../../downloader-review-2026-12-20.md
 
 ## Getting more recent data
 
-The grid updates annually with about six months' lag. The separate
+The ADS [grid retrieval schema](https://ads.atmosphere.copernicus.eu/api/retrieve/v1/processes/cams-gridded-solar-radiation)
+accepts an `area` in north, west, south, east order. On 21 December 2026 it
+listed years through 2025. A geographical subset selects space within that
+archive. The grid updates annually with about six months' lag. The separate
 [point time series](https://ads.atmosphere.copernicus.eu/datasets/cams-solar-radiation-timeseries)
-can reach yesterday, including at 1- or 15-minute resolution.
+form accepts one `location` and a date range through yesterday, including
+at 1- or 15-minute resolution. The [STAC catalogue](https://ads.atmosphere.copernicus.eu/api/catalogue/v1/openapi.json)
+includes a `bbox` search filter and the [generic process schema](https://ads.atmosphere.copernicus.eu/api/retrieve/v1/openapi.json)
+defines a bounding-box type. Each product chooses its own supported inputs.
 [ECMWF's availability and quota notice](https://forum.ecmwf.int/t/cams-solar-radiation-timeseries-new-data-availability-and-request-limits-on-ads/14735)
 gives a limit of 500 CAMS Radiation requests per user per day. At one request
 per location, a sweep of all 16,875 centres in the proposed larger rectangle

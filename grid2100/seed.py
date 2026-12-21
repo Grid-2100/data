@@ -3,6 +3,7 @@
 import json
 from datetime import datetime, timezone
 
+from .regions import region
 from .weather import PROJECT, SPECS, epoch
 
 
@@ -28,6 +29,8 @@ def seed(state, config):
             0 if item["path"] in ["metadata.csv", "bad_data.csv", "README.md"] else 100 + index
         )
         state.add("pv", "hf", priority, payload)
+    crop = region(config)
+    lat, lon = crop.axes("era5")
     metadata = json.loads(
         (PROJECT / "docs/diagnostics/arco-pilot-metadata-2026-12-20.json").read_text()
     )["metadata"]
@@ -39,17 +42,18 @@ def seed(state, config):
     priority = 100
     for time_chunk in range(last, first - 1, -1):
         for variable in arco:
-            for y in range(0, 65, 32):
-                for x in range(0, 89, 32):
+            for y in range(0, len(lat), 32):
+                for x in range(0, len(lon), 32):
                     state.add(
                         "era5",
                         "arco",
                         priority,
                         dict(
+                            region=crop.descriptor(),
                             variable=variable,
                             time_chunk=time_chunk,
-                            latitude_indices=[y, min(y + 32, 65)],
-                            longitude_indices=[x, min(x + 32, 89)],
+                            latitude_indices=[y, min(y + 32, len(lat))],
+                            longitude_indices=[x, min(x + 32, len(lon))],
                             source_metadata="arco-pilot-metadata-2026-12-20",
                         ),
                     )
@@ -59,6 +63,7 @@ def seed(state, config):
         "cds",
         1,
         dict(
+            region=crop.descriptor(),
             product="static",
             variables=[],
             start="2001-01-01T00:00:00Z",
@@ -84,6 +89,7 @@ def seed(state, config):
                 n for n in SPECS[kind] if kind == "pressure" or not before_arco_end or n not in arco
             ]
             payload = dict(
+                region=crop.descriptor(),
                 product=kind,
                 variables=names,
                 start=start.isoformat().replace("+00:00", "Z"),

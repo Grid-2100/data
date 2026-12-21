@@ -11,8 +11,9 @@ import numpy as np
 import zarr
 from zarr.codecs import BloscCodec
 
-from .http import PermanentFailure
+from .http import PermanentFailure, TaskFailure
 from .provenance import verify_manifest
+from .regions import region
 from .state import utcnow
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -69,6 +70,21 @@ for kind, dataset, aliases in [
     }
 
 
+def provenance(dataset):
+    record = next(r for r in CATALOGUE if r["id"] == dataset)
+    return dict(
+        catalogue_id=dataset,
+        version=record["version"],
+        licence=record["licence"],
+        sources=record["sources"],
+        source_cooperative="review_required_before_publication",
+    )
+
+
+def era5_provenance(kind):
+    return provenance("era5-static-region" if kind == "static" else f"era5-{kind}-levels-region")
+
+
 def epoch(value):
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if parsed.tzinfo is None:
@@ -116,8 +132,7 @@ def ensure_weather(group, kind, config):
     if start % 3600 or end % 3600 or end <= start:
         raise PermanentFailure("Invalid ERA5 time bounds")
     n = (end - start) // 3600
-    lat = np.arange(47, 63.001, 0.25, dtype=np.float64)
-    lon = np.arange(-16, 6.001, 0.25, dtype=np.float64)
+    lat, lon = region(config).axes("era5")
     fields = list(SPECS[kind])
     if "grid2100_layout_version" in group.attrs:
         # The integer offsets used for both values and coverage must refer to
@@ -139,7 +154,9 @@ def ensure_weather(group, kind, config):
     group.attrs.update(
         dict(
             grid2100_layout_version=1,
+            region=region(config).descriptor(),
             Conventions="CF-1.10",
+            provenance=era5_provenance(kind),
             title=f"Grid 2100 ERA5 {kind} levels",
             source="ECMWF ERA5 via CDS and official ARCO; see each ingestion manifest",
             licence="CC-BY-4.0",
@@ -236,7 +253,7 @@ def ensure_weather(group, kind, config):
     create_array(
         cover,
         "present",
-        prefix + (n, 3, 3),
+        prefix + (n, (len(lat) + 31) // 32, (len(lon) + 31) // 32),
         "u1",
         (1,) * len(prefix) + (168, 1, 1),
         pdims + ("time", "latitude_tile", "longitude_tile"),
@@ -347,7 +364,7 @@ def time_blocks(start, length):
 
 
 def ingest_arco(task, buffer, start_time, latitude_slice, longitude_slice, guard, config, manifest):
-    path = guard.path("standardised/era5/gb-surroundings/single-levels.icechunk")
+    path = guard.path(f"standardised/era5/{region(config).name}/single-levels.icechunk")
     repo = repository(path)
     existing = already_committed(repo, task) if repo.lookup_branch("main") else None
     digest = verify_manifest(guard, manifest, task, existing[1] if existing else None)
@@ -359,7 +376,10 @@ def ingest_arco(task, buffer, start_time, latitude_slice, longitude_slice, guard
     name = task["payload"]["variable"]
     i = list(SPECS["single"]).index(name)
     t0, t1 = check_window(group, start_time, len(buffer))
-    for axis, span, size in ((1, latitude_slice, 65), (2, longitude_slice, 89)):
+    for axis, span, size in (
+        (1, latitude_slice, len(group["latitude"][:])),
+        (2, longitude_slice, len(group["longitude"][:])),
+    ):
         if (
             span.start not in range(0, size, 32)
             or span.stop != min(span.start + 32, size)
@@ -407,6 +427,24 @@ def grib_values(gid, nj, ni):
     return values
 
 
+def grib_selection(gid, latitude, longitude):
+    """Accept an exact grid or a validated superset when reusing native GRIB."""
+    nj, ni = int(ec.codes_get(gid, "Nj")), int(ec.codes_get(gid, "Ni"))
+    lat = ec.codes_get_array(gid, "latitudes").reshape(nj, ni)
+    lon = (ec.codes_get_array(gid, "longitudes").reshape(nj, ni) + 180) % 360 - 180
+    if not np.all(lat == lat[:, :1]) or not np.all(lon == lon[:1, :]):
+        raise PermanentFailure("Expected rectangular GRIB coordinates")
+
+    def select(axis, expected):
+        indices = np.flatnonzero((axis >= expected[0]) & (axis <= expected[-1]))
+        indices = indices[np.argsort(axis[indices])]
+        if not np.array_equal(axis[indices], expected):
+            raise PermanentFailure("GRIB does not contain the expected grid")
+        return indices
+
+    return nj, ni, select(lat[:, 0], latitude), select(lon[0], longitude)
+
+
 def decode_grib(path, task, guard, config):
     """Stream messages into a bounded disk-backed monthly buffer; validate all."""
     payload = task["payload"]
@@ -417,7 +455,8 @@ def decode_grib(path, task, guard, config):
     nt = (epoch(payload["end_exclusive"]) - epoch(payload["start"])) // 3600
     stage = guard.path(f"staging/{task['id']}")
     stage.mkdir(parents=True, exist_ok=True)
-    shape = (len(names), len(levels), nt, 65, 89)
+    expected_lat, expected_lon = region(config).axes("era5")
+    shape = (len(names), len(levels), nt, len(expected_lat), len(expected_lon))
     data = np.memmap(stage / "decoded.float32", dtype="f4", mode="w+", shape=shape)
     seen = np.zeros(shape[:3], dtype=bool)
     versions = np.zeros(shape[:3], dtype="u1")
@@ -425,8 +464,6 @@ def decode_grib(path, task, guard, config):
     starts = np.full(shape[:3], -32768, dtype="i2")
     ends = starts.copy()
     param_map = {specs[name]["grib_parameter_id"]: name for name in names}
-    expected_lat = np.arange(47, 63.001, 0.25)
-    expected_lon = np.arange(-16, 6.001, 0.25)
     messages = 0
     with Path(path).open("rb") as stream:
         while (gid := ec.codes_grib_new_from_file(stream)) is not None:
@@ -468,19 +505,9 @@ def decode_grib(path, task, guard, config):
                 ti = elapsed // 3600
                 if elapsed % 3600 or not 0 <= ti < nt or seen[vi, li, ti]:
                     raise PermanentFailure("Duplicate or unexpected GRIB valid time")
-                ni, nj = int(ec.codes_get(gid, "Ni")), int(ec.codes_get(gid, "Nj"))
-                if (nj, ni) != (65, 89):
-                    raise PermanentFailure("Unexpected GRIB spatial shape")
-                lats = ec.codes_get_array(gid, "latitudes").reshape(nj, ni)
-                lons = (ec.codes_get_array(gid, "longitudes").reshape(nj, ni) + 180) % 360 - 180
-                iy = np.argsort(lats[:, 0])
-                ix = np.argsort(lons[0, :])
-                if not np.allclose(lats[iy, :], expected_lat[:, None]) or not np.allclose(
-                    lons[:, ix], expected_lon[None, :]
-                ):
-                    raise PermanentFailure("Unexpected GRIB coordinates")
+                nj, ni, iy, ix = grib_selection(gid, expected_lat, expected_lon)
                 values = grib_values(gid, nj, ni)
-                data[vi, li, ti] = values[iy][:, ix].astype("f4")
+                data[vi, li, ti] = values[np.ix_(iy, ix)].astype("f4")
                 seen[vi, li, ti] = True
                 versions[vi, li, ti] = int(ec.codes_get(gid, "expver"))
                 rd = int(ec.codes_get(gid, "dataDate"))
@@ -507,7 +534,7 @@ def decode_grib(path, task, guard, config):
             finally:
                 ec.codes_release(gid)
     if not seen.all():
-        raise PermanentFailure(
+        raise TaskFailure(
             f"Incomplete GRIB response: {messages} messages; expected {int(seen.size)}"
         )
     data.flush()
@@ -518,7 +545,7 @@ def decode_grib(path, task, guard, config):
 
 def ingest_grib(task, path, guard, config, manifest):
     kind = task["payload"]["product"]
-    store = guard.path(f"standardised/era5/gb-surroundings/{kind}-levels.icechunk")
+    store = guard.path(f"standardised/era5/{region(config).name}/{kind}-levels.icechunk")
     repo = repository(store)
     existing = already_committed(repo, task) if repo.lookup_branch("main") else None
     digest = verify_manifest(guard, manifest, task, existing[1] if existing else None)
@@ -571,16 +598,20 @@ def ingest_grib(task, path, guard, config, manifest):
 
 
 def ingest_static(task, path, guard, config, manifest):
-    repo = repository(guard.path("standardised/era5/gb-surroundings/static.icechunk"))
+    repo = repository(guard.path(f"standardised/era5/{region(config).name}/static.icechunk"))
     existing = already_committed(repo, task)
     digest = verify_manifest(guard, manifest, task, existing[1] if existing else None)
     if existing:
         return existing[0]
     session = repo.writable_session("main")
     group = zarr.open_group(session.store, mode="a", use_consolidated=False)
+    if "grid2100_layout_version" in group.attrs:
+        raise PermanentFailure("Refusing to overwrite an existing static store")
     group.attrs.update(
         dict(
             grid2100_layout_version=1,
+            region=region(config).descriptor(),
+            provenance=era5_provenance("static"),
             title="ERA5 static geographical fields",
             Conventions="CF-1.10",
             licence="CC-BY-4.0",
@@ -588,9 +619,10 @@ def ingest_static(task, path, guard, config, manifest):
             reference_time=task["payload"]["start"],
         )
     )
+    expected_lat, expected_lon = region(config).axes("era5")
     for name, values, unit in [
-        ("latitude", np.arange(47, 63.001, 0.25), "degrees_north"),
-        ("longitude", np.arange(-16, 6.001, 0.25), "degrees_east"),
+        ("latitude", expected_lat, "degrees_north"),
+        ("longitude", expected_lon, "degrees_east"),
     ]:
         if name not in group:
             create_array(
@@ -633,18 +665,9 @@ def ingest_static(task, path, guard, config, manifest):
                     or ec.codes_get(gid, "stepType") != "instant"
                 ):
                     raise PermanentFailure("Unexpected static GRIB field")
-                nj, ni = int(ec.codes_get(gid, "Nj")), int(ec.codes_get(gid, "Ni"))
-                if (nj, ni) != (65, 89):
-                    raise PermanentFailure("Unexpected static grid")
-                lat = ec.codes_get_array(gid, "latitudes").reshape(nj, ni)
-                lon = (ec.codes_get_array(gid, "longitudes").reshape(nj, ni) + 180) % 360 - 180
-                iy, ix = np.argsort(lat[:, 0]), np.argsort(lon[0, :])
-                if not np.allclose(lat[iy, :], group["latitude"][:][:, None]) or not np.allclose(
-                    lon[:, ix], group["longitude"][:][None, :]
-                ):
-                    raise PermanentFailure("Unexpected static coordinates")
+                nj, ni, iy, ix = grib_selection(gid, expected_lat, expected_lon)
                 values = grib_values(gid, nj, ni)
-                values = values[iy][:, ix].astype("f4")
+                values = values[np.ix_(iy, ix)].astype("f4")
                 attrs = dict(
                     units=units(ec.codes_get(gid, "units")),
                     long_name=ec.codes_get(gid, "name"),

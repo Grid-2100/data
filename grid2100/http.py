@@ -18,10 +18,22 @@ class PermanentFailure(RuntimeError):
     pass
 
 
+class TaskFailure(PermanentFailure):
+    """A localised problem. Other tasks remain safe to attempt."""
+
+
+class MissingObject(TaskFailure):
+    pass
+
+
 class TransientFailure(RuntimeError):
     def __init__(self, message, retry_after=0):
         super().__init__(message)
         self.retry_after = retry_after
+
+
+class ObjectTransferFailure(TransientFailure):
+    """Repeated bad bytes are isolated to this transfer after bounded retries."""
 
 
 def digest_file(path):
@@ -174,7 +186,7 @@ def download(
                 f"HTTP {response.status_code}; credentials, terms or request need attention"
             )
         if response.status_code == 404:
-            raise PermanentFailure("HTTP 404; expected source object is unavailable")
+            raise MissingObject("HTTP 404; expected source object is unavailable")
         if response.status_code == 416:
             # Do not append or publish an unvalidated partial after an invalid range.
             partial.unlink(missing_ok=True)
@@ -256,12 +268,12 @@ def download(
         if (total is not None and received != total) or (
             expected_size is not None and received != expected_size
         ):
-            raise TransientFailure("Truncated response")
+            raise ObjectTransferFailure("Truncated response")
         checksum = digest_file(partial)
         if sha256 and checksum != sha256:
             partial.unlink(missing_ok=True)
             meta_path.unlink(missing_ok=True)
-            raise TransientFailure("Source checksum mismatch; corrupt partial discarded")
+            raise ObjectTransferFailure("Source checksum mismatch; corrupt partial discarded")
         if validate:
             validate(partial)
         meta.update(bytes=received, sha256=checksum, received_at=received_at, complete=True)

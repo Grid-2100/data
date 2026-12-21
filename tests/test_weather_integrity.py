@@ -25,7 +25,11 @@ def test_bitmap_distinguishes_real_9999_from_missing(monkeypatch, bitmap):
 
 
 def config():
-    return {"era5": {"start": repair.START, "allocated_end_exclusive": "2016-01-01T03:00:00Z"}}
+    return {
+        "region": "historic",
+        "regions": {"historic": [63, -16, 47, 6]},
+        "era5": {"start": repair.START, "allocated_end_exclusive": "2016-01-01T03:00:00Z"},
+    }
 
 
 def test_shifted_clock_and_covered_hours_are_rejected():

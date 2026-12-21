@@ -11,8 +11,9 @@ from pathlib import Path
 import requests
 import zarr
 
-from .http import PermanentFailure, TransientFailure
+from .http import ObjectTransferFailure, PermanentFailure, TaskFailure, TransientFailure
 from .providers import Deferred, acquire_arco, acquire_cds, acquire_pv
+from .regions import region
 from .state import State, canonical, utcnow
 from .storage import BudgetExceeded, StorageUnavailable, atomic_json, file_lock, reserve_space
 
@@ -51,7 +52,13 @@ def run(config, guard, lane, max_tasks=None):
         while max_tasks is None or completed < max_tasks:
             task = state.next(lane)
             if task is None:
-                health.update(phase="idle", counts=state.counts(lane))
+                counts = state.counts(lane)
+                phase = (
+                    "incomplete"
+                    if any(r["status"] not in ("done", "superseded") for r in counts)
+                    else "idle"
+                )
+                health.update(phase=phase, counts=counts)
                 heartbeat()
                 return
             health.update(
@@ -60,13 +67,21 @@ def run(config, guard, lane, max_tasks=None):
             heartbeat()
             state.update(task["id"], status="running", error=None)
             try:
+                guard.check()
+                if (
+                    lane in ("era5", "cams")
+                    and task["payload"].get("region") != region(config).descriptor()
+                ):
+                    raise PermanentFailure(
+                        "Queue region differs from config. Review outstanding work before switching regions."
+                    )
                 # Covers raw bytes, decoded monthly buffers, new Icechunk chunks,
                 # metadata and a conservative allowance for failed writes.
                 reserve = {"era5": 5 * 1024**3, "pv": 512 * 1024**2, "cams": 4 * 1024**3}[lane]
                 used = reserve_space(state, guard, lane, reserve)
                 health["archive_bytes_at_task_start"] = used
                 state.event(task["id"], "started")
-                if task["kind"] == "ads":
+                if task["kind"] in ("ads", "ads_tile"):
                     from .cams import acquire_cams
 
                     function = acquire_cams
@@ -132,20 +147,32 @@ def run(config, guard, lane, max_tasks=None):
                     min(3600, 30 * 2 ** (attempts - 1)) + random.uniform(0, 15),
                     getattr(exc, "retry_after", 0),
                 )
+                isolated = isinstance(exc, TaskFailure) or (
+                    not retry and isinstance(exc, ObjectTransferFailure)
+                )
+                outcome = "pending" if retry else "quarantined" if isolated else "blocked"
                 state.update(
                     task["id"],
-                    status="pending" if retry else "blocked",
+                    status=outcome,
                     attempts=attempts,
                     next_attempt=time.time() + delay,
                     error=reason,
                 )
                 state.event(
                     task["id"],
-                    "retry_scheduled" if retry else "blocked",
+                    "retry_scheduled" if retry else outcome,
                     dict(reason=reason, attempts=attempts),
                 )
-                health.update(phase="retry_wait" if retry else "blocked", error=reason)
+                health.update(phase="retry_wait" if retry else outcome, error=reason)
                 heartbeat()
+                if isolated:
+                    print(
+                        json.dumps(
+                            dict(event=outcome, lane=lane, task_id=task["id"], error=reason)
+                        ),
+                        flush=True,
+                    )
+                    continue
                 return
             finally:
                 state.db.execute("DELETE FROM reservations WHERE lane=?", (lane,))

@@ -407,14 +407,14 @@ def test_actual_cds_sample_icechunk_roundtrip_and_idempotency(tmp_path, kind):
     first = ingest_grib(task, sample, guard, config, "manifests/test.json")
     second = ingest_grib(task, sample, guard, config, "manifests/test.json")
     assert first == second
-    repo = repository(tmp_path / f"standardised/era5/gb-surroundings/{kind}-levels.icechunk")
+    repo = repository(tmp_path / f"standardised/era5/gb_large/{kind}-levels.icechunk")
     group = zarr.open_group(repo.readonly_session("main").store, mode="r")
-    assert group["latitude"][0] == 47 and group["latitude"][-1] == 63
-    assert group["longitude"][0] == -16 and group["longitude"][-1] == 6
+    assert group["latitude"][0] == 49 and group["latitude"][-1] == 61.5
+    assert group["longitude"][0] == -10 and group["longitude"][-1] == 3.5
     assert len(list(group["_ingest"].group_keys())) == 1
     from grid2100.reader import Era5Reader, IncompleteCoverage
 
-    reader = Era5Reader(tmp_path / f"standardised/era5/gb-surroundings/{kind}-levels.icechunk")
+    reader = Era5Reader(tmp_path / f"standardised/era5/gb_large/{kind}-levels.icechunk")
     window = reader.read_window(
         next(iter(SPECS[kind])), "2001-01-01T12:00:00Z", "2001-01-01T13:00:00Z"
     )

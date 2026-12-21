@@ -79,7 +79,7 @@ class Era5Reader(_SnapshotReader):
         present = group["_coverage/present"][
             coverage_prefix + (time_slice, slice(None), slice(None))
         ]
-        expected = (t1 - t0, 3, 3)
+        expected = (t1 - t0, *((group[k].shape[0] + 31) // 32 for k in ("latitude", "longitude")))
         if isinstance(coordinate, np.ndarray):
             expected = (len(coordinate), *expected)
         times = group["time"][time_slice]

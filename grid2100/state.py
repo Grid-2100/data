@@ -39,6 +39,9 @@ class State:
         CREATE INDEX IF NOT EXISTS task_queue ON tasks(lane,status,priority);
         CREATE TABLE IF NOT EXISTS reservations(lane TEXT PRIMARY KEY, bytes INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS cooldowns(provider TEXT PRIMARY KEY, until REAL NOT NULL);
+        CREATE TABLE IF NOT EXISTS inputs(
+          target TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY(target,source)
+        );
         CREATE TABLE IF NOT EXISTS events(
           sequence INTEGER PRIMARY KEY, at TEXT NOT NULL, task_id TEXT, event TEXT NOT NULL, detail TEXT
         );
@@ -53,6 +56,22 @@ class State:
         )
         self.db.commit()
         return ident
+
+    def inputs(self, ident):
+        """Verified upstream tasks that supply a local crop or mosaic."""
+        rows = self.db.execute(
+            """
+            SELECT t.* FROM inputs i LEFT JOIN tasks t ON i.source=t.id
+            WHERE target=? ORDER BY i.source
+        """,
+            (ident,),
+        ).fetchall()
+        if any(row["status"] != "done" for row in rows):
+            raise ValueError("Incomplete source dependency")
+        return [
+            dict(dict(r), payload=json.loads(r["payload"]), result=json.loads(r["result"]))
+            for r in rows
+        ]
 
     def cooldown(self, provider, seconds):
         with self.db:
@@ -90,7 +109,10 @@ class State:
                 result["payload"] = json.loads(result["payload"])
                 return result
         row = self.db.execute(
-            "SELECT * FROM tasks WHERE lane=? AND status='pending' AND next_attempt<=? ORDER BY priority,id LIMIT 1",
+            """SELECT * FROM tasks WHERE lane=? AND status='pending' AND next_attempt<=?
+            AND NOT EXISTS (SELECT 1 FROM inputs i LEFT JOIN tasks t ON t.id=i.source
+                WHERE i.target=tasks.id AND t.status IS NOT 'done')
+            ORDER BY priority,id LIMIT 1""",
             (lane, time.time()),
         ).fetchone()
         if row is None:
@@ -103,11 +125,11 @@ class State:
         clear = ",remote_job=NULL,submitting_at=NULL" if new_request else ""
         with self.db:
             previous = self.db.execute(
-                "SELECT remote_job,submitting_at FROM tasks WHERE id=? AND status='blocked'",
+                "SELECT remote_job,submitting_at FROM tasks WHERE id=? AND status IN ('blocked','quarantined')",
                 (ident,),
             ).fetchone()
             row = self.db.execute(
-                f"UPDATE tasks SET status='pending',attempts=0,next_attempt=0,error=NULL,updated_at=?{clear} WHERE id=? AND status='blocked'",
+                f"UPDATE tasks SET status='pending',attempts=0,next_attempt=0,error=NULL,updated_at=?{clear} WHERE id=? AND status IN ('blocked','quarantined')",
                 (utcnow(), ident),
             )
             if row.rowcount != 1:
@@ -145,7 +167,7 @@ class State:
         return [
             dict(row)
             for row in self.db.execute(
-                f"SELECT lane,kind,status,COUNT(*) AS count FROM tasks {where} GROUP BY lane,kind,status",
+                f"SELECT lane,kind,status,json_extract(payload,'$.region.name') AS region,COUNT(*) AS count FROM tasks {where} GROUP BY lane,kind,status,region",
                 params,
             )
         ]

@@ -221,6 +221,27 @@ provider job, duplicate execution, a corrupt/truncated response, budget
 exhaustion, unavailable/wrong mounts and a controlled reboot. These tests are
 necessary for the worker implementation, unlike broad tests for prose changes.
 
+## Provenance and redistribution
+
+For each new weather ingestion, follow the snapshot's `_ingest` marker to
+the relative manifest path. A single direct download has a request and
+receipt. A composite CAMS month has a target selection plus a list of source
+requests, job IDs, paths and receipts. ERA5 ARCO lists each object, including
+independent SST mask evidence. Keep original receipt times on reuse.
+The manifests and store attributes include the product version, catalogue
+identifier, source links, licence, attribution and redistribution conditions.
+
+The [ADS gridded CAMS catalogue](https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-gridded-solar-radiation)
+and CDS [single-level](https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-era5-single-levels)
+and [pressure-level](https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-era5-pressure-levels)
+records list [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Redistribution is possible with conditions. Preserve provider credit,
+citations and the licence link, identify the subset and transformations,
+and check any third-party rights and applicable terms before release.
+`source_cooperative` records release review status separately. Public access
+and an upstream licence do not grant operational approval to publish.
+Check gated UK PV terms separately.
+
 ## Publication and future shared storage
 
 No publication is authorised in this phase. Keep licence/attribution and derived

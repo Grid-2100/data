@@ -1,3 +1,4 @@
+region = "gb_large"
 # Approved 2026-12-20. This file contains no credentials.
 archive_root = "/mnt/wd_18tb/data/grid-2100"
 working_root = "/mnt/data/grid-2100"
@@ -34,3 +35,7 @@ start = "2001-01-01T00:00:00Z"
 allocated_end_exclusive = "2027-01-01T00:00:00Z"
 arco_end_exclusive = "2026-01-01T00:00:00Z"
 cds_end_exclusive = "2026-12-15T00:00:00Z"
+
+[regions]
+# Define additional regions as [north, west, south, east].
+# fr_large = [52, -6, 41, 10]

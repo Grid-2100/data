@@ -101,6 +101,7 @@ def repair(guard, config, apply):
     if not existing and (repo.lookup_branch("main") != PARENT or path.exists()):
         raise ValueError("Unexpected pressure snapshot or existing correction manifest")
 
+    config = dict(config, region="historic", regions={"historic": [63, -16, 47, 6]})
     raw = guard.path(f"raw/ecmwf/era5/pressure/2016/01/{ORIGINAL}.grib")
     if digest_file(raw) != SOURCE_SHA:
         raise ValueError("Original pressure GRIB checksum mismatch")

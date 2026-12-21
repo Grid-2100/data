@@ -31,13 +31,13 @@ def main():
         counts = [
             dict(x)
             for x in db.execute(
-                "SELECT lane,kind,status,COUNT(*) AS count FROM tasks GROUP BY lane,kind,status"
+                "SELECT lane,kind,status,json_extract(payload,'$.region.name') AS region,COUNT(*) AS count FROM tasks GROUP BY lane,kind,status,region"
             )
         ]
         blocked = [
             dict(x)
             for x in db.execute(
-                "SELECT id,lane,kind,error,attempts FROM tasks WHERE status='blocked'"
+                "SELECT id,lane,kind,status,error,attempts FROM tasks WHERE status IN ('blocked','quarantined')"
             )
         ]
         health = {p.stem: json.loads(p.read_text()) for p in state_root.glob("health-*.json")}
@@ -83,7 +83,7 @@ def main():
     if args.command == "seed-cams":
         from .cams import seed_cams
 
-        print(json.dumps(seed_cams(State(state_root)), indent=2))
+        print(json.dumps(seed_cams(State(state_root), config), indent=2))
         return
     if args.command == "seed":
         from .seed import seed

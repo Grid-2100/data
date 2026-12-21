@@ -10,7 +10,11 @@ import zarr
 
 from grid2100 import cams, providers
 from grid2100.http import PermanentFailure
+from grid2100.regions import DEFAULT, Region
 from grid2100.state import State, task_id
+
+CROP = Region("test", (50.2, -2, 50, -1.8))
+LAT, LON = CROP.axes("cams")
 
 
 class Guard:
@@ -35,7 +39,7 @@ def test_coverage_and_recovery(tmp_path):
         == 736320
     )
     entry = state.next("cams")
-    assert entry["payload"] == cams.selection(2025, 6)
+    assert entry["payload"] == dict(cams.selection(2025, 6), region=DEFAULT.descriptor())
     state.update(entry["id"], status="running", submitting_at="now")
     with pytest.raises(providers.Deferred):
         providers.check_outstanding(state, {"id": "another"})
@@ -49,7 +53,7 @@ def test_coverage_and_recovery(tmp_path):
 def test_reconcile_order():
     original = cams.selection(2025, 6)
     assert providers.normalized_request(original) == providers.normalized_request(
-        dict(original, area=[61.5, -9.0, 49.5, 2.5])
+        dict(original, area=[61.5, -10, 49.0, 3.5])
     )
     assert providers.normalized_request(original) != providers.normalized_request(
         dict(original, area=original["area"][::-1])
@@ -58,8 +62,6 @@ def test_reconcile_order():
 
 @pytest.fixture
 def tiny(tmp_path, monkeypatch):
-    monkeypatch.setattr(cams, "LAT", np.array([50.05, 50.15]))
-    monkeypatch.setattr(cams, "LON", np.array([-1.95, -1.85]))
     monkeypatch.setattr(cams, "FIRST", 2024)
     monkeypatch.setattr(cams, "STOP", 2025)
     monkeypatch.setattr(cams, "CHUNKS", (192, 2, 2))
@@ -68,9 +70,10 @@ def tiny(tmp_path, monkeypatch):
     os.close(guard.fd)
 
 
-def fixture_month(guard, month, err=None):
+def fixture_month(guard, month, err=None, *, crop=CROP, scale=1):
+    lat, lon = crop.axes("cams")
     times = cams.interval_ends(2024, month)
-    path = guard.path(f"{month}.zip")
+    path = guard.path(f"{crop.name}-{month}.zip")
     with zipfile.ZipFile(path, "w") as zf:
         for code, (alias, _) in cams.COMPONENTS.items():
             for condition, sky in cams.SKIES.items():
@@ -78,8 +81,8 @@ def fixture_month(guard, month, err=None):
                 file = guard.path(f"v4.6_rev2_{code}_{condition}_2024_{month:02d}.nc")
                 with netCDF4.Dataset(file, "w") as nc:
                     for axis, values, units in [
-                        ("latitude", cams.LAT[::-1], "degrees_north"),
-                        ("longitude", cams.LON, "degrees_east"),
+                        ("latitude", lat[::-1], "degrees_north"),
+                        ("longitude", lon, "degrees_east"),
                         ("time", times, "seconds since 1970-01-01 00:00:00"),
                     ]:
                         nc.createDimension(axis, len(values))
@@ -99,7 +102,7 @@ def fixture_month(guard, month, err=None):
                     v.units = "W h m-2"
                     v.valid_range = np.array([0, 253], dtype="u1")
                     val = 3 if alias == "ghi" else 2 if alias == "bhi" else 1
-                    v[:] = val
+                    v[:] = val * scale
                     v[:, 0, 1] = 255
                     v[1, 1, 0] = 254
                     if err == "nan" and alias == "dni":
@@ -108,9 +111,17 @@ def fixture_month(guard, month, err=None):
                         v[0, 0, 0] = 100
                     v.scale_factor = 1.2
                 zf.write(file, file.name)
-    payload = cams.selection(2024, month)
+    payload = cams.selection(2024, month, crop)
     task = dict(id=task_id("ads", payload), kind="ads", payload=payload)
-    return path, guard, task, "manifest.json", {"sha256": "sample"}, lambda x: None
+    return (
+        [(path, payload["area"])],
+        guard,
+        task,
+        "manifest.json",
+        {"sha256": "sample"},
+        lambda x: None,
+        crop,
+    )
 
 
 def test_leap_month_commit_replay_and_boundary(tiny):
@@ -123,7 +134,7 @@ def test_leap_month_commit_replay_and_boundary(tiny):
     assert cams.ingest_month(*args) == (snapshot, validation)
     cams.ingest_month(*fixture_month(tiny, 1))
     assert cams.ingest_month(*args)[0] == snapshot
-    reader = cams.repository(tiny.path(cams.STORE)).readonly_session("main")
+    reader = cams.repository(tiny.path(cams.store(CROP))).readonly_session("main")
     group = zarr.open_group(reader.store, mode="r", use_consolidated=False)
     assert group["_coverage/present"][:].sum() == 60 * 96
     assert np.isnan(group["ghi_all_sky"][31 * 96, 1, 1])
@@ -131,7 +142,7 @@ def test_leap_month_commit_replay_and_boundary(tiny):
     assert group["time"][60 * 96 - 1] == cams.month_start(2024, 3)
     from grid2100.reader import CamsReader, IncompleteCoverage
 
-    pinned = CamsReader(tiny.path(cams.STORE), snapshot_id=snapshot)
+    pinned = CamsReader(tiny.path(cams.store(CROP)), snapshot_id=snapshot)
     window = pinned.read_window("ghi_all_sky", "2024-02-29", "2024-03-01")
     assert len(window["values"]) == 96
     assert window["interval_start"][0] == cams.month_start(2024, 3) - 86400
@@ -145,7 +156,7 @@ def test_leap_month_commit_replay_and_boundary(tiny):
 @pytest.mark.parametrize("err", ["shift", "swap", "nan", "closure"])
 def test_invalid_month_never_commits(tiny, err):
     args = fixture_month(tiny, 2, err)
-    repo = cams.repository(tiny.path(cams.STORE))
+    repo = cams.repository(tiny.path(cams.store(CROP)))
     before = repo.lookup_branch("main")
     with pytest.raises(PermanentFailure):
         cams.ingest_month(*args)
@@ -238,3 +249,98 @@ def test_rate_limit_survives_restart_across_both_weather_workers(tmp_path):
             assert recovered.remaining("hf") == 0
     finally:
         os.close(guard.fd)
+
+
+def test_partition_covers_once(tiny, monkeypatch):
+    from contextlib import ExitStack
+
+    monkeypatch.setattr(cams, "open_month", lambda *args: ({}, {k: {} for k in cams.FIELDS}))
+    left = (None, [50.2, -2, 50, -1.9])
+    right = (None, [50.2, -1.9, 50, -1.8])
+    with ExitStack() as stack:
+
+        def check(*parts):
+            return cams.mosaic(stack, parts, 2024, 1, None, LAT, LON)
+
+        tiles, _ = check(left, right)
+        assert len(tiles) == 2
+        with pytest.raises(PermanentFailure, match="Incomplete"):
+            check(left)
+        with pytest.raises(PermanentFailure, match="Overlapping"):
+            check(left, left)
+
+
+def test_new_user_downloads_full_region(tmp_path):
+    state = State(tmp_path)
+    cams.seed_cams(state)
+    first = state.next("cams")
+    assert first["payload"]["area"] == [61.5, -10, 49, 3.5]
+    assert state.inputs(first["id"]) == []
+    assert first["kind"] == "ads"
+
+
+def test_replay_four_archived_sources_without_a_network_request(tiny, monkeypatch):
+    import json
+
+    from grid2100.http import digest_file
+    from grid2100.storage import atomic_json
+
+    # Different field values in each partition reveal wrong order or orientation.
+    target = Region("custom", (50.2, -2.2, 49.8, -1.6))
+    config = {"region": target.name, "regions": {target.name: target.bounds}}
+    state = State(tiny.root)
+    payload = dict(cams.selection(2024, 2, target), region=target.descriptor())
+    key = state.add("cams", "ads", 0, payload)
+    for i, area in enumerate(
+        [CROP.bounds, (50.2, -2.2, 50, -2), (50.2, -1.8, 50, -1.6), (50, -2.2, 49.8, -1.6)], 1
+    ):
+        crop = Region(f"sample{i}", area)
+        args = fixture_month(tiny, 2, crop=crop, scale=i)
+        path = args[0][0][0]
+        request = args[2]["payload"]
+        kind = "ads" if i == 1 else "ads_tile"
+        part = state.add(
+            "cams", kind, i, request if i == 1 else dict(request, region=target.descriptor())
+        )
+        rec = dict(
+            sha256=digest_file(path),
+            bytes=path.stat().st_size,
+            source_id=f"{kind}:{part}",
+            complete=True,
+            received_at=f"2026-01-0{i}T00:00:00Z",
+        )
+        atomic_json(path.with_name(path.name + ".receipt.json"), rec)
+        manifest = f"{part}.json"
+        atomic_json(
+            tiny.path(manifest),
+            dict(
+                task_id=part,
+                receipt=rec,
+                dataset=cams.DATASET,
+                source_path=path.name,
+                request=request,
+                request_id=str(i),
+            ),
+        )
+        state.db.execute("insert into inputs values(?,?)", (key, part))
+        state.update(part, status="done", result=json.dumps(dict(manifest=manifest)))
+    monkeypatch.setattr(cams, "retrieve", lambda *a, **kw: pytest.fail("Unexpected network access"))
+    task = state.next("cams")
+    args = task, state, tiny, config, lambda *_: None
+    result = cams.acquire_cams(*args)
+    record = json.loads(tiny.path(result["manifest"]).read_text())
+    assert record["version"] == "4.6_rev2"
+    assert record["provenance"]["licence"]["redistribution"] == "permitted_with_conditions"
+    assert len(record["sources"]) == 4
+    assert cams.acquire_cams(*args) == result
+    tiny.path(result["manifest"]).unlink()
+    assert cams.acquire_cams(*args) == result
+    repo = cams.repository(tiny.path(cams.store(target)))
+    group = zarr.open_group(repo.readonly_session("main").store, mode="r", use_consolidated=False)
+    slab = group["ghi_all_sky"][31 * 96]
+    np.testing.assert_allclose(slab[2, ::2], [7.2, 3.6, 10.8], rtol=1e-6)
+    assert slab[0, 0] == pytest.approx(14.4)
+    assert np.isnan(slab[3, 3])
+    path.write_bytes(b"changed")
+    with pytest.raises(PermanentFailure, match="checksum"):
+        cams.acquire_cams(*args)

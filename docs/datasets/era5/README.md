@@ -3,10 +3,26 @@
 We combine ECMWF ARCO single-level fields with CDS GRIB selections for the
 remaining fields, pressure levels and static geography. The initial hourly
 selection spans 1 January 2001 to 14 December 2026 inclusive on a 0.25° grid
-from 47 to 63° N and 16° W to 6° E. This is the **planned** extent. Use the
+with 51 × 55 centres in `gb_large` (49–61.5° N, 10° W–3.5° E). This is the **planned** extent. Use the
 [coverage-aware reader](../../operations.md#icechunk-layout-and-access) to
 check individual windows. Hourly solar energy in J/m² divided by 3,600 gives
 mean W/m² over the hour ending at the timestamp.
+
+## Regional archive
+
+The `gb_large` stores have independent snapshot histories. We reused the
+original ARCO cache and cropped three checksum-verified, wider GRIB files.
+All eight static fields matched the original subset exactly, as did low
+cloud cover and temperature at all eight pressure levels on 1 January 2016.
+In the new store the static snapshot is `QAXPB2ZVCFVMCTVT7550` and the
+first pressure snapshot is `F98VT5CF1RX1F0JZBSC0`.
+We also compared 29–31 December 2025 hourly temperature, skin temperature,
+10 m U wind, total cloud cover and gusts from the cached ARCO objects.
+All five fields matched the original 51 × 55 subset exactly.
+
+An ARCO time object can change as ECMWF adds hours. On 21 December 2026
+`time/18` acquired 24 timestamps beyond the original shape. The worker
+allows appends after verifying every timestamp within the pinned extent.
 
 ## Sea surface temperature over land
 
@@ -38,13 +54,16 @@ directly because the stores differ in latitude order and longitude convention.
 The evidence strongly supports an intentionally sparse representation of
 masked SST here. The two archives distribute the same reanalysis and the
 Google comparison samples five hours. A 404 alone cannot establish a mask.
-For recovery, verify the field, coordinates and expected mask before accepting
-an absent chunk as NaN. Record that decision in the receipt. Keep unexpected
-gaps visible, especially where the ocean should have data.
+The worker accepts a missing SST object only for the verified grid and
+NaN fill convention when all cells of the entire source chunk are masked in
+all five reference hours. It records the 404, observation time and reference
+object receipts. Check `sparse_fill` in the task manifest for these decisions.
+An unexpected missing object is quarantined. This sampled check cannot
+exclude every historical change to a coastline or lake mask.
 
 ## January 2016 pressure data
 
-Use snapshot `59Z1WFNDH8ADZ9NZY2Q0` or a descendant. We corrected three
+For the original, wider `gb-surroundings` store only, use snapshot `59Z1WFNDH8ADZ9NZY2Q0` or a descendant. We corrected three
 900 hPa geopotential values in our converter after identifying a collision
 with a numeric placeholder. The original GRIB retained the correct values.
 See the [verification record](../../downloader-review-2026-12-20.md).

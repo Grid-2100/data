@@ -3,7 +3,7 @@
 import hashlib
 import json
 import time
-from contextlib import contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager, nullcontext
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -14,11 +14,30 @@ import requests
 
 from .copernicus import ADS, CDS, copernicus_client, copernicus_key
 from .copernicus import job_id as checked_id
-from .http import PermanentFailure, TransientFailure, download, retry_seconds
+from .http import (
+    MissingObject,
+    PermanentFailure,
+    TaskFailure,
+    TransientFailure,
+    download,
+    local_complete,
+    retry_seconds,
+)
 from .provenance import finish_manifest, prepare_manifest
+from .regions import Region, region
 from .state import utcnow
 from .storage import atomic_json, file_lock
-from .weather import LEVELS, PROJECT, SPECS, epoch, ingest_arco, ingest_grib, ingest_static
+from .weather import (
+    LEVELS,
+    PROJECT,
+    SPECS,
+    epoch,
+    era5_provenance,
+    ingest_arco,
+    ingest_grib,
+    ingest_static,
+    provenance,
+)
 
 ARCO_BASE = "https://arco.datastores.ecmwf.int/cadl-arco-geo-002/arco/reanalysis_era5_single_levels/sfc/geoChunked.zarr"
 ARCO_METADATA = PROJECT / "docs/diagnostics/arco-pilot-metadata-2026-12-20.json"
@@ -76,8 +95,8 @@ def check_outstanding(state, task):
     # A killed process releases its flock, but its submitted request can still be live.
     row = state.db.execute(
         """
-        SELECT id FROM tasks WHERE id<>? AND kind IN ('cds','ads')
-        AND status IN ('running','pending','blocked')
+        SELECT id FROM tasks WHERE id<>? AND kind IN ('cds','ads','ads_tile')
+        AND status IN ('running','pending','blocked','quarantined')
         AND submitting_at IS NOT NULL AND remote_job IS NULL LIMIT 1
     """,
         (task["id"],),
@@ -144,6 +163,7 @@ def _acquire_pv(task, state, guard, config, heartbeat):
     manifest = dict(
         task_id=task["id"],
         provider="Open Climate Fix / Hugging Face",
+        provenance=provenance("ocf-uk-pv"),
         revision=p["revision"],
         path=str(path.relative_to(guard.root)),
         receipt=receipt,
@@ -198,7 +218,9 @@ def cds_request(payload):
         month=[f"{start.month:02d}"],
         day=days,
         time=times,
-        area=[63, -16, 47, 6],
+        area=Region(payload["region"]["name"], tuple(payload["region"]["bounds_nwse"])).area(
+            "era5"
+        ),
         data_format="grib",
         download_format="unarchived",
     )
@@ -261,12 +283,10 @@ def retrieve(
     task, state, guard, config, heartbeat, dataset, request, path, max_bytes, validate=None
 ):
     """Serialize both stores through download. Local conversion can overlap the next job."""
-    from .http import local_complete
-
     source_id = f"{task['kind']}:{task['id']}"
     rel = (
-        f"manifests/cams/gb/{task['id']}.json"
-        if task["kind"] == "ads"
+        f"manifests/cams/{region(config).name}/{task['id']}.json"
+        if task["kind"] in ("ads", "ads_tile")
         else f"manifests/era5/{task['id']}.json"
     )
     complete = local_complete(path)
@@ -279,7 +299,7 @@ def retrieve(
             None, path, guard=guard, max_bytes=max_bytes, source_id=source_id, validate=validate
         )
         return receipt, receipt.get("request_id") or task.get("remote_job")
-    endpoint = ADS if task["kind"] == "ads" else CDS
+    endpoint = ADS if task["kind"] in ("ads", "ads_tile") else CDS
     heartbeat({"waiting_for": "copernicus.lock"})
     with provider_slot(state, "copernicus", guard):
         guard.check()
@@ -294,7 +314,7 @@ def retrieve(
             if status == "successful":
                 break
             if status not in ("accepted", "running"):
-                raise PermanentFailure(
+                raise TaskFailure(
                     f"Copernicus request ended with status {status}, review before resubmission"
                 )
             if time.monotonic() >= deadline:
@@ -327,13 +347,43 @@ def acquire_cds(task, state, guard, config, heartbeat):
     path = guard.path(
         f"raw/ecmwf/era5/{product}/{p['start'][:4]}/{p['start'][5:7]}/{task['id']}.grib"
     )
-    receipt, job_id = retrieve(
-        task, state, guard, config, heartbeat, dataset, request, path, 1024**3
-    )
+    inputs = state.inputs(task["id"])
+    if inputs:
+        if len(inputs) != 1 or inputs[0]["kind"] != "cds":
+            raise PermanentFailure("Expected one native GRIB source")
+        src = inputs[0]
+        prior = json.loads(guard.path(src["result"]["manifest"]).read_text())
+        original = prior["request"]
+        if (
+            prior["dataset"] != dataset
+            or prior["task_id"] != src["id"]
+            or dict(original, area=request["area"]) != request
+        ):
+            raise PermanentFailure("GRIB source selection mismatch")
+        path = guard.path(prior["source_path"])
+        receipt = download(
+            None,
+            path,
+            guard=guard,
+            max_bytes=1024**3,
+            source_id="cds:" + src["id"],
+            sha256=prior["receipt"]["sha256"],
+        )
+        if receipt != prior["receipt"]:
+            raise PermanentFailure("GRIB receipt mismatch")
+        job_id = prior.get("request_id") or src["remote_job"]
+        request = original
+    else:
+        receipt, job_id = retrieve(
+            task, state, guard, config, heartbeat, dataset, request, path, 1024**3
+        )
     manifest_rel = f"manifests/era5/{task['id']}.json"
     initial = dict(
         task_id=task["id"],
         provider="ECMWF / Copernicus CDS",
+        provenance=era5_provenance(product),
+        selection=p,
+        reused_inputs=[src["id"] for src in inputs],
         dataset=dataset,
         request_id=job_id,
         request=request,
@@ -360,18 +410,27 @@ def acquire_cds(task, state, guard, config, heartbeat):
 
 
 def acquire_arco(task, state, guard, config, heartbeat):
-    heartbeat({"waiting_for": "copernicus.lock"})
-    with provider_slot(state, "copernicus", guard):
-        guard.check()
-        check_outstanding(state, task)
-        account_idle(config)
-        buffer, start, y0, y1, x0, x1, sources = fetch_arco(task, guard, config, heartbeat)
+    with ExitStack() as stack:
+
+        def connect():
+            heartbeat({"waiting_for": "copernicus.lock"})
+            stack.enter_context(provider_slot(state, "copernicus", guard))
+            check_outstanding(state, task)
+            account_idle(config)
+            client = stack.enter_context(requests.Session())
+            client.trust_env = False
+            return client, {
+                "Authorization": "Bearer " + copernicus_key(CDS, credentials(config, CDS))
+            }
+
+        buffer, start, y0, y1, x0, x1, sources = fetch_arco(task, guard, config, heartbeat, connect)
     p = task["payload"]
     end = start + buffer.shape[0] * 3600
     manifest_rel = f"manifests/era5/{task['id']}.json"
     manifest = dict(
         task_id=task["id"],
         provider="ECMWF official ARCO",
+        provenance=era5_provenance("single"),
         source_url=ARCO_BASE,
         source_objects=sources,
         selection=p,
@@ -395,13 +454,29 @@ def acquire_arco(task, state, guard, config, heartbeat):
         "Source chunk shapes/coordinates checked; finite-value checks and lossless Icechunk sample read-back passed",
     )
     return dict(
-        bytes=sum(x["receipt"]["bytes"] for x in sources),
+        bytes=sum(x["receipt"]["bytes"] for x in sources if "receipt" in x),
         icechunk_snapshot=snapshot,
         manifest=manifest_rel,
     )
 
 
 _arco_validated = {}
+
+
+def verify_time_prefix(spec, index, original, current):
+    width = spec["chunks"][0]
+    count = min(width, spec["shape"][0] - index * width)
+    codec = numcodecs.get_codec(spec["compressor"])
+    before, after = [
+        np.frombuffer(codec.decode(b), dtype=spec["dtype"]) for b in (original, current)
+    ]
+    if (
+        count <= 0
+        or before.size != width
+        or after.size != width
+        or not np.array_equal(before[:count], after[:count])
+    ):
+        raise PermanentFailure("ARCO time coordinates changed within the pinned range")
 
 
 def verify_arco(client, headers, md, coordinates, guard):
@@ -441,12 +516,33 @@ def verify_arco(client, headers, md, coordinates, guard):
         if after != before or live[attrs] != md[attrs]:
             raise PermanentFailure("Live ARCO field definition differs from pinned metadata")
     for key, item in zip(keys, coordinates, strict=True):
-        if hashlib.sha256(read(key)).hexdigest() != item["receipt"]["sha256"]:
-            raise PermanentFailure("Live ARCO coordinate object differs from verified local object")
+        data = read(key)
+        if hashlib.sha256(data).hexdigest() != item["receipt"]["sha256"]:
+            # The last time chunk is repacked whenever ECMWF appends a new day.
+            # Verify every pinned timestamp, ignoring only out-of-shape padding.
+            if not key.startswith("time/"):
+                raise PermanentFailure(
+                    "Live ARCO coordinate object differs from verified local object"
+                )
+            verify_time_prefix(
+                md["time/.zarray"],
+                int(key.split("/")[1]),
+                guard.path(item["path"]).read_bytes(),
+                data,
+            )
     _arco_validated[keys] = time.monotonic() + 6 * 3600
 
 
-def fetch_arco(task, guard, config, heartbeat):
+def intersections(origin, start, stop):
+    """Source index, source slice, destination slice for a native four-cell axis."""
+    first, last = origin + start, origin + stop
+    for block in range(first // 4, (last + 3) // 4):
+        base = 4 * block
+        lo, hi = max(first, base), min(last, base + 4)
+        yield block, slice(lo - base, hi - base), slice(lo - first, hi - first)
+
+
+def fetch_arco(task, guard, config, heartbeat, connect):
     p = task["payload"]
     metadata = json.loads(ARCO_METADATA.read_text())
     md = metadata["metadata"]
@@ -467,15 +563,26 @@ def fetch_arco(task, guard, config, heartbeat):
         atomic_json(metadata_path, metadata)
     elif json.loads(metadata_path.read_text()) != metadata:
         raise PermanentFailure("Local ARCO metadata differs from the pinned edition")
-    headers = {"Authorization": "Bearer " + copernicus_key(CDS, credentials(config, CDS))}
-    client = requests.Session()
+    client = headers = None
+    validated = False
     sources = []
 
     def fetch(array, key):
+        nonlocal client, headers, validated
         m = md[array + "/.zarray"]
         target = guard.path(f"{base_rel}/{array}/{key}")
+        # Fully local replays need only the pinned schema, coordinates and receipts.
+        # Before mixing in any new field bytes, also check the live axes.
+        url = None
+        if not local_complete(target):
+            if client is None:
+                client, headers = connect()
+            if array == name and not validated:
+                verify_arco(client, headers, md, sources[:coord_count], guard)
+                validated = True
+            url = f"{ARCO_BASE}/{array}/{key}"
         receipt = download(
-            f"{ARCO_BASE}/{array}/{key}",
+            url,
             target,
             guard=guard,
             max_bytes=16 * 1024**2,
@@ -518,26 +625,46 @@ def fetch_arco(task, guard, config, heartbeat):
         axis = fetch("time", str(block))[lo - block * width : hi - block * width]
         if not np.array_equal(axis, time_zero + np.arange(lo, hi) * 3600):
             raise PermanentFailure("Unexpected ARCO hourly time axis")
-    verify_arco(client, headers, md, sources, guard)
     coord_count = len(sources)
     count = (end - start) // 3600
     if count <= 0:
         raise PermanentFailure("Empty ARCO task interval")
     offset = (start - time_zero) // 3600 - p["time_chunk"] * 67584
     buffer = np.full((count, y1 - y0, x1 - x0), np.nan, dtype="f4")
-    # These indices follow the actual ascending coordinates verified by the pilot,
-    # not legacy GRIB attributes embedded in the Zarr metadata.
-    for y in range(y0, y1, 4):
-        for x in range(x0, x1, 4):
-            key = f"{p['time_chunk']}.{(548 + y) // 4}.{(656 + x) // 4}"
-            data = fetch(name, key)
-            height, width = min(4, y1 - y), min(4, x1 - x)
-            buffer[:, y - y0 : y - y0 + height, x - x0 : x - x0 + width] = data[
-                offset : offset + count, :height, :width
-            ]
+    lat, lon = region(config).axes("era5")
+    by, bx = int((lat[0] + 90) * 4), int((lon[0] + 180) * 4)
+    mask = None
+    chunks_completed = 0
+    # A target tile can start partway through a source chunk on either axis.
+    for y, ys, yd in intersections(by, y0, y1):
+        for x, xs, xd in intersections(bx, x0, x1):
+            key = f"{p['time_chunk']}.{y}.{x}"
+            try:
+                data = fetch(name, key)
+            except MissingObject as exc:
+                if name != "sst" or source["fill_value"] != "NaN":
+                    raise TaskFailure(f"Missing ARCO object {name}/{key}") from exc
+                from .sst import reference_mask, require_masked
+
+                if mask is None:
+                    mask, evidence = reference_mask(guard)
+                    sources.extend(evidence)
+                require_masked(mask, y, x)
+                sources.append(
+                    dict(
+                        path=f"{base_rel}/{name}/{key}",
+                        sparse_fill="NaN",
+                        evidence="All cells masked in all Google ARCO reference hours",
+                        http_status=404,
+                        checked_at=utcnow(),
+                    )
+                )
+            else:
+                buffer[:, yd, xd] = data[offset : offset + count, ys, xs]
+            chunks_completed += 1
             heartbeat(
                 {
-                    "source_chunks_completed": len(sources) - coord_count,
+                    "source_chunks_completed": chunks_completed,
                     "variable": name,
                     "time_chunk": p["time_chunk"],
                 }
@@ -545,5 +672,5 @@ def fetch_arco(task, guard, config, heartbeat):
     if np.isinf(buffer).any():
         raise PermanentFailure("Infinite ARCO value")
     if name != "sst" and not np.isfinite(buffer).any(axis=(1, 2)).all():
-        raise PermanentFailure("All-missing ARCO tile hour for a non-masked field")
+        raise TaskFailure("All-missing ARCO tile hour for a non-masked field")
     return buffer, start, y0, y1, x0, x1, sources

@@ -1,6 +1,7 @@
 """CAMS GB radiation. One ADS ZIP and one atomic Icechunk commit per UTC month."""
 
 import calendar
+import hashlib
 import json
 import zipfile
 from contextlib import ExitStack
@@ -10,18 +11,17 @@ import netCDF4
 import numpy as np
 import zarr
 
-from .http import PermanentFailure
+from .http import PermanentFailure, TaskFailure, download
 from .providers import retrieve
-from .state import utcnow
+from .regions import DEFAULT, Region, region
+from .state import canonical, utcnow
 from .storage import atomic_json
-from .weather import already_committed, create_array, finish_commit, repository
+from .weather import already_committed, create_array, finish_commit, provenance, repository
 
 DATASET = "cams-gridded-solar-radiation"
 VERSION = "4.6_rev2"
-AREA = [61.5, -9, 49.5, 2.5]
 FIRST = 2005
 STOP = 2026
-STORE = f"standardised/cams/{VERSION}/gb.icechunk"
 VARIABLES = [
     "global_horizontal_irradiation",
     "direct_horizontal_irradiation",
@@ -40,8 +40,6 @@ FIELDS = {
     for alias, stem in COMPONENTS.values()
     for sky in SKIES.values()
 }
-LAT = np.arange(4955, 6150, 10) / 100
-LON = np.arange(-895, 250, 10) / 100
 STEP = 900
 CHUNKS = (192, 32, 32)
 
@@ -50,28 +48,36 @@ def month_start(year, month):
     return int(datetime(year, month, 1, tzinfo=timezone.utc).timestamp())
 
 
-def selection(year, month):
+def store(crop):
+    return f"standardised/cams/{VERSION}/{crop.name}.icechunk"
+
+
+def selection(year, month, crop=DEFAULT):
     return dict(
         variable=VARIABLES,
         sky_type=list(SKIES),
         version=[VERSION],
         year=[str(year)],
         month=[f"{month:02d}"],
-        area=AREA,
+        area=crop.area("cams"),
     )
 
 
-def seed_cams(state):
+def seed_cams(state, config=None):
+    crop = region(config or {})
     months = [(year, month) for year in range(FIRST, STOP) for month in range(1, 13)]
     # Compare against the Shetland pilot, then exercise the earliest and leap-year data.
     order = list(dict.fromkeys([(2025, 6), (2005, 1), (2024, 2), *reversed(months)]))
     for index, (year, month) in enumerate(order):
-        state.add("cams", "ads", index, selection(year, month))
+        state.add(
+            "cams", "ads", index, dict(selection(year, month, crop), region=crop.descriptor())
+        )
     return state.counts("cams")
 
 
-def raw_path(request):
-    return f"raw/cams/solar-radiation/{VERSION}/gb/{request['year'][0]}/{request['month'][0]}.zip"
+def raw_path(request, crop, tile=None):
+    folder = crop.name if tile is None else f"{crop.name}/tiles/{tile}"
+    return f"raw/cams/solar-radiation/{VERSION}/{folder}/{request['year'][0]}/{request['month'][0]}.zip"
 
 
 def require(condition, message):
@@ -85,7 +91,8 @@ def interval_ends(year, month):
     return start + np.arange(1, count + 1, dtype="i8") * STEP
 
 
-def check_field(source, name, expected):
+def check_field(source, name, expected, axes):
+    lat, lon = axes
     """Validate identity, packing and every coordinate before reading data."""
     field = FIELDS[name]
     require(
@@ -95,7 +102,7 @@ def check_field(source, name, expected):
     v = source[field]
     require(
         v.dimensions == ("time", "latitude", "longitude")
-        and v.shape == (len(expected), len(LAT), len(LON)),
+        and v.shape == (len(expected), len(lat), len(lon)),
         "Unexpected CAMS dimensions",
     )
     require(
@@ -126,8 +133,8 @@ def check_field(source, name, expected):
                 return slice(None, None, stride)
         raise PermanentFailure("Unexpected CAMS field coordinates")
 
-    iy = orientation("latitude", "degrees_north", LAT)
-    ix = orientation("longitude", "degrees_east", LON)
+    iy = orientation("latitude", "degrees_north", lat)
+    ix = orientation("longitude", "degrees_east", lon)
     return v, iy, ix
 
 
@@ -144,7 +151,7 @@ def check_zip(path):
         require(archive.testzip() is None, "Corrupt CAMS ZIP member")
 
 
-def open_month(stack, path, year, month, expected):
+def open_month(stack, path, year, month, expected, axes):
     archive = stack.enter_context(zipfile.ZipFile(path))
     members = archive.infolist()
     require(
@@ -171,7 +178,7 @@ def open_month(stack, path, year, month, expected):
         name = matches[0]
         # ZipFile.read checks CRC. Never extract provider-selected paths.
         source = stack.enter_context(netCDF4.Dataset(item.filename, memory=archive.read(item)))
-        fields[name] = check_field(source, name, expected)
+        fields[name] = check_field(source, name, expected, axes)
         metadata[name] = dict(
             file=item.filename,
             source=getattr(source, "source", None),
@@ -184,17 +191,18 @@ def open_month(stack, path, year, month, expected):
     return fields, metadata
 
 
-def layout(group):
+def layout(group, crop):
+    lat, lon = crop.axes("cams")
     times = np.arange(month_start(FIRST, 1) + STEP, month_start(STOP, 1) + STEP, STEP, dtype="i8")
-    shape = (len(times), len(LAT), len(LON))
+    shape = (len(times), len(lat), len(lon))
     if "grid2100_layout_version" in group.attrs:
         require(
             group.attrs["grid2100_layout_version"] == 1
             and group.attrs["version"] == VERSION
             and set(group.attrs["variables"]) == set(FIELDS)
             and np.array_equal(group["time"][:], times)
-            and np.array_equal(group["latitude"][:], LAT)
-            and np.array_equal(group["longitude"][:], LON)
+            and np.array_equal(group["latitude"][:], lat)
+            and np.array_equal(group["longitude"][:], lon)
             and group["_coverage/present"].shape == times.shape,
             "Existing CAMS coordinates or version differ",
         )
@@ -213,7 +221,9 @@ def layout(group):
         dict(
             grid2100_layout_version=1,
             Conventions="CF-1.10",
-            title="CAMS GB gridded solar radiation",
+            title=f"CAMS {crop.name} gridded solar radiation",
+            region=crop.descriptor(),
+            provenance=provenance("cams-gridded-solar-gb"),
             version=VERSION,
             variables=list(FIELDS),
             source="Copernicus Atmosphere Monitoring Service via ADS",
@@ -226,8 +236,8 @@ def layout(group):
     )
     for name, values, unit in [
         ("time", times, "seconds since 1970-01-01 00:00:00"),
-        ("latitude", LAT, "degrees_north"),
-        ("longitude", LON, "degrees_east"),
+        ("latitude", lat, "degrees_north"),
+        ("longitude", lon, "degrees_east"),
     ]:
         attrs = dict(units=unit, standard_name=name)
         if name == "time":
@@ -274,13 +284,38 @@ def layout(group):
     )
 
 
-def ingest_month(path, guard, task, manifest, receipt, heartbeat, expected_snapshot=None):
+def mosaic(stack, parts, year, month, expected, lat, lon):
+    """Validate a native-grid partition before exposing any of its data."""
+    used = np.zeros((len(lat), len(lon)), bool)
+    tiles = []
+    metadata = {n: dict(sources=[]) for n in FIELDS}
+    for path, area in parts:
+        axes = Region("tile", tuple(area)).axes("cams")
+        spans = []
+        for target, axis in zip((lat, lon), axes, strict=True):
+            start = int(np.searchsorted(target, axis[0]))
+            span = slice(start, start + len(axis))
+            require(np.array_equal(target[span], axis), "CAMS source outside target")
+            spans.append(span)
+        ys, xs = spans
+        require(not used[ys, xs].any(), "Overlapping CAMS sources")
+        used[ys, xs] = True
+        fields, meta = open_month(stack, path, year, month, expected, axes)
+        tiles.append((ys, xs, fields))
+        for name in FIELDS:
+            metadata[name]["sources"].append(dict(area=area, **meta[name]))
+    require(used.all(), "Incomplete CAMS spatial coverage")
+    return tiles, metadata
+
+
+def ingest_month(parts, guard, task, manifest, receipt, heartbeat, crop, expected_snapshot=None):
+    lat, lon = crop.axes("cams")
     req = task["payload"]
     year, month = int(req["year"][0]), int(req["month"][0])
     expected = interval_ends(year, month)
     start = (month_start(year, month) - month_start(FIRST, 1)) // STEP
     window = slice(start, start + len(expected))
-    repo = repository(guard.path(STORE))
+    repo = repository(guard.path(store(crop)))
     previous = already_committed(repo, task)
     if expected_snapshot:
         require(
@@ -292,22 +327,25 @@ def ingest_month(path, guard, task, manifest, receipt, heartbeat, expected_snaps
         return snapshot, marker["validation"]
     session = repo.writable_session("main")
     group = zarr.open_group(session.store, mode="a", use_consolidated=False)
-    layout(group)
+    layout(group, crop)
     present = group["_coverage/present"]
     require(not np.any(present[window]), "CAMS month already ingested by another task")
-    counts = {n: np.zeros((len(LAT), len(LON)), dtype="i4") for n in FIELDS}
+    counts = {n: np.zeros((len(lat), len(lon)), dtype="i4") for n in FIELDS}
     missing_intervals = {n: 0 for n in FIELDS}
     closure = {s: dict(max_abs_wh_m2=0.0, count=0) for s in SKIES.values()}
     with ExitStack() as stack:
-        fields, meta = open_month(stack, path, year, month, expected)
+        tiles, meta = mosaic(stack, parts, year, month, expected, lat, lon)
         i = 0
         while i < len(expected):
             guard.check()
             end = min(len(expected), i + CHUNKS[0] - (start + i) % CHUNKS[0])
             target = slice(start + i, start + end)
             slabs = {}
-            for name, (v, iy, ix) in fields.items():
-                values = np.ma.filled(v[i:end], np.nan).astype("f4")[:, iy, ix]
+            for name in FIELDS:
+                values = np.empty((end - i, len(lat), len(lon)), dtype="f4")
+                for ys, xs, fields in tiles:
+                    v, iy, ix = fields[name]
+                    values[:, ys, xs] = np.ma.filled(v[i:end], np.nan)[:, iy, ix]
                 counts[name] += np.isfinite(values).sum(axis=0, dtype="i4")
                 missing_intervals[name] += int((~np.isfinite(values).any(axis=(1, 2))).sum())
                 slabs[name] = values
@@ -325,7 +363,8 @@ def ingest_month(path, guard, task, manifest, receipt, heartbeat, expected_snaps
             i = end
             heartbeat({"intervals_checked": end, "month": f"{year}-{month:02d}"})
     for name, count in counts.items():
-        require(count.any(), "Entire CAMS field is missing")
+        if not count.any():
+            raise TaskFailure("Entire CAMS field is missing")
         meta[name].update(
             valid_values=int(count.sum()),
             pixels_missing_entire_month=int((count == 0).sum()),
@@ -362,54 +401,119 @@ def ingest_month(path, guard, task, manifest, receipt, heartbeat, expected_snaps
     return snapshot, validation
 
 
+def source_parts(inputs, req, guard):
+    """Read only complete, checksum-verified ZIPs for the same product and month."""
+    parts = []
+    sources = []
+    for src in inputs:
+        record = json.loads(guard.path(src["result"]["manifest"]).read_text())
+        original = record["request"]
+        require(
+            src["kind"] in ("ads", "ads_tile")
+            and record["task_id"] == src["id"]
+            and record["dataset"] == DATASET
+            and dict(original, area=req["area"]) == req
+            and original == {k: v for k, v in src["payload"].items() if k != "region"},
+            "CAMS source selection mismatch",
+        )
+        path = guard.path(record["source_path"])
+        receipt = download(
+            None,
+            path,
+            guard=guard,
+            source_id=src["kind"] + ":" + src["id"],
+            max_bytes=512 * 1024**2,
+            sha256=record["receipt"]["sha256"],
+        )
+        require(receipt == record["receipt"], "CAMS source receipt mismatch")
+        sources.append(
+            dict(
+                task_id=src["id"],
+                manifest=src["result"]["manifest"],
+                source_path=record["source_path"],
+                request=original,
+                receipt=receipt,
+                request_id=record["request_id"],
+            )
+        )
+        parts.append((path, original["area"]))
+    return parts, sources
+
+
 def acquire_cams(task, state, guard, config, heartbeat):
-    req = task["payload"]
+    crop = region(config)
+    req = {k: v for k, v in task["payload"].items() if k != "region"}
     year, month = int(req["year"][0]), int(req["month"][0])
+    tile = task["kind"] == "ads_tile"
+    target = Region("tile", tuple(req["area"])) if tile else crop
     require(
-        FIRST <= year < STOP and 1 <= month <= 12 and req == selection(year, month),
+        FIRST <= year < STOP and 1 <= month <= 12 and req == selection(year, month, target),
         "Unexpected ADS selection",
     )
-    path = guard.path(raw_path(req))
-    receipt, job = retrieve(
-        task, state, guard, config, heartbeat, DATASET, req, path, 512 * 1024**2, validate=check_zip
-    )
-    manifest = f"manifests/cams/gb/{task['id']}.json"
+    if tile:
+        n, w, s, e = crop.area("cams")
+        tn, tw, ts, te = req["area"]
+        require(s <= ts < tn <= n and w <= tw < te <= e, "CAMS tile outside selected crop")
+    manifest = f"manifests/cams/{crop.name}/{task['id']}.json"
     output = guard.path(manifest)
     prior = json.loads(output.read_text()) if output.exists() else None
-    if prior:
-        require(
-            prior["receipt"]["sha256"] == receipt["sha256"]
-            and prior["request"] == req
-            and prior["task_id"] == task["id"],
-            "Prior CAMS manifest differs",
-        )
     record = dict(
         task_id=task["id"],
         provider="CAMS / Copernicus ADS",
         dataset=DATASET,
-        request=req,
-        request_id=job,
-        receipt=receipt,
+        region=crop.descriptor(),
+        version=VERSION,
+        provenance=provenance("cams-gridded-solar-gb"),
         provider_publication_time=None,
         forecast_reference_time=None,
-        source_path=raw_path(req),
-        icechunk_path=STORE,
         licence="CC-BY-4.0",
         doi="10.24381/9ab61afa",
         layout_version=1,
     )
-    snapshot, validation = ingest_month(
-        path,
-        guard,
-        task,
-        manifest,
-        receipt,
-        heartbeat,
-        prior["icechunk_snapshot"] if prior else None,
-    )
-    record.update(validation=validation, icechunk_snapshot=snapshot, completed_at=utcnow())
-    if prior:
-        require(prior["icechunk_snapshot"] == snapshot, "CAMS snapshot changed")
+    inputs = state.inputs(task["id"])
+    if inputs:
+        require(not tile, "Nested CAMS tile dependencies")
+        parts, sources = source_parts(inputs, req, guard)
+        record.update(selection=req, sources=sources)
+        receipt = dict(sha256=hashlib.sha256(canonical(sources).encode()).hexdigest(), bytes=0)
     else:
-        atomic_json(output, record)
-    return dict(bytes=receipt["bytes"], icechunk_snapshot=snapshot, manifest=manifest)
+        relative = raw_path(req, crop, task["id"] if tile else None)
+        path = guard.path(relative)
+        receipt, job = retrieve(
+            task,
+            state,
+            guard,
+            config,
+            heartbeat,
+            DATASET,
+            req,
+            path,
+            512 * 1024**2,
+            validate=check_zip,
+        )
+        record.update(request=req, request_id=job, source_path=relative, receipt=receipt)
+        parts = [(path, req["area"])]
+    if prior:
+        require(all(prior.get(k) == v for k, v in record.items()), "Prior CAMS manifest differs")
+    result = dict(bytes=receipt["bytes"], manifest=manifest)
+    if tile:
+        record.update(
+            validation="ZIP members and CRC checked. Grid and fields validated on assembly."
+        )
+    else:
+        record.update(icechunk_path=store(crop))
+        snapshot, validation = ingest_month(
+            parts,
+            guard,
+            task,
+            manifest,
+            receipt,
+            heartbeat,
+            crop,
+            prior["icechunk_snapshot"] if prior else None,
+        )
+        record.update(icechunk_snapshot=snapshot, validation=validation)
+        result.update(icechunk_snapshot=snapshot)
+    if not prior:
+        atomic_json(output, dict(record, completed_at=utcnow()))
+    return result
