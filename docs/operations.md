@@ -242,9 +242,26 @@ A missing object, an incomplete GRIB, a failed provider task or repeated
 truncation/checksum failures quarantine the affected task. Other independent
 tasks can run. A dependent mosaic waits until every source is verified.
 Authentication, ambiguous submissions, unexpected schema changes and unclassified
-errors block the affected worker. Storage or budget problems pause writes.
+errors block the affected worker. A missing mount or exhausted budget pauses writes.
 Both blocked and quarantined tasks appear in `status`. Resolve the cause before
 retrying.
+
+Icechunk ingest and recovery both check the mount and require a successful
+`syncfs` before reporting completion. A write-back error (`syncfs` returning
+`EIO`) blocks that worker because a later successful sync cannot establish
+whether the earlier writes reached disk. Check disk health and the filesystem
+first. Locate the task's exact snapshot via its commit metadata, check its
+`_ingest` marker and verify the retained source checksums. Decode the affected
+selection from those sources and compare values, masks, axes, coverage and
+timing against the pinned snapshot using its recorded precision policy.
+Keep the task blocked if anything is missing or inconsistent. Perform the
+same checks before rerunning an interrupted offline migration after an I/O
+error. A regular process interruption with healthy storage recovers automatically.
+
+CAMS replay checks the manifest against the original ingest snapshot, including
+its store path, layout and validation results. A later migration of the main
+branch leaves that original provenance intact. Raw tile receipts retain their
+own format version.
 
 ```bash
 .venv/bin/grid2100 retry TASK_ID

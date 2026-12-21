@@ -5,6 +5,38 @@ before starting the correctness pass. I independently checked the findings
 and ran an additional queue and recovery campaign. This review leaves the
 implementation, live environment, archives and workers unchanged.
 
+## Follow-up after the review
+
+The original findings and line numbers below refer to `f694432`. The review
+itself was committed as `4bbfdf3` before making code changes.
+
+1. **Correctness and tests** (`78aece6`). Five failing regressions reproduced
+   the four issues, including separate scale and offset cases. Recovery now
+   requires a successful sync and preserves the OS error. A sync write-back
+   error requires [operator verification](operations.md#operation) before retry.
+   Short responses exhaust the object retry budget and isolate that task.
+   CAMS replay checks the pinned snapshot and complete expected metadata.
+   Migration rejects unexpected CF transforms. All 121 tests passed at this step.
+2. **Simplification** (`59eb5f8`). Shared the ERA5 tile definitions, replay
+   checks, packing metadata, ZIP validation and migration encoding checks.
+   Removed the unreachable HTTP branch. Added a regression for edge tiles
+   and inconsistent saved coverage geometry. All **122 tests passed**, including
+   the two local GRIB fixtures. Offline comparisons of IDs, payloads,
+   priorities and order matched for all 1,500 fresh-plan tasks in `gb_large`
+   and 1,680 in a test region with bounds `[52, -6, 41, 10]`. These counts
+   describe fresh plans and exclude workstation-specific reuse decisions.
+
+The [mutation rerun](diagnostics/mutation-recheck-2026-12-21.json) detected
+**73 of 73** targeted edits, up from 35. Each isolated copy received one edit
+and ran the recorded pytest selection with `-x`. Seven edits needed updated
+expressions after the refactor. Only test failures counted. This measures
+sensitivity to this particular set of faults. The disk failures were simulated.
+
+Read-only checks against the three active layout 2 snapshots verified coordinates,
+coverage shape and encoding for 33 single-level fields, six pressure-level
+fields and eight CAMS fields. No archive conversion or queue reseeding was
+needed. Both weather workers resumed without any blocked or quarantined tasks.
+
 ## Pass 1 — Simplification
 
 - **Define the ERA5 tile geometry once.** [Planning](../src/grid2100_data/seed.py#L46),
