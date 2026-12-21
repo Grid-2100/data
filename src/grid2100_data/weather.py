@@ -1,4 +1,4 @@
-"""Lossless, CF-described regional ERA5 Icechunk stores; one writer per store."""
+"""CF-described regional ERA5 Icechunk stores; one writer per store."""
 
 import ctypes
 import json
@@ -11,7 +11,7 @@ import numpy as np
 import zarr
 from zarr.codecs import BloscCodec
 
-from . import RESOURCES
+from . import RESOURCES, precision
 from .http import PermanentFailure, TaskFailure
 from .provenance import verify_manifest
 from .regions import region
@@ -138,7 +138,7 @@ def ensure_weather(group, kind, config):
         # The integer offsets used for both values and coverage must refer to
         # the exact same axes on every restart, including after config changes.
         if (
-            group.attrs["grid2100_layout_version"] != 1
+            group.attrs["grid2100_layout_version"] != precision.VERSION
             or group.attrs["variables"] != fields
             or group["_coverage"].attrs["variable_names"] != fields
             or group["_provenance"].attrs["variable_names"] != fields
@@ -149,11 +149,13 @@ def ensure_weather(group, kind, config):
             or ("pressure_level" in group) != (kind == "pressure")
             or (kind == "pressure" and not np.array_equal(group["pressure_level"][:], LEVELS))
         ):
-            raise PermanentFailure("ERA5 store axes or field order differ from configuration")
+            raise PermanentFailure(
+                "ERA5 store layout, axes or field order differ from configuration"
+            )
         return
     group.attrs.update(
         dict(
-            grid2100_layout_version=1,
+            grid2100_layout_version=precision.VERSION,
             region=region(config).descriptor(),
             Conventions="CF-1.10",
             provenance=era5_provenance(kind),
@@ -161,7 +163,7 @@ def ensure_weather(group, kind, config):
             source="ECMWF ERA5 via CDS and official ARCO; see each ingestion manifest",
             licence="CC-BY-4.0",
             attribution="Generated using Copernicus Climate Change Service information (ERA5).",
-            processing="Float32 values with lossless compression; native units and grid retained; latitude sorted ascending; original provider bytes retained.",
+            processing=precision.ERA_PROCESSING,
             time_start=config["era5"]["start"],
             allocated_end_exclusive=config["era5"]["allocated_end_exclusive"],
             coverage_notice="Allocated times are not availability. Consult _coverage/present and _ingest manifests.",
@@ -233,6 +235,7 @@ def ensure_weather(group, kind, config):
             long_name=spec["name"].replace("_", " "),
             units=units(spec["units"]),
             cds_variable=spec["name"],
+            precision=precision.ERA_PRECISION[name],
             grib_parameter_id=spec["grib_parameter_id"],
             temporal_semantics=spec["temporal_semantics"],
         )
@@ -345,7 +348,10 @@ def check_unwritten(group, name, kind, selection):
     spec = SPECS[kind][name]
     attrs = group[name].attrs
     if (
-        attrs["grib_parameter_id"] != spec["grib_parameter_id"]
+        group[name].dtype != np.float32
+        or not np.isnan(group[name].fill_value)
+        or attrs.get("precision") != precision.ERA_PRECISION[name]
+        or attrs["grib_parameter_id"] != spec["grib_parameter_id"]
         or attrs["units"] != units(spec["units"])
         or attrs["cds_variable"] != spec["name"]
     ):
@@ -361,6 +367,13 @@ def time_blocks(start, length):
         stop = min(length, offset + 168 - (start + offset) % 168)
         yield offset, stop
         offset = stop
+
+
+def write_era(array, selection, name, values, errors):
+    rounded = precision.round_era(name, values, errors)
+    array[selection] = rounded
+    if not np.array_equal(array[selection], rounded, equal_nan=True):
+        raise PermanentFailure("Icechunk ERA5 read-back mismatch")
 
 
 def ingest_arco(task, buffer, start_time, latitude_slice, longitude_slice, guard, config, manifest):
@@ -389,14 +402,13 @@ def ingest_arco(task, buffer, start_time, latitude_slice, longitude_slice, guard
             raise PermanentFailure("Incomplete or misaligned ARCO spatial tile")
     yt, xt = latitude_slice.start // 32, longitude_slice.start // 32
     check_unwritten(group, name, "single", (i, slice(t0, t1), yt, xt))
+    errors = {}
+    array = group[name]
     for a, b in time_blocks(t0, len(buffer)):
         guard.check()
-        group[name][t0 + a : t0 + b, latitude_slice, longitude_slice] = buffer[a:b]
+        selection = (slice(t0 + a, t0 + b), latitude_slice, longitude_slice)
+        write_era(array, selection, name, buffer[a:b], errors)
     group["_coverage/present"][i, t0:t1, yt, xt] = 1
-    for j in sorted({0, len(buffer) // 2, len(buffer) - 1}):
-        got = group[name][t0 + j, latitude_slice, longitude_slice]
-        if not np.array_equal(got, buffer[j], equal_nan=True):
-            raise PermanentFailure("Icechunk ARCO read-back mismatch")
     return finish_commit(
         repo,
         session,
@@ -407,6 +419,7 @@ def ingest_arco(task, buffer, start_time, latitude_slice, longitude_slice, guard
         dict(
             source_digest=digest,
             source="ECMWF ARCO",
+            precision_errors=errors,
             variable=name,
             time_indices=[t0, t1],
             latitude_indices=[latitude_slice.start, latitude_slice.stop],
@@ -557,7 +570,9 @@ def ingest_grib(task, path, guard, config, manifest):
     ensure_weather(group, kind, config)
     nt = data.shape[2]
     t0, t1 = check_window(group, epoch(task["payload"]["start"]), nt)
+    errors = {}
     for local, name in enumerate(task["payload"]["variables"]):
+        array = group[name]
         index = list(SPECS[kind]).index(name)
         levels = (slice(None),) if kind == "pressure" else ()
         check_unwritten(group, name, kind, (index,) + levels + (slice(t0, t1),))
@@ -567,17 +582,11 @@ def ingest_grib(task, path, guard, config, manifest):
                 selection = (slice(t0 + a, t0 + b),)
                 if kind == "pressure":
                     selection += (level,)
-                group[name][selection] = data[local, level, a:b]
+                write_era(array, selection, name, data[local, level, a:b], errors)
             prefix = (index, level) if kind == "pressure" else (index,)
             group["_coverage/present"][prefix + (slice(t0, t1), slice(None), slice(None))] = 1
             for key, values in provenance.items():
                 group[f"_provenance/{key}"][prefix + (slice(t0, t1),)] = values[local, level]
-            for ti in sorted({0, nt // 2, nt - 1}):
-                selection = (t0 + ti, level) if kind == "pressure" else (t0 + ti,)
-                if not np.array_equal(
-                    group[name][selection], data[local, level, ti], equal_nan=True
-                ):
-                    raise PermanentFailure("Icechunk GRIB read-back mismatch")
     snapshot = finish_commit(
         repo,
         session,
@@ -588,6 +597,7 @@ def ingest_grib(task, path, guard, config, manifest):
         dict(
             source_digest=digest,
             source="Copernicus CDS",
+            precision_errors=errors,
             variables=task["payload"]["variables"],
             time_indices=[t0, t1],
             expver_values=np.unique(provenance["expver"]).tolist(),

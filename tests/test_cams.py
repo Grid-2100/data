@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 import zarr
 
-from grid2100_data import cams, providers
+from grid2100_data import cams, precision, providers
 from grid2100_data.http import PermanentFailure
 from grid2100_data.regions import DEFAULT, Region
 from grid2100_data.state import State, task_id
@@ -137,20 +137,27 @@ def test_leap_month_commit_replay_and_boundary(tiny):
     reader = cams.repository(tiny.path(cams.store(CROP))).readonly_session("main")
     group = zarr.open_group(reader.store, mode="r", use_consolidated=False)
     assert group["_coverage/present"][:].sum() == 60 * 96
-    assert np.isnan(group["ghi_all_sky"][31 * 96, 1, 1])
-    assert group["ghi_all_sky"][31 * 96, 0, 0] == pytest.approx(3.6)
+    assert group["ghi_all_sky"][31 * 96, 1, 1] == 255
+    assert group["ghi_all_sky"][31 * 96 + 1, 0, 0] == 255
+    precision.check_cams_array(group["ghi_all_sky"])
+    assert group["ghi_all_sky"][31 * 96, 0, 0] == 3
     assert group["time"][60 * 96 - 1] == cams.month_start(2024, 3)
     from grid2100_data.reader import CamsReader, IncompleteCoverage
 
     pinned = CamsReader(tiny.path(cams.store(CROP)), snapshot_id=snapshot)
     window = pinned.read_window("ghi_all_sky", "2024-02-29", "2024-03-01")
     assert len(window["values"]) == 96
+    assert window["values"].dtype == np.float32
+    assert window["values"][0, 0, 0] == pytest.approx(3.6)
+    assert np.isnan(window["values"][0, 1, 1])
     assert window["interval_start"][0] == cams.month_start(2024, 3) - 86400
     assert window["interval_end"][-1] == cams.month_start(2024, 3)
     with pytest.raises(IncompleteCoverage):
         pinned.read_window("ghi_all_sky", "2024-01-31", "2024-02-02")
     with pytest.raises(ValueError, match="memory"):
-        pinned.read_window("ghi_all_sky", "2024-02-29", "2024-03-01", max_bytes=1)
+        pinned.read_window(
+            "ghi_all_sky", "2024-02-29", "2024-03-01", max_bytes=96 * len(LAT) * len(LON) * 4 - 1
+        )
 
 
 @pytest.mark.parametrize("err", ["shift", "swap", "nan", "closure"])
@@ -337,7 +344,7 @@ def test_replay_four_archived_sources_without_a_network_request(tiny, monkeypatc
     assert cams.acquire_cams(*args) == result
     repo = cams.repository(tiny.path(cams.store(target)))
     group = zarr.open_group(repo.readonly_session("main").store, mode="r", use_consolidated=False)
-    slab = group["ghi_all_sky"][31 * 96]
+    slab = precision.unpack_cams(group["ghi_all_sky"][31 * 96])
     np.testing.assert_allclose(slab[2, ::2], [7.2, 3.6, 10.8], rtol=1e-6)
     assert slab[0, 0] == pytest.approx(14.4)
     assert np.isnan(slab[3, 3])

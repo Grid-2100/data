@@ -2923,7 +2923,7 @@
       "status": "acquiring",
       "provider": "ECMWF / Copernicus CDS",
       "product": "ERA5 hourly single levels",
-      "version": "grid2100_layout_version=1; pin Icechunk snapshot per experiment",
+      "version": "grid2100_layout_version=2; pin Icechunk snapshot per experiment",
       "sources": [
         "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels",
         "https://arco.datastores.ecmwf.int/cadl-arco-geo-002/arco/reanalysis_era5_single_levels/sfc/geoChunked.zarr"
@@ -3255,7 +3255,9 @@
           168,
           32,
           32
-        ]
+        ],
+        "grid2100_layout_version": 2,
+        "precision": "Per-variable binary rounding with absolute error caps. See array precision attributes and docs/datasets/era5/README.md."
       },
       "source_cooperative": "review_required_before_publication"
     },
@@ -3265,7 +3267,7 @@
       "status": "acquiring",
       "provider": "ECMWF / Copernicus CDS",
       "product": "ERA5 hourly pressure levels",
-      "version": "grid2100_layout_version=1; pin Icechunk snapshot per experiment",
+      "version": "grid2100_layout_version=2; pin Icechunk snapshot per experiment",
       "sources": [
         "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-pressure-levels"
       ],
@@ -3389,7 +3391,9 @@
           1,
           32,
           32
-        ]
+        ],
+        "grid2100_layout_version": 2,
+        "precision": "Per-variable binary rounding with absolute error caps. See array precision attributes and docs/datasets/era5/README.md."
       },
       "source_cooperative": "review_required_before_publication"
     },
@@ -3839,10 +3843,17 @@
           "latitude",
           "longitude"
         ],
-        "dtype": "float32",
+        "dtype": "uint8",
         "compression": "Zstd level 3 / bitshuffle",
         "latitude_order": "ascending",
-        "grid2100_layout_version": 1
+        "grid2100_layout_version": 2,
+        "scale_factor": 1.2,
+        "valid_range": [
+          0,
+          253
+        ],
+        "_FillValue": 255,
+        "decoded_dtype": "float32"
       },
       "source_cooperative": "review_required_before_publication"
     }

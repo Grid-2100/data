@@ -21,6 +21,18 @@ timestamp. Multiply by four for interval-average W/m². The
 [reader](../../operations.md#icechunk-layout-and-access) selects by interval
 start and returns both bounds.
 
+## Packed storage
+
+Layout 2 stores one unsigned byte per value before compression. The
+coverage-aware reader returns float32 Wh/m² with the same missing mask
+for both layout 1 and layout 2 snapshots. **Do not scale its output again.**
+For raw Zarr reads, mask `_FillValue=255`, then multiply valid codes 0–253
+by `scale_factor=1.2` in float64 before casting to float32. This reproduces
+the original decoding exactly. NetCDF values outside the provider's valid
+range, including 254, and explicit fill values share the same missing code
+in the standardised product. The original ZIPs retain that distinction.
+Known zero irradiation remains zero. Always check `_coverage/present`.
+
 ## Known gaps in the original central selection
 
 On 21 December 2026 we verified that all 736,320 intervals were ingested in

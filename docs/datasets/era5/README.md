@@ -8,8 +8,40 @@ with 51 × 55 centres in `gb_large` (49–61.5° N, 10° W–3.5° E). This is t
 check individual windows. Hourly solar energy in J/m² divided by 3,600 gives
 mean W/m² over the hour ending at the timestamp.
 
+## Precision of standardised data
+
+Layout 2 keeps ordinary float32 arrays readable with the existing Zstd and
+bitshuffle codecs. Before compression the writer uses Numcodecs BitRound
+to round to nearest, ties to even. Counts below exclude the implicit leading
+bit. The limits are **absolute changes from decoded float32**, in the stored
+units. They are engineering choices for this archive, not estimates of ERA5
+accuracy. Any individual value that would exceed its limit stays at full
+precision. Static fields, coordinates, masks and provenance are unchanged.
+
+| Variables | Fraction bits | Maximum absolute change |
+| --- | ---: | ---: |
+| Air, dewpoint, skin, soil and sea temperatures | 12 | 0.03125 K |
+| Surface and mean sea level pressure | 12 | 8 Pa |
+| Wind components and gust | 12 | 0.02 m/s |
+| Cloud fractions and soil moisture | 12 | 0.0001 in native fraction units |
+| Boundary layer height | 13 | 0.5 m |
+| Precipitation, snowfall and snow depth | 23 | Exact |
+| Solar energy and surface heat flux integrals | 14 | 128 J/m² (about 0.036 W/m² over an hour) |
+| Relative humidity | 13 | 0.01 percentage points |
+| Geopotential | 15 | 1 m²/s² |
+| Vertical velocity | 14 | 0.001 Pa/s |
+
+Each array carries its `precision` policy. For migrated values see the root
+`precision_upgrade.fields` report. For subsequent writes see
+`_ingest/<task-id>` attribute `precision_errors`. Both record maximum
+observed changes and counts of values retained to satisfy the cap. The
+[implementation](../../../src/grid2100_data/precision.py) applies the same
+rules to ARCO and GRIB. Use the raw sources for precision-sensitive work,
+especially threshold crossings and differences between similar values.
+
 ## Regional archive
 
+The following comparisons refer to the original layout 1 snapshots.
 The `gb_large` stores have independent snapshot histories. We reused the
 original ARCO cache and cropped three checksum-verified, wider GRIB files.
 All eight static fields matched the original subset exactly, as did low

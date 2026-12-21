@@ -12,6 +12,7 @@ dependencies = [
   "h3>=4",
   "icechunk>=1",
   "netcdf4>=1.7",
+  "numcodecs>=0.16",
   "numpy>=2",
   "polars>=1",
   "pyarrow>=20",

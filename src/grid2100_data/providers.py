@@ -402,7 +402,7 @@ def acquire_cds(task, state, guard, config, heartbeat):
         manifest_rel,
         initial,
         snapshot,
-        "Every GRIB message, coordinate, field, level and valid time checked; Icechunk read-back samples equal decoded float32 values",
+        "Every GRIB message, coordinate, field, level and valid time checked; Icechunk read-back checked against the snapshot precision policy",
     )
     stage = guard.path(f"staging/{task['id']}/decoded.float32")
     stage.unlink(missing_ok=True)
@@ -451,7 +451,7 @@ def acquire_arco(task, state, guard, config, heartbeat):
         manifest_rel,
         manifest,
         snapshot,
-        "Source chunk shapes/coordinates checked; finite-value checks and lossless Icechunk sample read-back passed",
+        "Source chunk shapes/coordinates checked; finite-value and Icechunk read-back checks passed under the snapshot precision policy",
     )
     return dict(
         bytes=sum(x["receipt"]["bytes"] for x in sources if "receipt" in x),

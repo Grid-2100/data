@@ -109,7 +109,10 @@ values as scaled instantaneous samples (W = value × 12), not integrated energy.
 | CAMS GB | 736,320 UTC interval ends, 125 × 135 centres at 0.1° | `(192, 32, 32)`, two days per time chunk |
 | CAMS pilot | 15-minute interval ends, 14 × 16 grid | `(192, 32, 32)` (two days per time chunk) |
 
-Weather values use float32 with lossless Zstd/bitshuffle compression. A full ERA5
+Weather layout 2 uses [bounded float32 rounding for hourly ERA5](datasets/era5/README.md#precision-of-standardised-data)
+and [lossless uint8 packing for CAMS](datasets/cams/README.md#packed-storage).
+Both use Blosc Zstd level 3 with bitshuffle. See the [measured sizes and snapshot IDs](precision-upgrade.md). The static ERA5 fields and
+diagnostic Shetland pilot retain their original encoding. A full ERA5
 chunk is about 0.66 MiB uncompressed. Weekly chunks support multi-day context and
 42-hour targets; spatial tiles support regional reads, and individual pressure
 chunks avoid reading all eight levels. No normalisation, resampling, data split
@@ -164,6 +167,35 @@ mean_w_m2 = day["values"] * 4
 The returned `interval_start` and `interval_end` are Unix seconds UTC.
 For CAMS, `_coverage/present` has one flag per time. One means all eight
 fields were ingested. Provider gaps and masked pixels remain NaN.
+
+## Upgrading old weather stores
+
+Fresh backfills write layout 2 directly. For a regional layout 1 archive,
+pause the affected worker **and timer** as described under Operation. Keep
+raw files and the original acquisition queue. Run the applicable commands
+from the checkout, using the same configuration as the worker.
+
+```bash
+.venv/bin/python -B scripts/upgrade_weather.py single
+.venv/bin/python -B scripts/upgrade_weather.py pressure
+.venv/bin/python -B scripts/upgrade_weather.py cams
+```
+
+The default is the configured region. Use `--region NAME` for an inactive
+archive. Only one writer may use each repository. The script checks the mount,
+reserves space and applies Landlock. A private Icechunk branch stages the
+conversion. It reads initialised time chunks, checks new values on read-back
+and retains the original coverage, ingest markers and source manifests.
+Each CAMS variable has its own restart checkpoint. ERA5 retries an unfinished
+store as a unit. The main branch advances only if its previous head still
+matches. A rerun after success checks the layout without rewriting it.
+
+After an interruption rerun the same command before restarting the worker.
+Check the reported snapshot, the reader and the queue. Pin the root
+`precision_upgrade.source_snapshot` for access to the original values.
+Historical receipts continue to identify their original ingest snapshots.
+Old chunks remain on disk, so the first conversion increases disk usage.
+No history expiration or garbage collection is part of this upgrade.
 
 ## Configuration and credentials
 

@@ -11,6 +11,7 @@ import netCDF4
 import numpy as np
 import zarr
 
+from . import precision
 from .http import PermanentFailure, TaskFailure, download
 from .providers import retrieve
 from .regions import DEFAULT, Region, region
@@ -197,7 +198,7 @@ def layout(group, crop):
     shape = (len(times), len(lat), len(lon))
     if "grid2100_layout_version" in group.attrs:
         require(
-            group.attrs["grid2100_layout_version"] == 1
+            group.attrs["grid2100_layout_version"] == precision.VERSION
             and group.attrs["version"] == VERSION
             and set(group.attrs["variables"]) == set(FIELDS)
             and np.array_equal(group["time"][:], times)
@@ -208,10 +209,10 @@ def layout(group, crop):
         )
         for name, field in FIELDS.items():
             v = group[name]
+            precision.check_cams_array(v)
             require(
                 v.shape == shape
                 and v.chunks == CHUNKS
-                and v.dtype == np.dtype("f4")
                 and v.attrs["units"] == "Wh m-2"
                 and v.attrs["source_variable"] == field,
                 "Existing CAMS field layout differs",
@@ -219,7 +220,7 @@ def layout(group, crop):
         return
     group.attrs.update(
         dict(
-            grid2100_layout_version=1,
+            grid2100_layout_version=precision.VERSION,
             Conventions="CF-1.10",
             title=f"CAMS {crop.name} gridded solar radiation",
             region=crop.descriptor(),
@@ -229,9 +230,9 @@ def layout(group, crop):
             source="Copernicus Atmosphere Monitoring Service via ADS",
             doi="10.24381/9ab61afa",
             licence="CC-BY-4.0",
-            processing="CF decoded once, ascending pixel centres, float32",
+            processing=precision.CAMS_PROCESSING,
             time_semantics="UTC end of 900-second interval. Multiply Wh m-2 by 4 for interval mean W m-2.",
-            coverage_notice="Read _coverage/present before analysis. Provider gaps and masked points are NaN.",
+            coverage_notice="Read _coverage/present before analysis. Provider gaps and masked points decode to NaN.",
         )
     )
     for name, values, unit in [
@@ -259,11 +260,12 @@ def layout(group, crop):
             group,
             name,
             shape,
-            "f4",
+            "u1",
             CHUNKS,
             ("time", "latitude", "longitude"),
-            fill_value=np.nan,
+            fill_value=255,
             attrs=dict(
+                **precision.CAMS_ATTRS,
                 units="Wh m-2",
                 source_variable=field,
                 cell_methods="time: sum (interval: 15 minutes)",
@@ -349,9 +351,11 @@ def ingest_month(parts, guard, task, manifest, receipt, heartbeat, crop, expecte
                 counts[name] += np.isfinite(values).sum(axis=0, dtype="i4")
                 missing_intervals[name] += int((~np.isfinite(values).any(axis=(1, 2))).sum())
                 slabs[name] = values
-                group[name][target] = values
+                group[name][target] = precision.pack_cams(values)
                 require(
-                    np.array_equal(group[name][target], values, equal_nan=True),
+                    np.array_equal(
+                        precision.unpack_cams(group[name][target]), values, equal_nan=True
+                    ),
                     "CAMS read-back mismatch",
                 )
             for sky, result in closure.items():
@@ -382,7 +386,8 @@ def ingest_month(parts, guard, task, manifest, receipt, heartbeat, crop, expecte
         interval_count=len(expected),
         first_interval_end_epoch=int(expected[0]),
         last_interval_end_epoch=int(expected[-1]),
-        readback="All eight arrays compared before commit",
+        readback="Exact float32 values and masks after unpacking all eight fields",
+        layout_version=precision.VERSION,
     )
     present[window] = 1
     snapshot = finish_commit(
@@ -468,7 +473,7 @@ def acquire_cams(task, state, guard, config, heartbeat):
         forecast_reference_time=None,
         licence="CC-BY-4.0",
         doi="10.24381/9ab61afa",
-        layout_version=1,
+        layout_version=prior["layout_version"] if prior else (1 if tile else precision.VERSION),
     )
     inputs = state.inputs(task["id"])
     if inputs:

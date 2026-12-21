@@ -7,6 +7,8 @@ import icechunk
 import numpy as np
 import zarr
 
+from . import precision
+
 
 class IncompleteCoverage(ValueError):
     pass
@@ -35,6 +37,9 @@ class _SnapshotReader:
         )
         self.snapshot_id = self.session.snapshot_id
         self.group = zarr.open_group(self.session.store, mode="r", use_consolidated=False)
+        self.layout = self.group.attrs["grid2100_layout_version"]
+        if self.layout not in (1, precision.VERSION):
+            raise ValueError("Unsupported or incomplete weather layout")
 
 
 class Era5Reader(_SnapshotReader):
@@ -99,6 +104,7 @@ class Era5Reader(_SnapshotReader):
         )
         return dict(
             values=group[variable][data_selection],
+            precision=group[variable].attrs.get("precision"),
             time=times,
             interval_start=times - 3600 if interval else None,
             interval_end=times if interval else None,
@@ -140,15 +146,23 @@ class CamsReader(_SnapshotReader):
             (hi - lo)
             * group["latitude"].shape[0]
             * group["longitude"].shape[0]
-            * group[variable].dtype.itemsize
+            * np.dtype("f4").itemsize
         )
         if size > max_bytes:
             raise ValueError("Requested window exceeds the reader's memory bound")
         ends = group["time"][lo:hi]
         if not np.array_equal(ends, np.arange(first + step, last + step, step)):
             raise IncompleteCoverage("Unexpected CAMS time axis")
+        array = group[variable]
+        if self.layout == precision.VERSION:
+            precision.check_cams_array(array)
+            values = precision.unpack_cams(array[lo:hi])
+        elif array.dtype == np.float32:
+            values = array[lo:hi]
+        else:
+            raise ValueError("Unexpected CAMS layout 1 dtype")
         return dict(
-            values=group[variable][lo:hi],
+            values=values,
             interval_start=ends - step,
             interval_end=ends,
             latitude=group["latitude"][:],
