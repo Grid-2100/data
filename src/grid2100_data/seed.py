@@ -3,13 +3,14 @@
 import json
 from datetime import datetime, timezone
 
+from . import RESOURCES
 from .regions import region
-from .weather import PROJECT, SPECS, epoch
+from .weather import SPECS, epoch
 
 
 def seed(state, config):
     manifest = json.loads(
-        (PROJECT / "docs/diagnostics/provider-probes-2026-12-20.json").read_text()
+        (RESOURCES / "docs/diagnostics/provider-probes-2026-12-20.json").read_text()
     )["huggingface"]
     if (
         manifest["sha"] != "02f17566e1b1a56dc8fd25cfabec67f065066e07"
@@ -32,7 +33,7 @@ def seed(state, config):
     crop = region(config)
     lat, lon = crop.axes("era5")
     metadata = json.loads(
-        (PROJECT / "docs/diagnostics/arco-pilot-metadata-2026-12-20.json").read_text()
+        (RESOURCES / "docs/diagnostics/arco-pilot-metadata-2026-12-20.json").read_text()
     )["metadata"]
     arco = [name for name in SPECS["single"] if name + "/.zarray" in metadata]
     origin = epoch("1940-01-01T00:00:00Z")

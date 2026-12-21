@@ -6,8 +6,8 @@ import warnings
 import pytest
 import requests
 
-from grid2100.copernicus import ADS, CDS, copernicus_client, copernicus_key, job_id
-from grid2100.http import PermanentFailure, TransientFailure
+from grid2100_data.copernicus import ADS, CDS, copernicus_client, copernicus_key, job_id
+from grid2100_data.http import PermanentFailure, TransientFailure
 
 TOKEN = "synthetic-test-value"
 

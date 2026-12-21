@@ -3,13 +3,13 @@ import json
 import numpy as np
 import pytest
 
-from grid2100 import worker
-from grid2100.http import MissingObject, PermanentFailure, TaskFailure
-from grid2100.providers import intersections
-from grid2100.regions import DEFAULT, region
-from grid2100.sst import require_masked
-from grid2100.state import State
-from grid2100.storage import StorageUnavailable
+from grid2100_data import worker
+from grid2100_data.http import MissingObject, PermanentFailure, TaskFailure
+from grid2100_data.providers import intersections
+from grid2100_data.regions import DEFAULT, region
+from grid2100_data.sst import require_masked
+from grid2100_data.state import State
+from grid2100_data.storage import StorageUnavailable
 
 
 def test_crops():
@@ -90,7 +90,7 @@ def test_incomplete_inputs_prevent_commit(tmp_path):
 def test_time_append_cannot_change_old_timestamps():
     import numcodecs
 
-    from grid2100.providers import verify_time_prefix
+    from grid2100_data.providers import verify_time_prefix
 
     codec = numcodecs.Blosc()
     spec = dict(shape=[7], chunks=[4], dtype="<i8", compressor=codec.get_config())
@@ -106,7 +106,7 @@ def test_arco_cache_and_live_validation(tmp_path, monkeypatch, cached):
 
     import numcodecs
 
-    from grid2100 import providers as mod
+    from grid2100_data import providers as mod
 
     md = json.loads(mod.ARCO_METADATA.read_text())["metadata"]
     called = []
@@ -156,12 +156,12 @@ def test_arco_cache_and_live_validation(tmp_path, monkeypatch, cached):
 def test_same_region_drives_all_requests(tmp_path):
     import tomllib
 
-    from grid2100.cams import seed_cams
-    from grid2100.providers import cds_request
-    from grid2100.seed import seed
-    from grid2100.weather import PROJECT
+    from grid2100_data import RESOURCES
+    from grid2100_data.cams import seed_cams
+    from grid2100_data.providers import cds_request
+    from grid2100_data.seed import seed
 
-    config = tomllib.loads((PROJECT / "config/production.example.toml").read_text())
+    config = tomllib.loads((RESOURCES / "config/production.example.toml").read_text())
     config.update(region="fr_large", regions={"fr_large": [52, -6, 41, 10]})
     state = State(tmp_path)
     seed(state, config)

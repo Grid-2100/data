@@ -22,10 +22,8 @@ def main():
     args = parser.parse_args()
     if args.output.resolve().is_relative_to(args.root.resolve()) or args.output.is_symlink():
         parser.error("Report must be outside the input archive and cannot be a symbolic link")
-    import sys
 
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from grid2100.storage import atomic_json
+    from grid2100_data.storage import atomic_json
 
     products = [
         "ICON-D2",

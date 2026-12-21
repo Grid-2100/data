@@ -131,7 +131,7 @@ remain null unless supplied. Never backdate receipt timestamps.
 Use a pinned snapshot for reproducibility. The reader refuses unacquired windows:
 
 ```python
-from grid2100.reader import Era5Reader
+from grid2100_data.reader import Era5Reader
 
 reader = Era5Reader(
     "/mnt/wd_18tb/data/grid-2100/standardised/era5/gb_large/single-levels.icechunk"
@@ -154,7 +154,7 @@ CAMS windows select **interval starts** in [start, end). This returns all 96
 quarters for June 1, with the last interval ending at June 2 midnight.
 
 ```python
-from grid2100.reader import CamsReader
+from grid2100_data.reader import CamsReader
 
 cams = CamsReader("/mnt/wd_18tb/data/grid-2100/standardised/cams/4.6_rev2/gb_large.icechunk")
 day = cams.read_window("ghi_all_sky", "2025-06-01", "2025-06-02")
@@ -188,7 +188,7 @@ No second physical backup of the archive has been configured.
 Run from `/home/jack/dev/grid-2100`:
 
 ```bash
-.venv/bin/python -m grid2100 status
+.venv/bin/grid2100 status
 systemctl --user status grid2100-era5.service grid2100-cams.service grid2100-pv.service
 journalctl --user -u grid2100-era5.service -u grid2100-cams.service -n 30 --no-pager
 systemctl --user list-timers 'grid2100-*'
@@ -215,7 +215,7 @@ Both blocked and quarantined tasks appear in `status`. Resolve the cause before
 retrying.
 
 ```bash
-.venv/bin/python -m grid2100 retry TASK_ID
+.venv/bin/grid2100 retry TASK_ID
 systemctl --user start grid2100-era5.service
 ```
 
@@ -233,8 +233,8 @@ then run the following in the isolated environment.
 
 ```bash
 python scripts/install_runtime.py
-python -m grid2100 seed
-python -m grid2100 seed-cams
+grid2100 seed
+grid2100 seed-cams
 python scripts/install_runtime.py --enable
 ```
 

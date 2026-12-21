@@ -16,7 +16,7 @@ BASE = "https://arco.datastores.ecmwf.int/cadl-arco-geo-002/arco/reanalysis_era5
 
 def main():
     logging.disable(logging.CRITICAL)
-    from grid2100.copernicus import copernicus_key
+    from grid2100_data.copernicus import copernicus_key
 
     session = requests.Session()
     session.headers["Authorization"] = "Bearer " + copernicus_key()

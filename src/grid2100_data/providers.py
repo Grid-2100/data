@@ -12,6 +12,7 @@ import numpy as np
 import pyarrow.parquet as pq
 import requests
 
+from . import RESOURCES
 from .copernicus import ADS, CDS, copernicus_client, copernicus_key
 from .copernicus import job_id as checked_id
 from .http import (
@@ -29,7 +30,6 @@ from .state import utcnow
 from .storage import atomic_json, file_lock
 from .weather import (
     LEVELS,
-    PROJECT,
     SPECS,
     epoch,
     era5_provenance,
@@ -40,7 +40,7 @@ from .weather import (
 )
 
 ARCO_BASE = "https://arco.datastores.ecmwf.int/cadl-arco-geo-002/arco/reanalysis_era5_single_levels/sfc/geoChunked.zarr"
-ARCO_METADATA = PROJECT / "docs/diagnostics/arco-pilot-metadata-2026-12-20.json"
+ARCO_METADATA = RESOURCES / "docs/diagnostics/arco-pilot-metadata-2026-12-20.json"
 
 
 class Deferred(RuntimeError):
@@ -135,7 +135,7 @@ def _acquire_pv(task, state, guard, config, heartbeat):
             pv_validate(path)
         if not p.get("sha256"):
             source = json.loads(
-                (PROJECT / "docs/diagnostics/provider-probes-2026-12-20.json").read_text()
+                (RESOURCES / "docs/diagnostics/provider-probes-2026-12-20.json").read_text()
             )["huggingface"]
             if source["sha"] != p["revision"]:
                 raise PermanentFailure("PV source revision mismatch")
@@ -192,7 +192,7 @@ def cds_request(payload):
     start = datetime.fromisoformat(payload["start"].replace("Z", "+00:00"))
     end = datetime.fromisoformat(payload["end_exclusive"].replace("Z", "+00:00"))
     if payload["product"] == "static":
-        variables = json.loads((PROJECT / "config/acquisition-plan.json").read_text())[
+        variables = json.loads((RESOURCES / "config/acquisition-plan.json").read_text())[
             "era5_static_variables"
         ]
     else:

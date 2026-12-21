@@ -3,16 +3,14 @@
 import json
 import os
 import shutil
-import sys
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 
 def main():
-    from grid2100.storage import (
+    from grid2100_data.storage import (
         ArchiveGuard,
         atomic_json,
         file_lock,
@@ -31,9 +29,9 @@ def main():
     import numpy as np
     import zarr
 
-    from grid2100.http import digest_file
-    from grid2100.state import State, utcnow
-    from grid2100.weather import already_committed, create_array, finish_commit, repository
+    from grid2100_data.http import digest_file
+    from grid2100_data.state import State, utcnow
+    from grid2100_data.weather import already_committed, create_array, finish_commit, repository
 
     state = State(config["state_root"])
     with file_lock(state.root / "locks/cams-pilot.lock"):

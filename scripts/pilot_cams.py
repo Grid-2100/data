@@ -11,7 +11,7 @@ import requests
 
 
 def main():
-    from grid2100.storage import atomic_json
+    from grid2100_data.storage import atomic_json
 
     logging.disable(logging.CRITICAL)
     candidates = [
@@ -20,7 +20,7 @@ def main():
         Path.home() / ".cdsapirc",
     ]
     credential = next(p for p in candidates if p.exists())
-    from grid2100.copernicus import ADS, copernicus_client, job_id
+    from grid2100_data.copernicus import ADS, copernicus_client, job_id
 
     client = copernicus_client(ADS, credential)
     root = Path("scratch/cams-pilot")

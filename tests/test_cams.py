@@ -8,10 +8,10 @@ import numpy as np
 import pytest
 import zarr
 
-from grid2100 import cams, providers
-from grid2100.http import PermanentFailure
-from grid2100.regions import DEFAULT, Region
-from grid2100.state import State, task_id
+from grid2100_data import cams, providers
+from grid2100_data.http import PermanentFailure
+from grid2100_data.regions import DEFAULT, Region
+from grid2100_data.state import State, task_id
 
 CROP = Region("test", (50.2, -2, 50, -1.8))
 LAT, LON = CROP.axes("cams")
@@ -140,7 +140,7 @@ def test_leap_month_commit_replay_and_boundary(tiny):
     assert np.isnan(group["ghi_all_sky"][31 * 96, 1, 1])
     assert group["ghi_all_sky"][31 * 96, 0, 0] == pytest.approx(3.6)
     assert group["time"][60 * 96 - 1] == cams.month_start(2024, 3)
-    from grid2100.reader import CamsReader, IncompleteCoverage
+    from grid2100_data.reader import CamsReader, IncompleteCoverage
 
     pinned = CamsReader(tiny.path(cams.store(CROP)), snapshot_id=snapshot)
     window = pinned.read_window("ghi_all_sky", "2024-02-29", "2024-03-01")
@@ -166,7 +166,7 @@ def test_invalid_month_never_commits(tiny, err):
 def test_definitive_rejection_vs_ambiguous_post(tmp_path, monkeypatch):
     import requests
 
-    from grid2100.http import TransientFailure
+    from grid2100_data.http import TransientFailure
 
     state = State(tmp_path)
     req = cams.selection(2005, 1)
@@ -232,7 +232,7 @@ def test_recover_saved_ads_request_after_restart(tmp_path, monkeypatch):
 
 
 def test_rate_limit_survives_restart_across_both_weather_workers(tmp_path):
-    from grid2100.http import TransientFailure
+    from grid2100_data.http import TransientFailure
 
     state = State(tmp_path)
     guard = Guard(tmp_path)
@@ -282,8 +282,8 @@ def test_new_user_downloads_full_region(tmp_path):
 def test_replay_four_archived_sources_without_a_network_request(tiny, monkeypatch):
     import json
 
-    from grid2100.http import digest_file
-    from grid2100.storage import atomic_json
+    from grid2100_data.http import digest_file
+    from grid2100_data.storage import atomic_json
 
     # Different field values in each partition reveal wrong order or orientation.
     target = Region("custom", (50.2, -2.2, 49.8, -1.6))

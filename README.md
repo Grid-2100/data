@@ -31,7 +31,7 @@ validating and maintaining reusable research datasets.
 - **Make the tools easy to run independently.** Aim for small, testable Python
   commands, per-provider setup, configurable paths and optional scheduling.
   The current systemd installation is specific to Jack's workstation.
-- **Plan for reuse.** We intend to use MIT for the code. Dataset licences and
+- **Plan for reuse.** The code uses the [MIT licence](LICENSE), copyright Jack Kelly. Dataset licences and
   attribution remain separate. We plan to expose gridded data as versioned Icechunk
   snapshots on Source Cooperative, following the example of [Dynamical](https://dynamical.org/).
   Each release needs a redistribution review. Publication is disabled.
@@ -76,7 +76,7 @@ independently and ENS reuse remains on hold.
 
 ## Start here
 
-`grid2100/` contains the acquisition code and readers, `tests/` the recovery and
+`src/grid2100_data/` contains the acquisition code and readers, `tests/` the recovery and
 validation tests, `catalogue/` the dataset register and `config/` the example
 settings. See `scripts/` for diagnostics, `systemd/` for scheduling and `docs/`
 for the dataset guides and runbooks. Archives and credentials live outside Git.
@@ -95,7 +95,7 @@ cover the workstation deployment. Use the live queue to check progress and
 blocked tasks. An enabled timer can be waiting on an issue that needs review.
 
 ```bash
-.venv/bin/python -m grid2100 status
+.venv/bin/grid2100 status
 journalctl --user -u grid2100-era5.service -u grid2100-cams.service -n 20 --no-pager
 ```
 
@@ -105,6 +105,8 @@ tests and the acquisition plan for assessments of Google ARCO and Dynamical.org.
 
 ## Development and diagnostics
 
+The `grid2100-data` package exposes the `grid2100` command and the
+`grid2100_data` Python module. Run `uv run grid2100 --help` after setup.
 Python dependencies are isolated in `.venv/`, managed by `uv`, with `uv.lock`.
 Do not update the live environment while its workers run.
 No dependencies are imported from the other research repositories. Diagnostics use
@@ -114,7 +116,7 @@ Polars, PyArrow, Zarr/Icechunk and ecCodes; no pandas, DuckDB or MLflow workflow
 uv sync --locked
 uv run python scripts/validate_catalogue.py
 uv run python -m pytest -q
-uv run ruff check grid2100 tests
+uv run ruff check src tests
 uv run scripts/inspect_ens_delta.py /path/to/weather-delta-table --output /path/to/inventory.json
 ```
 

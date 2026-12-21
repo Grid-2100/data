@@ -1,5 +1,7 @@
 [project]
-name = "grid-2100"
+name = "grid2100-data"
+license = "MIT"
+license-files = ["LICENSE"]
 version = "0.1.0"
 description = "Grid 2100 public research data acquisition, validation and preparation"
 requires-python = ">=3.12"
@@ -18,8 +20,24 @@ dependencies = [
   "zarr>=3",
 ]
 
-[tool.uv]
-package = false
+[project.scripts]
+grid2100 = "grid2100_data.__main__:main"
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/grid2100_data"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"catalogue/datasets.json" = "grid2100_data/resources/catalogue/datasets.json"
+"config/acquisition-plan.json" = "grid2100_data/resources/config/acquisition-plan.json"
+"docs/diagnostics/arco-pilot-metadata-2026-12-20.json" = "grid2100_data/resources/docs/diagnostics/arco-pilot-metadata-2026-12-20.json"
+"docs/diagnostics/provider-probes-2026-12-20.json" = "grid2100_data/resources/docs/diagnostics/provider-probes-2026-12-20.json"
+
+[tool.hatch.build.targets.sdist]
+include = ["src/grid2100_data", "catalogue/datasets.json", "config/acquisition-plan.json", "docs/diagnostics/arco-pilot-metadata-2026-12-20.json", "docs/diagnostics/provider-probes-2026-12-20.json"]
 
 [tool.ruff]
 target-version = "py312"

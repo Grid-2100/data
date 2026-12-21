@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from grid2100.http import PermanentFailure
-from grid2100.provenance import finish_manifest, prepare_manifest, verify_manifest
-from grid2100.storage import atomic_json
+from grid2100_data.http import PermanentFailure
+from grid2100_data.provenance import finish_manifest, prepare_manifest, verify_manifest
+from grid2100_data.storage import atomic_json
 
 TASK = {"id": "example"}
 PATH = "manifests/era5/example.json"

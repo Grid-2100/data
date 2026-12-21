@@ -421,9 +421,9 @@ wheels = [
 ]
 
 [[package]]
-name = "grid-2100"
+name = "grid2100-data"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "cdsapi" },
     { name = "eccodes" },

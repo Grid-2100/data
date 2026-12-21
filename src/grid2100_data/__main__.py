@@ -6,10 +6,11 @@ import os
 import sqlite3
 from pathlib import Path
 
+from . import RESOURCES
 from .storage import ArchiveGuard, BudgetExceeded, StorageUnavailable, load_config, restrict_writes
 
 
-def main():
+def _run():
     parser = argparse.ArgumentParser(description="Grid 2100 unattended acquisition")
     parser.add_argument("--config", type=Path)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -72,9 +73,7 @@ def main():
                 "This ERA5 edition requires the original selection and allocated time axis"
             )
     if args.command == "seed-cams" or (args.command == "run" and args.lane == "cams"):
-        plan = json.loads(
-            (Path(__file__).resolve().parents[1] / "config/acquisition-plan.json").read_text()
-        )
+        plan = json.loads((RESOURCES / "config/acquisition-plan.json").read_text())
         if (
             not plan["cams_bulk_enabled"]
             or "cams-gridded-solar-gb" not in plan["authorised_bulk_datasets"]
@@ -110,9 +109,13 @@ def main():
         print("A worker already holds this lane's lock.")
 
 
-if __name__ == "__main__":
+def main():
     try:
-        main()
+        _run()
     except (StorageUnavailable, BudgetExceeded) as exc:
         print(json.dumps(dict(status="storage_paused", reason=str(exc))), flush=True)
         raise SystemExit(75)
+
+
+if __name__ == "__main__":
+    main()

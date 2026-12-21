@@ -7,10 +7,7 @@ No network or queue changes. Use --apply to write a new immutable snapshot.
 import argparse
 import json
 import os
-import sys
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 ORIGINAL = "aa00b48d3d543dc1612f86622b6e87b6bcabaea4445188a9e8c309eb12282bfd"
 SOURCE_SHA = "6b2e2ae3814ff3f871fd21ced01ccf0b285b03cb238e10444a6d0c0b32fde7e5"
@@ -33,7 +30,7 @@ def audit(group, data, guard, *, corrected):
 
     import numpy as np
 
-    from grid2100.weather import LEVELS, PL_ALIASES, check_window, epoch
+    from grid2100_data.weather import LEVELS, PL_ALIASES, check_window, epoch
 
     t0, t1 = check_window(group, epoch(START), data.shape[2])
     times = group["time"][t0:t1]
@@ -80,9 +77,9 @@ def repair(guard, config, apply):
     import icechunk
     import zarr
 
-    from grid2100.http import digest_file
-    from grid2100.storage import atomic_json
-    from grid2100.weather import (
+    from grid2100_data.http import digest_file
+    from grid2100_data.storage import atomic_json
+    from grid2100_data.weather import (
         PL_ALIASES,
         already_committed,
         decode_grib,
@@ -161,8 +158,8 @@ def repair(guard, config, apply):
 
 
 def main():
-    from grid2100.state import State
-    from grid2100.storage import (
+    from grid2100_data.state import State
+    from grid2100_data.storage import (
         ArchiveGuard,
         file_lock,
         load_config,

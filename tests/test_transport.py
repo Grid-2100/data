@@ -11,9 +11,9 @@ from types import SimpleNamespace
 import pytest
 from requests.structures import CaseInsensitiveDict
 
-from grid2100 import http
-from grid2100.state import State
-from grid2100.storage import BudgetExceeded, reserve_space
+from grid2100_data import http
+from grid2100_data.state import State
+from grid2100_data.storage import BudgetExceeded, reserve_space
 
 GUARD = SimpleNamespace(check=lambda **kwargs: None)
 
@@ -163,7 +163,7 @@ def test_landlock_uses_archive_fd_if_path_changes_before_confinement(tmp_path):
     code = """
 import os,sys
 from pathlib import Path
-from grid2100.storage import restrict_writes
+from grid2100_data.storage import restrict_writes
 root=Path(sys.argv[1])
 archive,detached,state=(root/n for n in ['archive','detached','state'])
 archive.mkdir()

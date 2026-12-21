@@ -6,13 +6,11 @@ Run as jack, not root. No existing project, credential or service is modified.
 import argparse
 import os
 import subprocess
-import sys
 import tempfile
 import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 
 def install_file(source, target, mode):
@@ -31,7 +29,7 @@ def install_file(source, target, mode):
 
 
 def main():
-    from grid2100.storage import ArchiveGuard
+    from grid2100_data.storage import ArchiveGuard
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--enable", action="store_true")

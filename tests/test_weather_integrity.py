@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 import zarr
 
-from grid2100 import weather
-from grid2100.http import PermanentFailure
+from grid2100_data import weather
+from grid2100_data.http import PermanentFailure
 from scripts import repair_era5_bitmap as repair
 
 

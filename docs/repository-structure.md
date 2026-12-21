@@ -15,8 +15,7 @@ have been changed.
 The current `data` checkout is sufficient; create the others when they have work
 to contain. GitHub stores code and small metadata, not archives, credentials,
 SQLite state or caches. Downloads run on the workstation, not GitHub Actions.
-No paid resources are permitted. MIT is the intended software licence, pending
-addition of the licence file. Upstream dataset licences remain separate.
+No paid resources are permitted. The software is [MIT-licensed](../LICENSE). Upstream dataset licences remain separate.
 
 Keep each dataset's user-facing notes in `docs/datasets/<name>/README.md`
 and link them from the root README. For each observation, record the edition

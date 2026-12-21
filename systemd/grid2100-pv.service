@@ -6,7 +6,7 @@ StartLimitBurst=8
 [Service]
 Type=simple
 WorkingDirectory=/home/jack/dev/grid-2100
-ExecStart=/home/jack/dev/grid-2100/.venv/bin/python -m grid2100 run pv
+ExecStart=/home/jack/dev/grid-2100/.venv/bin/grid2100 run pv
 Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=RUST_LOG=error
 UMask=0027

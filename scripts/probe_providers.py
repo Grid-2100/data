@@ -82,10 +82,8 @@ def hf():
 
 
 def copernicus():
-    import sys
 
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from grid2100.copernicus import copernicus_client
+    from grid2100_data.copernicus import copernicus_client
 
     client = copernicus_client()
     client.check_authentication()

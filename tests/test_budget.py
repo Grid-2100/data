@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from grid2100.state import State
-from grid2100.storage import BudgetExceeded, StorageUnavailable, reserve_space
+from grid2100_data.state import State
+from grid2100_data.storage import BudgetExceeded, StorageUnavailable, reserve_space
 
 
 @pytest.fixture

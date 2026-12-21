@@ -17,9 +17,9 @@ logging.disable(logging.CRITICAL)
 
 
 def main():
-    from grid2100.copernicus import copernicus_client, job_id
-    from grid2100.regions import DEFAULT
-    from grid2100.storage import atomic_json
+    from grid2100_data.copernicus import copernicus_client, job_id
+    from grid2100_data.regions import DEFAULT
+    from grid2100_data.storage import atomic_json
 
     plan = json.loads(Path("config/acquisition-plan.json").read_text())
     state_path = Path("scratch/cds-sample-state.json")

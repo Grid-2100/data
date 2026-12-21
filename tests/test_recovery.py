@@ -14,16 +14,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from grid2100.http import PermanentFailure, TransientFailure, download
-from grid2100.state import State
-from grid2100.storage import ArchiveGuard, BudgetExceeded, StorageUnavailable, reserve_space
+from grid2100_data.http import PermanentFailure, TransientFailure, download
+from grid2100_data.state import State
+from grid2100_data.storage import ArchiveGuard, BudgetExceeded, StorageUnavailable, reserve_space
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_time_offsets_are_normalized_without_changing_the_instant():
-    from grid2100.reader import timestamp
-    from grid2100.weather import epoch
+    from grid2100_data.reader import timestamp
+    from grid2100_data.weather import epoch
 
     for parse in (epoch, timestamp):
         assert parse("2001-01-01T13:00:00+01:00") == parse("2001-01-01T12:00:00Z")
@@ -92,7 +92,7 @@ def test_interrupted_http_resumes_and_completed_file_is_idempotent(tmp_path):
     target = tmp_path / "data.bin"
     with server(body, slow=True) as (url, requests):
         code = """import sys
-from grid2100.http import download
+from grid2100_data.http import download
 class Guard:
  def check(self,**kwargs):pass
 download(sys.argv[1],sys.argv[2],guard=Guard(),expected_size=int(sys.argv[3]),sha256=sys.argv[4],max_bytes=int(sys.argv[3]),source_id='fixed')
@@ -253,7 +253,7 @@ def test_queue_recovers_same_remote_job_and_waits_before_new_work(tmp_path):
 
 
 def test_interrupted_submission_matches_existing_request(tmp_path):
-    from grid2100.providers import reconcile_submission
+    from grid2100_data.providers import reconcile_submission
 
     state = State(tmp_path)
     ident = state.add("era5", "cds", 1, {"sample": 1})
@@ -297,7 +297,7 @@ def test_landlock_blocks_replacement_archive_path_during_icechunk_commit(tmp_pat
     archive.mkdir()
     code = """import os,sys
 from pathlib import Path
-from grid2100.storage import restrict_writes
+from grid2100_data.storage import restrict_writes
 p=Path(sys.argv[1]);restrict_writes([p])
 import icechunk,zarr,numpy as np
 r=icechunk.Repository.create(icechunk.local_filesystem_storage(str(p/'store')))
@@ -339,7 +339,7 @@ else:raise SystemExit('replacement directory was writable')
 def test_killed_uncommitted_icechunk_writer_preserves_previous_snapshot(tmp_path):
     code = """import sys,os
 from pathlib import Path
-from grid2100.storage import restrict_writes
+from grid2100_data.storage import restrict_writes
 p=Path(sys.argv[1]);restrict_writes([p])
 import icechunk,zarr,numpy as np
 r=icechunk.Repository.create(icechunk.local_filesystem_storage(str(p/'store')))
@@ -367,7 +367,7 @@ os._exit(99)
 def test_actual_cds_sample_icechunk_roundtrip_and_idempotency(tmp_path, kind):
     import zarr
 
-    from grid2100.weather import SPECS, decode_grib, ingest_grib, repository
+    from grid2100_data.weather import SPECS, decode_grib, ingest_grib, repository
 
     sample = ROOT / f"scratch/cds-{kind}-2001-01-01T12.grib"
     if not sample.exists():
@@ -386,7 +386,7 @@ def test_actual_cds_sample_icechunk_roundtrip_and_idempotency(tmp_path, kind):
         },
     }
     guard = Guard(tmp_path)
-    from grid2100.provenance import prepare_manifest
+    from grid2100_data.provenance import prepare_manifest
 
     prepare_manifest(
         guard,
@@ -412,7 +412,7 @@ def test_actual_cds_sample_icechunk_roundtrip_and_idempotency(tmp_path, kind):
     assert group["latitude"][0] == 49 and group["latitude"][-1] == 61.5
     assert group["longitude"][0] == -10 and group["longitude"][-1] == 3.5
     assert len(list(group["_ingest"].group_keys())) == 1
-    from grid2100.reader import Era5Reader, IncompleteCoverage
+    from grid2100_data.reader import Era5Reader, IncompleteCoverage
 
     reader = Era5Reader(tmp_path / f"standardised/era5/gb_large/{kind}-levels.icechunk")
     window = reader.read_window(

@@ -7,9 +7,9 @@ Outputs inventory metadata, never copies weather values into the source tree.
 """
 
 import argparse
+import json
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
-import json
 from pathlib import Path
 from urllib.parse import unquote
 

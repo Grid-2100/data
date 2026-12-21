@@ -11,13 +11,13 @@ import numpy as np
 import zarr
 from zarr.codecs import BloscCodec
 
+from . import RESOURCES
 from .http import PermanentFailure, TaskFailure
 from .provenance import verify_manifest
 from .regions import region
 from .state import utcnow
 
-PROJECT = Path(__file__).resolve().parents[1]
-CATALOGUE = json.loads((PROJECT / "catalogue/datasets.json").read_text())["records"]
+CATALOGUE = json.loads((RESOURCES / "catalogue/datasets.json").read_text())["records"]
 SL_ALIASES = [
     "t2m",
     "d2m",

@@ -36,7 +36,7 @@ Read `README.md`, `docs/operations.md`, `docs/repository-structure.md` and
   publication time, and actual receipt time separately. Unknown times remain null.
 - Keep findings and decisions in version-controlled Markdown and catalogue records.
 - ERA5 and CAMS run under user systemd. UK PV's pinned snapshot is complete. Check
-  `python -m grid2100 status` before touching the queue. Preserve stored provider
+  `grid2100 status` before touching the queue. Preserve stored provider
   job IDs and Icechunk snapshots; never blindly reseed new editions or clear state.
 - The local checkout stays at `/home/jack/dev/grid-2100`: services use that path.
   `origin` is `https://github.com/Grid-2100/data.git`, currently public. Jack approved

@@ -1,19 +1,14 @@
 """Coordinate manual, bounded provider probes with running Grid 2100 workers."""
 
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
 
 def run_exclusive(main):
     from types import SimpleNamespace
 
     import requests
 
-    from grid2100.providers import Deferred, account_idle, check_outstanding, provider_slot
-    from grid2100.state import State
-    from grid2100.storage import load_config
+    from grid2100_data.providers import Deferred, account_idle, check_outstanding, provider_slot
+    from grid2100_data.state import State
+    from grid2100_data.storage import load_config
 
     config = load_config()
     try:
