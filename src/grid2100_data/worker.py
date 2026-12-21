@@ -15,7 +15,14 @@ from .http import ObjectTransferFailure, PermanentFailure, TaskFailure, Transien
 from .providers import Deferred, acquire_arco, acquire_cds, acquire_pv
 from .regions import region
 from .state import State, canonical, utcnow
-from .storage import BudgetExceeded, StorageUnavailable, atomic_json, file_lock, reserve_space
+from .storage import (
+    ArchiveSyncError,
+    BudgetExceeded,
+    StorageUnavailable,
+    atomic_json,
+    file_lock,
+    reserve_space,
+)
 
 
 def run(config, guard, lane, max_tasks=None):
@@ -122,6 +129,15 @@ def run(config, guard, lane, max_tasks=None):
                     errno.EDQUOT,
                 }:
                     reason = f"Storage I/O error {exc.errno}"
+                    # A subsequent sync can succeed after a write-back error has
+                    # been reported once. Check the retained source before retry.
+                    if isinstance(exc, ArchiveSyncError) and exc.errno == errno.EIO:
+                        reason = "Archive syncfs EIO. Verify snapshot against source before retry."
+                        state.update(task["id"], status="blocked", error=reason)
+                        state.event(task["id"], "blocked", dict(reason=reason))
+                        health["phase"] = "blocked"
+                        heartbeat(reason)
+                        return
                     state.update(task["id"], status="pending", error=reason)
                     health["phase"] = "storage_paused"
                     heartbeat(reason)

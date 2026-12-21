@@ -45,7 +45,7 @@ class Guard:
 
 
 @contextmanager
-def server(body, *, slow=False, bad_range=False, corrupt=False):
+def server(body, *, slow=False, bad_range=False, corrupt=False, advertised_size=None):
     requests = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -60,7 +60,7 @@ def server(body, *, slow=False, bad_range=False, corrupt=False):
             data = body if not corrupt else bytes([body[0] ^ 1]) + body[1:]
             self.send_response(206 if start else 200)
             self.send_header("ETag", '"fixed-object"')
-            self.send_header("Content-Length", str(len(body) - start))
+            self.send_header("Content-Length", str((advertised_size or len(body)) - start))
             if start:
                 self.send_header(
                     "Content-Range", f"bytes {start + int(bad_range)}-{len(body) - 1}/{len(body)}"
@@ -424,3 +424,39 @@ def test_actual_cds_sample_icechunk_roundtrip_and_idempotency(tmp_path, kind):
     task["payload"]["end_exclusive"] = "2001-01-01T14:00:00Z"
     with pytest.raises(PermanentFailure, match="Incomplete"):
         decode_grib(sample, task, guard, config)
+
+
+def test_truncated_body_retries_then_quarantines_only_that_object(tmp_path, monkeypatch):
+    from grid2100_data import worker
+    from grid2100_data.regions import DEFAULT
+
+    state = State(tmp_path)
+    config = dict(state_root=tmp_path, acquisition=dict(max_transient_attempts=2))
+    first, second = [
+        state.add("era5", "arco", i, dict(region=DEFAULT.descriptor(), i=i)) for i in range(2)
+    ]
+    guard = Guard(tmp_path)
+    target = tmp_path / "object"
+    monkeypatch.setattr(worker, "reserve_space", lambda *args: 0)
+    monkeypatch.setattr(worker.logging, "disable", lambda *_: None)
+    monkeypatch.setattr(worker.random, "uniform", lambda *_: 0)
+
+    def fetch(task, *args):
+        if task["id"] == second:
+            return {"bytes": 1}
+        return download(url, target, guard=guard, max_bytes=128, expected_size=128)
+
+    monkeypatch.setattr(worker, "acquire_arco", fetch)
+    with server(b"abc", advertised_size=128) as (url, requests):
+        before = time.time()
+        worker.run(config, guard, "era5")
+        row = state.db.execute("SELECT * FROM tasks WHERE id=?", (first,)).fetchone()
+        assert row["status"] == "pending" and row["attempts"] == 1
+        assert before + 30 <= row["next_attempt"] <= time.time() + 30
+        state.update(first, next_attempt=0)
+        worker.run(config, guard, "era5")
+        assert len(requests) == 2 and not target.exists()
+    assert [
+        tuple(r) for r in state.db.execute("SELECT status,attempts FROM tasks ORDER BY priority")
+    ] == [("quarantined", 2), ("done", 0)]
+    os.close(guard.fd)

@@ -1,3 +1,4 @@
+import errno
 import json
 
 import numpy as np
@@ -9,7 +10,7 @@ from grid2100_data.providers import intersections
 from grid2100_data.regions import DEFAULT, region
 from grid2100_data.sst import require_masked
 from grid2100_data.state import State
-from grid2100_data.storage import StorageUnavailable
+from grid2100_data.storage import ArchiveSyncError, StorageUnavailable
 
 
 def test_crops():
@@ -49,6 +50,8 @@ def test_sparse_sst_requires_entire_source_chunk_masked():
         (MissingObject, "quarantined"),
         (PermanentFailure, "blocked"),
         (StorageUnavailable, "pending"),
+        (lambda msg: ArchiveSyncError(errno.EIO, msg), "blocked"),
+        (lambda msg: ArchiveSyncError(errno.ENOSPC, msg), "pending"),
     ],
 )
 def test_isolation(tmp_path, monkeypatch, error, expected):
@@ -69,6 +72,9 @@ def test_isolation(tmp_path, monkeypatch, error, expected):
     result = dict(state.db.execute("select id,status from tasks"))
     assert result[first] == expected
     assert result[second] == ("done" if expected == "quarantined" else "pending")
+    if expected == "blocked":
+        worker.run(config, type("Guard", (), {"check": lambda self: None})(), "era5")
+        assert dict(state.db.execute("select id,status from tasks")) == result
     if expected == "quarantined":
         assert json.loads((tmp_path / "health-era5.json").read_text())["phase"] == "incomplete"
         state.retry(first)

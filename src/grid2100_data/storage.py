@@ -55,6 +55,20 @@ def atomic_json(path, value):
     fsync_directory(path.parent)
 
 
+class ArchiveSyncError(OSError):
+    """A commit may be visible even though its data failed to reach disk."""
+
+
+def sync_archive(guard):
+    """Require a durable commit even when replaying a previously visible marker."""
+    guard.check()
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.syncfs(guard.fd) != 0:
+        error = ctypes.get_errno()
+        raise ArchiveSyncError(error, f"Archive syncfs failed: {os.strerror(error)}")
+    guard.check()
+
+
 def fsync_directory(path):
     fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
     try:

@@ -34,7 +34,8 @@ def pack_cams(values):
 
 def check_cams_array(array):
     if (
-        array.dtype != np.uint8
+        "add_offset" in array.attrs
+        or array.dtype != np.uint8
         or array.fill_value != 255
         or any(array.attrs.get(key) != value for key, value in CAMS_ATTRS.items())
     ):

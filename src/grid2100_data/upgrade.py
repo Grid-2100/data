@@ -1,7 +1,6 @@
 """Offline layout 1 -> 2 migration. Checkpoint the large CAMS store by variable."""
 
 import asyncio
-import ctypes
 import math
 
 import numpy as np
@@ -10,18 +9,13 @@ import zarr
 from . import cams, precision
 from .http import PermanentFailure
 from .state import utcnow
+from .storage import sync_archive
 from .weather import SPECS, codec, units
 
 
 def _check(ok):
     if not ok:
         raise PermanentFailure("Unexpected weather layout or migration checkpoint")
-
-
-def _sync(guard):
-    guard.check()
-    if ctypes.CDLL(None, use_errno=True).syncfs(guard.fd) != 0:
-        raise OSError("Archive syncfs failed")
 
 
 async def _times(session, array):
@@ -57,6 +51,7 @@ def _convert(source, target, name, kind):
     solar = kind == "cams"
     _check(old.dtype == np.float32 and np.isnan(old.fill_value))
     attrs = dict(old.attrs)
+    _check("scale_factor" not in attrs and "add_offset" not in attrs)
     if solar:
         _check(attrs["units"] == "Wh m-2" and attrs["source_variable"] == cams.FIELDS[name])
         attrs.update(precision.CAMS_ATTRS)
@@ -92,8 +87,17 @@ def migrate(repo, guard, kind):
         for name in fields:
             if kind == "cams":
                 precision.check_cams_array(source[name])
+                _check(
+                    source[name].attrs["units"] == "Wh m-2"
+                    and source[name].attrs["source_variable"] == cams.FIELDS[name]
+                )
             else:
                 _check(source[name].attrs["precision"] == precision.ERA_PRECISION[name])
+                _check(
+                    "scale_factor" not in source[name].attrs
+                    and "add_offset" not in source[name].attrs
+                )
+        sync_archive(guard)
         return base
     _check(source.attrs["grid2100_layout_version"] == 1)
     guard.check()
@@ -133,7 +137,7 @@ def migrate(repo, guard, kind):
         if kind == "cams":
             guard.check()
             session.commit(f"Verify packed {name} from {base}")
-            _sync(guard)
+            sync_archive(guard)
             session = repo.writable_session(branch)
             target = zarr.open_group(session.store, mode="r+", use_consolidated=False)
         print(name, report["fields"][name], flush=True)
@@ -150,7 +154,7 @@ def migrate(repo, guard, kind):
         )
         guard.check()
         session.commit("Upgrade weather precision to layout 2", metadata={"source_snapshot": base})
-    _sync(guard)
+    sync_archive(guard)
     ready = repo.lookup_branch(branch)
     candidate = repo.readonly_session(snapshot_id=ready)
     checked = zarr.open_group(candidate.store, mode="r", use_consolidated=False)
@@ -161,10 +165,18 @@ def migrate(repo, guard, kind):
     for name in fields:
         if kind == "cams":
             precision.check_cams_array(checked[name])
+            _check(
+                checked[name].attrs["units"] == "Wh m-2"
+                and checked[name].attrs["source_variable"] == cams.FIELDS[name]
+            )
         else:
             _check(checked[name].attrs["precision"] == precision.ERA_PRECISION[name])
+            _check(
+                "scale_factor" not in checked[name].attrs
+                and "add_offset" not in checked[name].attrs
+            )
     asyncio.run(_verify_chunks(original, candidate, fields))
     guard.check()
     repo.reset_branch("main", ready, from_snapshot_id=base)
-    _sync(guard)
+    sync_archive(guard)
     return ready

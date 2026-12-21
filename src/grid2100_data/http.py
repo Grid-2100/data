@@ -263,6 +263,9 @@ def download(
                 received_at = utcnow()
                 stream.flush()
                 os.fsync(stream.fileno())
+        except requests.exceptions.ChunkedEncodingError:
+            # Requests can detect truncation before the length check below.
+            raise ObjectTransferFailure("Truncated response") from None
         except requests.RequestException as exc:
             raise TransientFailure(type(exc).__name__) from None
         if (total is not None and received != total) or (

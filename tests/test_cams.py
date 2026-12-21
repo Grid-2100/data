@@ -109,7 +109,7 @@ def fixture_month(guard, month, err=None, *, crop=CROP, scale=1):
                         v[:] = 255
                     if err == "closure" and alias == "ghi":
                         v[0, 0, 0] = 100
-                    v.scale_factor = 1.2
+                    v.scale_factor = 2.4 if err == "scale" else 1.2
                 zf.write(file, file.name)
     payload = cams.selection(2024, month, crop)
     task = dict(id=task_id("ads", payload), kind="ads", payload=payload)
@@ -351,3 +351,100 @@ def test_replay_four_archived_sources_without_a_network_request(tiny, monkeypatc
     path.write_bytes(b"changed")
     with pytest.raises(PermanentFailure, match="checksum"):
         cams.acquire_cams(*args)
+
+
+def test_cams_crash_before_manifest_then_upgrade(tiny, monkeypatch):
+    import json
+
+    from grid2100_data import upgrade, weather
+
+    cfg = dict(region=CROP.name, regions={CROP.name: CROP.bounds})
+    state = State(tiny.root)
+    payload = dict(cams.selection(2024, 2, CROP), region=CROP.descriptor())
+    tid = state.add("cams", "ads", 0, payload)
+    task = state.next("cams")
+    repo = cams.repository(tiny.path(cams.store(CROP)))
+    session = repo.writable_session("main")
+    g = zarr.group(session.store)
+    g.attrs.update(
+        dict(variables=list(cams.FIELDS), version=cams.VERSION, grid2100_layout_version=1)
+    )
+    g.create_group("_coverage").create_array("present", data=np.ones(1, dtype="u1"))
+    g.create_group("_ingest")
+    for name, field in cams.FIELDS.items():
+        g.create_array(
+            name,
+            data=np.zeros((1, 2, 2), "f4"),
+            fill_value=np.nan,
+            attributes=dict(units="Wh m-2", source_variable=field),
+        )
+    manifest = f"manifests/cams/{CROP.name}/{tid}.json"
+    validation = {"readback": "legacy"}
+    old = weather.finish_commit(
+        repo, session, g, task, tiny, manifest, dict(source_sha256="source", validation=validation)
+    )
+    assert upgrade.migrate(repo, tiny, "cams") != old
+    monkeypatch.setattr(
+        cams, "retrieve", lambda *a, **kw: (dict(sha256="source", bytes=1), "saved")
+    )
+    args = task, state, tiny, cfg, lambda *_: None
+    assert cams.acquire_cams(*args)["icechunk_snapshot"] == old
+    path = tiny.path(manifest)
+    record = json.loads(path.read_text())
+    assert record["layout_version"] == 1 and record["validation"] == validation
+    assert cams.acquire_cams(*args)["icechunk_snapshot"] == old
+    for key, value in [
+        ("layout_version", 999),
+        ("validation", {}),
+        ("icechunk_path", "elsewhere"),
+        ("icechunk_snapshot", None),
+    ]:
+        path.write_text(json.dumps(dict(record, **{key: value})))
+        with pytest.raises(PermanentFailure):
+            cams.acquire_cams(*args)
+
+
+def test_cams_replay_rejects_changed_source_and_overwrite(tiny):
+    parts, guard, task, manifest, receipt, heartbeat, crop = fixture_month(tiny, 2)
+    snapshot, _ = cams.ingest_month(parts, guard, task, manifest, receipt, heartbeat, crop)
+    with pytest.raises(PermanentFailure, match="source has changed"):
+        cams.ingest_month(parts, guard, task, manifest, {"sha256": "changed"}, heartbeat, crop)
+    with pytest.raises(PermanentFailure, match="already ingested"):
+        cams.ingest_month(parts, guard, dict(task, id="other"), manifest, receipt, heartbeat, crop)
+    assert cams.repository(tiny.path(cams.store(crop))).lookup_branch("main") == snapshot
+
+
+def test_cams_layout_rejects_clock_and_encoding_changes(tiny):
+    g = zarr.group()
+    cams.layout(g, CROP)
+    for key, value in [("scale_factor", 0.1), ("add_offset", 1)]:
+        a = g["ghi_all_sky"]
+        a.attrs[key] = value
+        with pytest.raises(PermanentFailure, match="encoding"):
+            cams.layout(g, CROP)
+        del a.attrs[key]
+        a.attrs.update(precision.CAMS_ATTRS)
+    g["time"][1] = 0
+    with pytest.raises(PermanentFailure, match="coordinates"):
+        cams.layout(g, CROP)
+
+
+def test_bad_source_scale_rejected_before_decoding(tiny):
+    with pytest.raises(PermanentFailure, match="packing"):
+        cams.ingest_month(*fixture_month(tiny, 2, err="scale"))
+
+
+def test_cams_lost_write_cannot_commit(tiny, monkeypatch):
+    args = fixture_month(tiny, 2)
+    repo = cams.repository(tiny.path(cams.store(CROP)))
+    before = repo.lookup_branch("main")
+    original = zarr.Array.__setitem__
+
+    def drop_field(self, key, value):
+        if self.path != "ghi_all_sky":
+            original(self, key, value)
+
+    monkeypatch.setattr(zarr.Array, "__setitem__", drop_field)
+    with pytest.raises(PermanentFailure, match="read-back"):
+        cams.ingest_month(*args)
+    assert repo.lookup_branch("main") == before

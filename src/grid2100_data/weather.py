@@ -1,6 +1,5 @@
 """CF-described regional ERA5 Icechunk stores; one writer per store."""
 
-import ctypes
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,6 +15,7 @@ from .http import PermanentFailure, TaskFailure
 from .provenance import verify_manifest
 from .regions import region
 from .state import utcnow
+from .storage import sync_archive
 
 CATALOGUE = json.loads((RESOURCES / "catalogue/datasets.json").read_text())["records"]
 SL_ALIASES = [
@@ -315,13 +315,11 @@ def finish_commit(repo, session, group, task, guard, manifest, metadata):
     )
     # Make the local commit durable before the queue is marked complete. There is
     # exactly one writer per store; reads pin snapshots.
-    if ctypes.CDLL(None, use_errno=True).syncfs(guard.fd) != 0:
-        raise OSError("Archive syncfs failed")
-    guard.check()
+    sync_archive(guard)
     return snapshot
 
 
-def already_committed(repo, task):
+def already_committed(repo, task, guard):
     session = repo.readonly_session("main")
     try:
         group = zarr.open_group(session.store, mode="r", use_consolidated=False)
@@ -332,6 +330,8 @@ def already_committed(repo, task):
         # A retry of an older task must not relabel a later snapshot as its own.
         for snapshot in repo.ancestry(snapshot_id=session.snapshot_id):
             if snapshot.metadata.get("task_id") == task["id"]:
+                # The writer may have stopped between commit and syncfs.
+                sync_archive(guard)
                 return snapshot.id, marker
         raise PermanentFailure("Icechunk ingestion marker has no matching commit")
     return None
@@ -348,7 +348,9 @@ def check_unwritten(group, name, kind, selection):
     spec = SPECS[kind][name]
     attrs = group[name].attrs
     if (
-        group[name].dtype != np.float32
+        "scale_factor" in attrs
+        or "add_offset" in attrs
+        or group[name].dtype != np.float32
         or not np.isnan(group[name].fill_value)
         or attrs.get("precision") != precision.ERA_PRECISION[name]
         or attrs["grib_parameter_id"] != spec["grib_parameter_id"]
@@ -379,7 +381,7 @@ def write_era(array, selection, name, values, errors):
 def ingest_arco(task, buffer, start_time, latitude_slice, longitude_slice, guard, config, manifest):
     path = guard.path(f"standardised/era5/{region(config).name}/single-levels.icechunk")
     repo = repository(path)
-    existing = already_committed(repo, task) if repo.lookup_branch("main") else None
+    existing = already_committed(repo, task, guard) if repo.lookup_branch("main") else None
     digest = verify_manifest(guard, manifest, task, existing[1] if existing else None)
     if existing:
         return existing[0]
@@ -560,7 +562,7 @@ def ingest_grib(task, path, guard, config, manifest):
     kind = task["payload"]["product"]
     store = guard.path(f"standardised/era5/{region(config).name}/{kind}-levels.icechunk")
     repo = repository(store)
-    existing = already_committed(repo, task) if repo.lookup_branch("main") else None
+    existing = already_committed(repo, task, guard) if repo.lookup_branch("main") else None
     digest = verify_manifest(guard, manifest, task, existing[1] if existing else None)
     if existing:
         return existing[0]
@@ -609,7 +611,7 @@ def ingest_grib(task, path, guard, config, manifest):
 
 def ingest_static(task, path, guard, config, manifest):
     repo = repository(guard.path(f"standardised/era5/{region(config).name}/static.icechunk"))
-    existing = already_committed(repo, task)
+    existing = already_committed(repo, task, guard)
     digest = verify_manifest(guard, manifest, task, existing[1] if existing else None)
     if existing:
         return existing[0]

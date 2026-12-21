@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import zarr
 
-from grid2100_data import weather
+from grid2100_data import storage, weather
 from grid2100_data.http import PermanentFailure
 from scripts import repair_era5_bitmap as repair
 
@@ -71,7 +71,7 @@ def test_bitmap_repair_is_exact_and_recovers_after_commit(tmp_path, monkeypatch)
     monkeypatch.setattr(repair, "SOURCE_SHA", hashlib.sha256(raw.read_bytes()).hexdigest())
     monkeypatch.setattr(weather, "decode_grib", lambda *_: (values, None))
     monkeypatch.setattr(
-        weather.ctypes, "CDLL", lambda *_a, **_kw: SimpleNamespace(syncfs=lambda _: 0)
+        storage.ctypes, "CDLL", lambda *_a, **_kw: SimpleNamespace(syncfs=lambda _: 0)
     )
     guard.fd = None
     values[0, 0, 0, 0, 0] = 283

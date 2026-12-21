@@ -318,7 +318,7 @@ def ingest_month(parts, guard, task, manifest, receipt, heartbeat, crop, expecte
     start = (month_start(year, month) - month_start(FIRST, 1)) // STEP
     window = slice(start, start + len(expected))
     repo = repository(guard.path(store(crop)))
-    previous = already_committed(repo, task)
+    previous = already_committed(repo, task, guard)
     if expected_snapshot:
         require(
             previous and previous[0] == expected_snapshot, "CAMS manifest has no matching snapshot"
@@ -326,6 +326,18 @@ def ingest_month(parts, guard, task, manifest, receipt, heartbeat, crop, expecte
     if previous:
         snapshot, marker = previous
         require(marker["source_sha256"] == receipt["sha256"], "Committed CAMS source has changed")
+        pinned = zarr.open_group(
+            repo.readonly_session(snapshot_id=snapshot).store, mode="r", use_consolidated=False
+        )
+        require(
+            marker["manifest"] == manifest and marker == dict(pinned["_ingest"][task["id"]].attrs),
+            "CAMS ingestion marker differs from pinned snapshot",
+        )
+        require(
+            pinned.attrs["grid2100_layout_version"]
+            == marker["validation"].get("layout_version", 1),
+            "CAMS validation differs from pinned layout",
+        )
         return snapshot, marker["validation"]
     session = repo.writable_session("main")
     group = zarr.open_group(session.store, mode="a", use_consolidated=False)
@@ -461,7 +473,18 @@ def acquire_cams(task, state, guard, config, heartbeat):
         require(s <= ts < tn <= n and w <= tw < te <= e, "CAMS tile outside selected crop")
     manifest = f"manifests/cams/{crop.name}/{task['id']}.json"
     output = guard.path(manifest)
-    prior = json.loads(output.read_text()) if output.exists() else None
+    prior = None
+    if output.exists():
+        prior = json.loads(output.read_text())
+        require(
+            isinstance(prior, dict) and prior.get("task_id") == task["id"],
+            "Invalid prior CAMS manifest",
+        )
+        if not tile:
+            require(
+                prior.get("icechunk_snapshot") and prior.get("icechunk_path") == store(crop),
+                "Invalid prior CAMS snapshot",
+            )
     record = dict(
         task_id=task["id"],
         provider="CAMS / Copernicus ADS",
@@ -473,7 +496,6 @@ def acquire_cams(task, state, guard, config, heartbeat):
         forecast_reference_time=None,
         licence="CC-BY-4.0",
         doi="10.24381/9ab61afa",
-        layout_version=prior["layout_version"] if prior else (1 if tile else precision.VERSION),
     )
     inputs = state.inputs(task["id"])
     if inputs:
@@ -498,12 +520,11 @@ def acquire_cams(task, state, guard, config, heartbeat):
         )
         record.update(request=req, request_id=job, source_path=relative, receipt=receipt)
         parts = [(path, req["area"])]
-    if prior:
-        require(all(prior.get(k) == v for k, v in record.items()), "Prior CAMS manifest differs")
     result = dict(bytes=receipt["bytes"], manifest=manifest)
     if tile:
         record.update(
-            validation="ZIP members and CRC checked. Grid and fields validated on assembly."
+            layout_version=1,
+            validation="ZIP members and CRC checked. Grid and fields validated on assembly.",
         )
     else:
         record.update(icechunk_path=store(crop))
@@ -517,8 +538,18 @@ def acquire_cams(task, state, guard, config, heartbeat):
             crop,
             prior["icechunk_snapshot"] if prior else None,
         )
-        record.update(icechunk_snapshot=snapshot, validation=validation)
+        # Layout 1 predates the version field in the ingestion marker.
+        record.update(
+            icechunk_snapshot=snapshot,
+            validation=validation,
+            layout_version=validation.get("layout_version", 1),
+        )
         result.update(icechunk_snapshot=snapshot)
-    if not prior:
+    if prior is None:
         atomic_json(output, dict(record, completed_at=utcnow()))
+    else:
+        require(
+            all(k in prior and prior[k] == v for k, v in record.items()),
+            "Prior CAMS manifest differs",
+        )
     return result

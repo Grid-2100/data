@@ -89,7 +89,7 @@ def repair(guard, config, apply):
 
     repo = icechunk.Repository.open(icechunk.local_filesystem_storage(str(guard.path(STORE))))
     path = guard.path(MANIFEST)
-    existing = already_committed(repo, TASK)
+    existing = already_committed(repo, TASK, guard)
     if existing and path.exists():
         manifest = json.loads(path.read_text())
         if manifest["icechunk_snapshot"] != existing[0] or manifest["supersedes"] != PARENT:

@@ -60,7 +60,7 @@ def main():
             path = guard.path("standardised/cams/4.6_rev2/pilot-shetland-2025-06.icechunk")
             repo = repository(path)
             task = dict(id="cams-shetland-2025-06-v4-6-rev2", kind="cams-pilot")
-            existing = already_committed(repo, task)
+            existing = already_committed(repo, task, guard)
             if existing:
                 evidence["icechunk_snapshot"] = existing[0]
                 evidence["archived_at"] = existing[1]["completed_at"]
