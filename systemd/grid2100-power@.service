@@ -1,0 +1,16 @@
+[Unit]
+Description=Grid 2100 GB electricity %i
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/dev/grid-2100
+ExecStart=%h/dev/grid-2100/.venv/bin/python -B -m grid2100_data.power %i
+TimeoutStartSec=45min
+UMask=0027
+NoNewPrivileges=yes
+Nice=10
+MemoryHigh=2G
+MemoryMax=3G
+CPUQuota=300%
+TasksMax=96
+IOWeight=50

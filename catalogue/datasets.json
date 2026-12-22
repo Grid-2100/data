@@ -2671,7 +2671,7 @@
     {
       "id": "pvlive-national-revisions",
       "stage": "raw",
-      "status": "proposed",
+      "status": "acquiring",
       "provider": "Sheffield Solar",
       "product": "PV_Live national estimates, observed revisions",
       "version": "API v4",
@@ -2689,9 +2689,9 @@
       "coverage": {
         "geography": "GB national estimate, GSP 0; excludes Solar BMUs",
         "temporal_resolution": "PT30M",
-        "receipt_history_start": null,
-        "polling_proposal": "PT5M",
-        "coverage_kind": "planned_live_collection"
+        "receipt_history_start": "2026-12-22",
+        "coverage_kind": "observed_live_captures",
+        "polling_interval": "PT5M"
       },
       "variables": [
         {
@@ -2716,21 +2716,30 @@
         "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
         "receipt_time": "Measure each receipt; earliest capture is first observed, not guaranteed first provider release."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/electricity/live/pvlive",
+          "format": "JSON gzip",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/live/pvlive",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
       "validation": {
-        "status": "one_endpoint_request_passed_no_collector",
-        "checked_at": "2026-12-20"
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
       }
     },
     {
       "id": "elexon-indo-revisions",
       "stage": "raw",
-      "status": "proposed",
+      "status": "acquiring",
       "provider": "Elexon Insights",
       "product": "Initial national demand INDO",
-      "version": null,
+      "version": "Insights API v1",
       "sources": [
-        "https://bmrs.elexon.co.uk/api-documentation/endpoint"
+        "https://bmrs.elexon.co.uk/api-documentation/endpoint",
+        "https://data.elexon.co.uk/bmrs/api/v1/datasets/INDO"
       ],
       "licence": {
         "identifier": "Elexon-BMRS-data-licence",
@@ -2742,8 +2751,9 @@
       "coverage": {
         "geography": "Great Britain",
         "temporal_resolution": "PT30M",
-        "receipt_history_start": null,
-        "coverage_kind": "planned_live_collection"
+        "receipt_history_start": "2026-12-22",
+        "coverage_kind": "observed_live_captures",
+        "polling_interval": "PT5M"
       },
       "variables": [
         {
@@ -2758,24 +2768,30 @@
         "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
         "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/electricity/live/indo",
+          "format": "JSON gzip",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/live/indo",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
       "validation": {
-        "status": "Insights_demand_endpoint_access_verified_only",
-        "checked_at": "2026-12-20",
-        "limitations": [
-          "Verify each endpoint query contract, publication fields, rate policy and revision retrieval before production."
-        ]
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
       }
     },
     {
       "id": "elexon-fuelinst",
       "stage": "raw",
-      "status": "proposed",
+      "status": "acquiring",
       "provider": "Elexon Insights",
       "product": "FUELINST instantaneous generation by fuel",
-      "version": null,
+      "version": "Insights API v1",
       "sources": [
-        "https://bmrs.elexon.co.uk/api-documentation/endpoint"
+        "https://bmrs.elexon.co.uk/api-documentation/endpoint",
+        "https://data.elexon.co.uk/bmrs/api/v1/datasets/FUELINST"
       ],
       "licence": {
         "identifier": "Elexon-BMRS-data-licence",
@@ -2787,8 +2803,9 @@
       "coverage": {
         "geography": "Great Britain",
         "temporal_resolution": "PT5M",
-        "receipt_history_start": null,
-        "coverage_kind": "planned_live_collection"
+        "receipt_history_start": "2026-12-22",
+        "coverage_kind": "observed_live_captures",
+        "polling_interval": "PT5M"
       },
       "variables": [
         {
@@ -2803,24 +2820,31 @@
         "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
         "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/electricity/live/fuelinst",
+          "format": "JSON gzip",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/live/fuelinst",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
       "validation": {
-        "status": "Insights_demand_endpoint_access_verified_only",
-        "checked_at": "2026-12-20",
-        "limitations": [
-          "Verify each endpoint query contract, publication fields, rate policy and revision retrieval before production."
-        ]
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
       }
     },
     {
       "id": "elexon-demand-forecast-vintages",
       "stage": "raw",
-      "status": "proposed",
+      "status": "acquiring",
       "provider": "Elexon Insights",
       "product": "NDF/TSDF demand forecasts",
-      "version": null,
+      "version": "Insights API v1",
       "sources": [
-        "https://bmrs.elexon.co.uk/api-documentation/endpoint"
+        "https://bmrs.elexon.co.uk/api-documentation/endpoint",
+        "https://data.elexon.co.uk/bmrs/api/v1/datasets/NDF",
+        "https://data.elexon.co.uk/bmrs/api/v1/datasets/TSDF"
       ],
       "licence": {
         "identifier": "Elexon-BMRS-data-licence",
@@ -2831,13 +2855,14 @@
       },
       "coverage": {
         "geography": "Great Britain",
-        "temporal_resolution": "provider-specific",
-        "receipt_history_start": null,
-        "coverage_kind": "planned_live_collection"
+        "temporal_resolution": "PT30M",
+        "receipt_history_start": "2026-12-22",
+        "coverage_kind": "observed_live_captures",
+        "polling_interval": "PT5M"
       },
       "variables": [
         {
-          "name": "forecast_demand",
+          "name": "demand",
           "units": "MW",
           "temporal_semantics": "Retain valid interval, publication time and every observed forecast revision."
         }
@@ -2848,13 +2873,24 @@
         "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
         "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/electricity/live/ndf",
+          "format": "JSON gzip",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/live/ndf",
+          "availability": "Check individual receipts and coverage before use."
+        },
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/electricity/live/tsdf",
+          "format": "JSON gzip",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/live/tsdf",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
       "validation": {
-        "status": "Insights_demand_endpoint_access_verified_only",
-        "checked_at": "2026-12-20",
-        "limitations": [
-          "Verify each endpoint query contract, publication fields, rate policy and revision retrieval before production."
-        ]
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
       }
     },
     {
@@ -3850,6 +3886,731 @@
         "decoded_dtype": "float32"
       },
       "source_cooperative": "review_required_before_publication"
+    },
+    {
+      "id": "pvlive-national-revisions-parquet",
+      "stage": "standardised",
+      "status": "acquiring",
+      "provider": "Sheffield Solar",
+      "product": "PV_Live national estimates, observed revisions",
+      "version": "API v4",
+      "sources": [
+        "https://api.pvlive.uk/pvlive/api/v4/gsp/0",
+        "https://api.solar.sheffield.ac.uk/pvlive/gdocs"
+      ],
+      "licence": {
+        "identifier": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, product/version, citation/DOI, licence link and modification statement.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-20"
+      },
+      "coverage": {
+        "geography": "GB national estimate, GSP 0; excludes Solar BMUs",
+        "temporal_resolution": "PT30M",
+        "receipt_history_start": "2026-12-22",
+        "coverage_kind": "observed_live_captures",
+        "polling_interval": "PT5M"
+      },
+      "variables": [
+        {
+          "name": "generation_mw",
+          "units": "MW",
+          "temporal_semantics": "Modelled half-hour estimate, interval-end timestamp."
+        },
+        {
+          "name": "updated_gmt",
+          "units": null,
+          "temporal_semantics": "Provider update timestamp; not a complete revision history."
+        },
+        {
+          "name": "capacity_mwp",
+          "units": "MWp",
+          "temporal_semantics": "Provider capacity estimate associated with a response."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "UTC valid time; retain interval bounds and native time encoding.",
+        "forecast_reference_time": "Preserve model initialisation and bulletin issue time separately where applicable; null for observations.",
+        "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
+        "receipt_time": "Measure each receipt; earliest capture is first observed, not guaranteed first provider release."
+      },
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/electricity/live/pvlive",
+          "format": "Parquet",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/live/pvlive",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
+      },
+      "parent_dataset": "pvlive-national-revisions"
+    },
+    {
+      "id": "elexon-indo-revisions-parquet",
+      "stage": "standardised",
+      "status": "acquiring",
+      "provider": "Elexon Insights",
+      "product": "Initial national demand INDO",
+      "version": "Insights API v1",
+      "sources": [
+        "https://bmrs.elexon.co.uk/api-documentation/endpoint",
+        "https://data.elexon.co.uk/bmrs/api/v1/datasets/INDO"
+      ],
+      "licence": {
+        "identifier": "Elexon-BMRS-data-licence",
+        "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
+        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-20"
+      },
+      "coverage": {
+        "geography": "Great Britain",
+        "temporal_resolution": "PT30M",
+        "receipt_history_start": "2026-12-22",
+        "coverage_kind": "observed_live_captures",
+        "polling_interval": "PT5M"
+      },
+      "variables": [
+        {
+          "name": "demand",
+          "units": "MW",
+          "temporal_semantics": "Provider-defined initial national demand for settlement interval; preserve definition and revisions."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "UTC valid time; retain interval bounds and native time encoding.",
+        "forecast_reference_time": "Preserve model initialisation and bulletin issue time separately where applicable; null for observations.",
+        "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
+        "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
+      },
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/electricity/live/indo",
+          "format": "Parquet",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/live/indo",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
+      },
+      "parent_dataset": "elexon-indo-revisions"
+    },
+    {
+      "id": "elexon-fuelinst-parquet",
+      "stage": "standardised",
+      "status": "acquiring",
+      "provider": "Elexon Insights",
+      "product": "FUELINST instantaneous generation by fuel",
+      "version": "Insights API v1",
+      "sources": [
+        "https://bmrs.elexon.co.uk/api-documentation/endpoint",
+        "https://data.elexon.co.uk/bmrs/api/v1/datasets/FUELINST"
+      ],
+      "licence": {
+        "identifier": "Elexon-BMRS-data-licence",
+        "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
+        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-20"
+      },
+      "coverage": {
+        "geography": "Great Britain",
+        "temporal_resolution": "PT5M",
+        "receipt_history_start": "2026-12-22",
+        "coverage_kind": "observed_live_captures",
+        "polling_interval": "PT5M"
+      },
+      "variables": [
+        {
+          "name": "generation",
+          "units": "MW",
+          "temporal_semantics": "Five-minute provider fuel-type observation, not a national-demand proxy."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "UTC valid time; retain interval bounds and native time encoding.",
+        "forecast_reference_time": "Preserve model initialisation and bulletin issue time separately where applicable; null for observations.",
+        "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
+        "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
+      },
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/electricity/live/fuelinst",
+          "format": "Parquet",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/live/fuelinst",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
+      },
+      "parent_dataset": "elexon-fuelinst"
+    },
+    {
+      "id": "elexon-demand-forecast-vintages-parquet",
+      "stage": "standardised",
+      "status": "acquiring",
+      "provider": "Elexon Insights",
+      "product": "NDF/TSDF demand forecasts",
+      "version": "Insights API v1",
+      "sources": [
+        "https://bmrs.elexon.co.uk/api-documentation/endpoint",
+        "https://data.elexon.co.uk/bmrs/api/v1/datasets/NDF",
+        "https://data.elexon.co.uk/bmrs/api/v1/datasets/TSDF"
+      ],
+      "licence": {
+        "identifier": "Elexon-BMRS-data-licence",
+        "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
+        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-20"
+      },
+      "coverage": {
+        "geography": "Great Britain",
+        "temporal_resolution": "PT30M",
+        "receipt_history_start": "2026-12-22",
+        "coverage_kind": "observed_live_captures",
+        "polling_interval": "PT5M"
+      },
+      "variables": [
+        {
+          "name": "demand",
+          "units": "MW",
+          "temporal_semantics": "Retain valid interval, publication time and every observed forecast revision."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "UTC valid time; retain interval bounds and native time encoding.",
+        "forecast_reference_time": "Preserve model initialisation and bulletin issue time separately where applicable; null for observations.",
+        "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
+        "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
+      },
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/electricity/live/ndf",
+          "format": "Parquet",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/live/ndf",
+          "availability": "Check individual receipts and coverage before use."
+        },
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/electricity/live/tsdf",
+          "format": "Parquet",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/live/tsdf",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
+      },
+      "parent_dataset": "elexon-demand-forecast-vintages"
+    },
+    {
+      "id": "neso-historic-demand",
+      "stage": "raw",
+      "provider": "NESO",
+      "product": "Historic Demand Data",
+      "version": "Snapshot initiated 2026-12-22",
+      "sources": [
+        "https://www.neso.energy/data-portal/historic-demand-data"
+      ],
+      "licence": {
+        "identifier": "NESO Open Data Licence",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "attribution": "Supported by National Energy SO Open Data",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "geography": "GB",
+        "temporal_resolution": "PT30M",
+        "first_date": "2001-01-01",
+        "last_date": "2026-12-01"
+      },
+      "variables": [
+        {
+          "name": "ND",
+          "units": "MW",
+          "temporal_semantics": "National demand, subject to revisions."
+        },
+        {
+          "name": "TSD",
+          "units": "MW",
+          "temporal_semantics": "Transmission system demand where published."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Local settlement date and period, converted to UTC bounds.",
+        "forecast_reference_time": "Unknown or inapplicable.",
+        "provider_publication_time": "Unknown unless explicitly supplied. Retain provider update fields separately.",
+        "receipt_time": "UTC transfer completion for each source file."
+      },
+      "status": "acquiring",
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/electricity/history/2026-12-22/neso/demand",
+          "format": "CSV",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/history/2026-12-22/neso/demand",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
+      }
+    },
+    {
+      "id": "neso-historic-demand-parquet",
+      "stage": "standardised",
+      "provider": "NESO",
+      "product": "Historic Demand Data",
+      "version": "Snapshot initiated 2026-12-22",
+      "sources": [
+        "https://www.neso.energy/data-portal/historic-demand-data"
+      ],
+      "licence": {
+        "identifier": "NESO Open Data Licence",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "attribution": "Supported by National Energy SO Open Data",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "geography": "GB",
+        "temporal_resolution": "PT30M",
+        "first_date": "2001-01-01",
+        "last_date": "2026-12-01"
+      },
+      "variables": [
+        {
+          "name": "ND",
+          "units": "MW",
+          "temporal_semantics": "National demand, subject to revisions."
+        },
+        {
+          "name": "TSD",
+          "units": "MW",
+          "temporal_semantics": "Transmission system demand where published."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Local settlement date and period, converted to UTC bounds.",
+        "forecast_reference_time": "Unknown or inapplicable.",
+        "provider_publication_time": "Unknown unless explicitly supplied. Retain provider update fields separately.",
+        "receipt_time": "UTC transfer completion for each source file."
+      },
+      "status": "acquiring",
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/electricity/history/2026-12-22/neso/demand",
+          "format": "Parquet",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/history/2026-12-22/neso/demand",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
+      },
+      "parent_dataset": "neso-historic-demand"
+    },
+    {
+      "id": "neso-gsp-geography",
+      "stage": "raw",
+      "provider": "NESO",
+      "product": "GIS Boundaries for GB Grid Supply Points",
+      "version": "Snapshot initiated 2026-12-22",
+      "sources": [
+        "https://www.neso.energy/data-portal/gis-boundaries-gb-grid-supply-points"
+      ],
+      "licence": {
+        "identifier": "NESO Open Data Licence",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "attribution": "Supported by National Energy SO Open Data",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "geography": "GB",
+        "releases": "20181031 through 20260209"
+      },
+      "variables": [
+        {
+          "name": "GSP regions",
+          "units": null,
+          "temporal_semantics": "Release-specific polygons and lookup."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Boundary edition. Check effective dates before joining.",
+        "forecast_reference_time": "Unknown or inapplicable.",
+        "provider_publication_time": "Unknown unless explicitly supplied. Retain provider update fields separately.",
+        "receipt_time": "UTC transfer completion for each source file."
+      },
+      "status": "acquiring",
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/electricity/history/2026-12-22/neso/boundaries",
+          "format": "ZIP, GeoJSON, CSV and TXT",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/history/2026-12-22/neso/boundaries",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
+      }
+    },
+    {
+      "id": "elexon-gp9",
+      "stage": "raw",
+      "provider": "Elexon",
+      "product": "Open Settlement Data GP9",
+      "version": "Snapshot initiated 2026-12-22",
+      "sources": [
+        "https://www.elexon.co.uk/bsc/data/open-settlement-data/"
+      ],
+      "licence": {
+        "identifier": null,
+        "url": null,
+        "attribution": "Retain provider, release identifier, source URL and modification history. Review before redistribution.",
+        "redistribution": "unknown",
+        "checked_at": null
+      },
+      "coverage": {
+        "geography": "GB GSPs",
+        "temporal_resolution": "PT30M",
+        "flow_years": [
+          2020,
+          2026
+        ]
+      },
+      "variables": [
+        {
+          "name": "Meter Volume",
+          "units": null,
+          "temporal_semantics": "Preserve native quantity, direction, estimate flag and settlement run."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Settlement date and period with separate flow run and aggregation dates.",
+        "forecast_reference_time": "Unknown or inapplicable.",
+        "provider_publication_time": "Unknown unless explicitly supplied. Retain provider update fields separately.",
+        "receipt_time": "UTC transfer completion for each source file."
+      },
+      "status": "acquiring",
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/electricity/history/2026-12-22/gp9",
+          "format": "ZIP with monthly CSVs",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/history/2026-12-22/gp9",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
+      }
+    },
+    {
+      "id": "elexon-gp9-parquet",
+      "stage": "standardised",
+      "provider": "Elexon",
+      "product": "Open Settlement Data GP9",
+      "version": "Snapshot initiated 2026-12-22",
+      "sources": [
+        "https://www.elexon.co.uk/bsc/data/open-settlement-data/"
+      ],
+      "licence": {
+        "identifier": null,
+        "url": null,
+        "attribution": "Retain provider, release identifier, source URL and modification history. Review before redistribution.",
+        "redistribution": "unknown",
+        "checked_at": null
+      },
+      "coverage": {
+        "geography": "GB GSPs",
+        "temporal_resolution": "PT30M",
+        "flow_years": [
+          2020,
+          2026
+        ]
+      },
+      "variables": [
+        {
+          "name": "Meter Volume",
+          "units": null,
+          "temporal_semantics": "Preserve native quantity, direction, estimate flag and settlement run."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Settlement date and period with separate flow run and aggregation dates.",
+        "forecast_reference_time": "Unknown or inapplicable.",
+        "provider_publication_time": "Unknown unless explicitly supplied. Retain provider update fields separately.",
+        "receipt_time": "UTC transfer completion for each source file."
+      },
+      "status": "acquiring",
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/electricity/history/2026-12-22/gp9",
+          "format": "Parquet",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/history/2026-12-22/gp9",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
+      },
+      "parent_dataset": "elexon-gp9"
+    },
+    {
+      "id": "pvlive-history",
+      "stage": "raw",
+      "provider": "Sheffield Solar",
+      "product": "PV_Live API v4 national, GSP and PES estimates",
+      "version": "Snapshot initiated 2026-12-22",
+      "sources": [
+        "https://api.pvlive.uk/pvlive/gdocs"
+      ],
+      "licence": {
+        "identifier": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, product/version, citation/DOI, licence link and modification statement.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-20"
+      },
+      "coverage": {
+        "geography": "GB, PES and GSP",
+        "temporal_resolution": "PT30M",
+        "national_start": "2013-01-01",
+        "regional_selection_start": "2014-01-01",
+        "end": "2026-12-22T12:00:00Z"
+      },
+      "variables": [
+        {
+          "name": "generation_mw",
+          "units": "MW",
+          "temporal_semantics": "Modelled half-hour estimate, interval-end timestamp."
+        },
+        {
+          "name": "updated_gmt",
+          "units": null,
+          "temporal_semantics": "Provider update timestamp; not a complete revision history."
+        },
+        {
+          "name": "capacity_mwp",
+          "units": "MWp",
+          "temporal_semantics": "Provider capacity estimate associated with a response."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "End of half-hour UTC, updated_gmt retained separately.",
+        "forecast_reference_time": "Unknown or inapplicable.",
+        "provider_publication_time": "Unknown unless explicitly supplied. Retain provider update fields separately.",
+        "receipt_time": "UTC transfer completion for each source file."
+      },
+      "status": "acquiring",
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/electricity/history/2026-12-22/pvlive/gsp",
+          "format": "JSON",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/history/2026-12-22/pvlive/gsp",
+          "availability": "Check individual receipts and coverage before use."
+        },
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/electricity/history/2026-12-22/pvlive/pes",
+          "format": "JSON",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/history/2026-12-22/pvlive/pes",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
+      }
+    },
+    {
+      "id": "pvlive-history-parquet",
+      "stage": "standardised",
+      "provider": "Sheffield Solar",
+      "product": "PV_Live API v4 national, GSP and PES estimates",
+      "version": "Snapshot initiated 2026-12-22",
+      "sources": [
+        "https://api.pvlive.uk/pvlive/gdocs"
+      ],
+      "licence": {
+        "identifier": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, product/version, citation/DOI, licence link and modification statement.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-20"
+      },
+      "coverage": {
+        "geography": "GB, PES and GSP",
+        "temporal_resolution": "PT30M",
+        "national_start": "2013-01-01",
+        "regional_selection_start": "2014-01-01",
+        "end": "2026-12-22T12:00:00Z"
+      },
+      "variables": [
+        {
+          "name": "generation_mw",
+          "units": "MW",
+          "temporal_semantics": "Modelled half-hour estimate, interval-end timestamp."
+        },
+        {
+          "name": "updated_gmt",
+          "units": null,
+          "temporal_semantics": "Provider update timestamp; not a complete revision history."
+        },
+        {
+          "name": "capacity_mwp",
+          "units": "MWp",
+          "temporal_semantics": "Provider capacity estimate associated with a response."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "End of half-hour UTC, updated_gmt retained separately.",
+        "forecast_reference_time": "Unknown or inapplicable.",
+        "provider_publication_time": "Unknown unless explicitly supplied. Retain provider update fields separately.",
+        "receipt_time": "UTC transfer completion for each source file."
+      },
+      "status": "acquiring",
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/electricity/history/2026-12-22/pvlive/gsp",
+          "format": "Parquet",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/history/2026-12-22/pvlive/gsp",
+          "availability": "Check individual receipts and coverage before use."
+        },
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/electricity/history/2026-12-22/pvlive/pes",
+          "format": "Parquet",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/history/2026-12-22/pvlive/pes",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
+      },
+      "parent_dataset": "pvlive-history"
+    },
+    {
+      "id": "sheffield-gsp-capacity",
+      "stage": "raw",
+      "provider": "Sheffield Solar",
+      "product": "GSP capacity releases",
+      "version": "Snapshot initiated 2026-12-22",
+      "sources": [
+        "https://api.pvlive.uk/capacity"
+      ],
+      "licence": {
+        "identifier": null,
+        "url": null,
+        "attribution": "Retain provider, release identifier, source URL and modification history. Review before redistribution.",
+        "redistribution": "unknown",
+        "checked_at": null
+      },
+      "coverage": {
+        "geography": "GB GSPs",
+        "editions": "20220713 through 20261106"
+      },
+      "variables": [
+        {
+          "name": "dc_capacity_mwp",
+          "units": "MWp",
+          "temporal_semantics": "Release totals and installation-month breakdowns."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Use release and boundary version plus installation month where available.",
+        "forecast_reference_time": "Unknown or inapplicable.",
+        "provider_publication_time": "Unknown unless explicitly supplied. Retain provider update fields separately.",
+        "receipt_time": "UTC transfer completion for each source file."
+      },
+      "status": "acquiring",
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/raw/electricity/history/2026-12-22/pvlive/capacity",
+          "format": "CSV gzip",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/history/2026-12-22/pvlive/capacity",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
+      }
+    },
+    {
+      "id": "sheffield-gsp-capacity-parquet",
+      "stage": "standardised",
+      "provider": "Sheffield Solar",
+      "product": "GSP capacity releases",
+      "version": "Snapshot initiated 2026-12-22",
+      "sources": [
+        "https://api.pvlive.uk/capacity"
+      ],
+      "licence": {
+        "identifier": null,
+        "url": null,
+        "attribution": "Retain provider, release identifier, source URL and modification history. Review before redistribution.",
+        "redistribution": "unknown",
+        "checked_at": null
+      },
+      "coverage": {
+        "geography": "GB GSPs",
+        "editions": "20220713 through 20261106"
+      },
+      "variables": [
+        {
+          "name": "dc_capacity_mwp",
+          "units": "MWp",
+          "temporal_semantics": "Release totals and installation-month breakdowns."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Use release and boundary version plus installation month where available.",
+        "forecast_reference_time": "Unknown or inapplicable.",
+        "provider_publication_time": "Unknown unless explicitly supplied. Retain provider update fields separately.",
+        "receipt_time": "UTC transfer completion for each source file."
+      },
+      "status": "acquiring",
+      "local_assets": [
+        {
+          "path": "/mnt/wd_18tb/data/grid-2100/standardised/electricity/history/2026-12-22/pvlive/capacity",
+          "format": "Parquet",
+          "manifests": "/mnt/wd_18tb/data/grid-2100/manifests/electricity/history/2026-12-22/pvlive/capacity",
+          "availability": "Check individual receipts and coverage before use."
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/datasets/electricity/README.md"
+      },
+      "parent_dataset": "sheffield-gsp-capacity"
     }
   ],
   "authorised_bulk_datasets": [

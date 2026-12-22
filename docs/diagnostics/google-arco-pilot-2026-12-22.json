@@ -1,0 +1,180 @@
+{
+  "completed_at": "2026-12-22T12:20:24.215204+00:00",
+  "source": "https://storage.googleapis.com/gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3/",
+  "metadata_sha256": "f67368a0229af193e3a4f9b2ebf8b2b0faf9f8661c8ea753c730810f23343562",
+  "cds_snapshot": "22S2ADSCQ211WCWTWXEG",
+  "region": "gb_large",
+  "start_utc": "2016-01-15",
+  "end_exclusive_utc": "2016-01-16",
+  "workers": 4,
+  "field_requests": 360,
+  "field_bytes": 596431890,
+  "field_seconds": 72.664,
+  "fields": {
+    "lcc": {
+      "name": "low_cloud_cover",
+      "google_units": "(0 - 1)",
+      "cds_units": "1",
+      "bytes": 65445702,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 64590,
+      "max_absolute_error": 7.62939453125e-06,
+      "mean_absolute_error": 3.797136827090349e-06
+    },
+    "mcc": {
+      "name": "medium_cloud_cover",
+      "google_units": "(0 - 1)",
+      "cds_units": "1",
+      "bytes": 53159621,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 59579,
+      "max_absolute_error": 7.62939453125e-06,
+      "mean_absolute_error": 3.2244665206222396e-06
+    },
+    "hcc": {
+      "name": "high_cloud_cover",
+      "google_units": "(0 - 1)",
+      "cds_units": "1",
+      "bytes": 42573645,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 30553,
+      "max_absolute_error": 7.62939453125e-06,
+      "mean_absolute_error": 1.4054212128202332e-06
+    },
+    "sf": {
+      "name": "snowfall",
+      "google_units": "m of water equivalent",
+      "cds_units": "m of water equivalent",
+      "bytes": 22056344,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 8323,
+      "max_absolute_error": 4.842877388000488e-08,
+      "mean_absolute_error": 3.135354098749352e-09
+    },
+    "sd": {
+      "name": "snow_depth",
+      "google_units": "m of water equivalent",
+      "cds_units": "m of water equivalent",
+      "bytes": 9411747,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 15800,
+      "max_absolute_error": 7.62939453125e-05,
+      "mean_absolute_error": 8.90260357553592e-06
+    },
+    "stl1": {
+      "name": "soil_temperature_level_1",
+      "google_units": "K",
+      "cds_units": "K",
+      "bytes": 55844137,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 66086,
+      "max_absolute_error": 0.000946044921875,
+      "mean_absolute_error": 0.00041466688585649694
+    },
+    "stl2": {
+      "name": "soil_temperature_level_2",
+      "google_units": "K",
+      "cds_units": "K",
+      "bytes": 55530017,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 65750,
+      "max_absolute_error": 0.00091552734375,
+      "mean_absolute_error": 0.00035176767314110775
+    },
+    "stl3": {
+      "name": "soil_temperature_level_3",
+      "google_units": "K",
+      "cds_units": "K",
+      "bytes": 54891324,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 65767,
+      "max_absolute_error": 0.00079345703125,
+      "mean_absolute_error": 0.0003463577388371305
+    },
+    "stl4": {
+      "name": "soil_temperature_level_4",
+      "google_units": "K",
+      "cds_units": "K",
+      "bytes": 55514128,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 65918,
+      "max_absolute_error": 0.0008544921875,
+      "mean_absolute_error": 0.0003637466838653075
+    },
+    "swvl1": {
+      "name": "volumetric_soil_water_layer_1",
+      "google_units": "m**3 m**-3",
+      "cds_units": "m3 m-3",
+      "bytes": 29045170,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 67276,
+      "max_absolute_error": 5.9604644775390625e-06,
+      "mean_absolute_error": 2.7513201223975195e-06
+    },
+    "swvl2": {
+      "name": "volumetric_soil_water_layer_2",
+      "google_units": "m**3 m**-3",
+      "cds_units": "m3 m-3",
+      "bytes": 28650006,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 67269,
+      "max_absolute_error": 5.8710575103759766e-06,
+      "mean_absolute_error": 2.5500764487066652e-06
+    },
+    "swvl3": {
+      "name": "volumetric_soil_water_layer_3",
+      "google_units": "m**3 m**-3",
+      "cds_units": "m3 m-3",
+      "bytes": 28834940,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 67259,
+      "max_absolute_error": 5.930662155151367e-06,
+      "mean_absolute_error": 2.758904314304985e-06
+    },
+    "swvl4": {
+      "name": "volumetric_soil_water_layer_4",
+      "google_units": "m**3 m**-3",
+      "cds_units": "m3 m-3",
+      "bytes": 23910103,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 23329,
+      "max_absolute_error": 5.781650543212891e-06,
+      "mean_absolute_error": 1.0041815499358424e-06
+    },
+    "ssrdc": {
+      "name": "surface_solar_radiation_downward_clear_sky",
+      "google_units": "J m**-2",
+      "cds_units": "J m-2",
+      "bytes": 35633121,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 67270,
+      "max_absolute_error": 34.75,
+      "mean_absolute_error": 6.185682189542484
+    },
+    "cdir": {
+      "name": "clear_sky_direct_solar_radiation_at_surface",
+      "google_units": "J m**-2",
+      "cds_units": "J m-2",
+      "bytes": 35931885,
+      "compared": 67320,
+      "missing_mask_changes": 0,
+      "changed": 67262,
+      "max_absolute_error": 32.75,
+      "mean_absolute_error": 5.688086749851456
+    }
+  }
+}

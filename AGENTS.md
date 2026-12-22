@@ -19,8 +19,10 @@ Read `README.md`, `docs/operations.md`, `docs/repository-structure.md` and
   ERA5 and the public OCF UK PV snapshot on 20 December 2026. Pilot ECMWF ARCO
   first. Systemd services for these acquisitions are authorised. ENS reuse is on
   hold. Jack subsequently approved the full CAMS GB gridded 2005–2025 history.
-  Its separate systemd service shares the Copernicus lock with ERA5. Live
-  electricity collectors have not been authorised to start.
+  Its separate systemd service shares the Copernicus lock with ERA5.
+  On 22 December Jack approved live electricity collection, the public backfill and
+  a bounded Google ARCO pilot. The separate power timers must leave ERA5 and CAMS
+  running. Check docs/datasets/electricity/README.md and the operations guide.
 - Save reusable gridded weather arrays in tidy Icechunk stores with documented
   chunking, coordinates, units, source revisions and acquisition manifests.
   Jack clarified that tabular UK PV should retain its sensible upstream Parquet

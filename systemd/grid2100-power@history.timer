@@ -1,0 +1,10 @@
+[Unit]
+Description=Resume the Grid 2100 public electricity backfill
+
+[Timer]
+OnStartupSec=1min
+OnUnitInactiveSec=1min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

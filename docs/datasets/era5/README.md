@@ -99,3 +99,31 @@ For the original, wider `gb-surroundings` store only, use snapshot `59Z1WFNDH8AD
 900 hPa geopotential values in our converter after identifying a collision
 with a numeric placeholder. The original GRIB retained the correct values.
 See the [verification record](../../downloader-review-2026-12-20.md).
+
+## Google ARCO comparison on 22 December 2026
+
+The [pilot](../../../scripts/pilot_google_arco.py) reads the 15 single-level
+fields we obtain from CDS alongside the 18 ECMWF ARCO fields. It checks
+[Google's global hourly archive](https://github.com/google-research/arco-era5)
+against unrounded CDS snapshot `22S2ADSCQ211WCWTWXEG` for 15 January 2016
+UTC. The Google time coordinate uses hours since **1900**, including hours
+before the archive's valid coverage. The pilot verifies coordinates, time
+labels and dimension order, crops each global field in memory, then discards it.
+It uses anonymous HTTPS without a billing project.
+
+Across 1,009,800 cell comparisons, the missing masks agreed. Values differed
+slightly. Maximum absolute differences included 0.00095 K in soil temperature,
+0.00000763 in cloud fraction, 0.0000763 m water equivalent in snow depth and
+34.75 J/m² in hourly clear-sky radiation (under 0.01 W/m² as a mean flux).
+See the [per-field results](../../diagnostics/google-arco-pilot-2026-12-22.json).
+This is a winter sample of one day, with no pressure-level comparison.
+
+Four concurrent readers fetched 360 field chunks totalling 596,431,890 bytes
+in 72.664 seconds. Each contains 721 × 1,440 cells, of which we keep 51 × 55.
+At that rate, 9,100 days in the 299 pending 2001–2025 single-level requests
+would take about 7.7 days and transfer 4.94 TiB across 3,276,000 field requests.
+This excludes the separate 33-field 2026 selection, pressure levels, retries,
+archive writes and seasonal variation. It is
+network traffic, not storage. Google is a plausible fallback for selected
+delayed fields. Keep the existing CDS acquisition in place pending a separate
+decision on provenance, scientific tolerances and provider load.

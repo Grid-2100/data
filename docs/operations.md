@@ -1,16 +1,18 @@
 # Unattended acquisition and recovery
 
 Deployed 20 December 2026. This supersedes the pre-implementation status in the
-original acquisition assessment. The authorised backfills are ERA5, CAMS GB and the
-pinned public OCF UK PV snapshot. ENS reuse and live collection remain on hold.
+original acquisition assessment. The authorised acquisitions include ERA5, CAMS GB,
+the pinned public OCF UK PV snapshot and public GB electricity data. ENS reuse remains on hold.
 See the [adversarial reviews and recovery checks](downloader-review-2026-12-20.md).
 
 ## Running work
 
-Status checked 21 December 2026. Use the status command below for live progress.
+Status checked 22 December 2026. Use the status command below for live progress.
 
 | Lane | Work | Deployment status |
 | --- | --- | --- |
+| Electricity live | PV_Live national, INDO, FUELINST, NDF, TSDF | Five-minute timer from 22 December. |
+| Electricity history | NESO demand and GSP geography, Elexon GP9, Sheffield Solar estimates and capacity | [Fixed snapshot and coverage notes](datasets/electricity/README.md). |
 | ERA5 | 360 ECMWF ARCO tiles; 624 monthly CDS selections and one static selection | Running on `gb_large`. All three original GRIBs reused. See [SST masks](datasets/era5/README.md#sea-surface-temperature-over-land). |
 | PV | 263 pinned Hugging Face files | Complete: 6,249,299,834 bytes (5.82 GiB). |
 | CAMS pilot | June 2025, small Shetland box, all eight radiation fields | Validated and saved separately. |
@@ -71,14 +73,22 @@ Paths below are relative to `/mnt/wd_18tb/data/grid-2100`:
 raw/
   ecmwf/era5/{single,pressure,static}/YEAR/MONTH/<task-id>.grib
   ecmwf/era5-arco/assessment-2026-12-20/  # selected original objects
+  electricity/live/<feed>/YYYY/MM/DD/<time>.json.gz
+  electricity/history/<snapshot-date>/{index,neso,gp9,pvlive}/
   ocf/uk-pv/02f17566e1b1a56dc8fd25cfabec67f065066e07/
   cams/solar-radiation/4.6_rev2/gb_large/YEAR/MM.zip  # direct monthly download
   cams/solar-radiation/4.6_rev2/pilot-shetland-2025-06/provider-response.zip
 standardised/
+  electricity/live/<feed>/YYYY/MM/DD.parquet
+  electricity/history/<snapshot-date>/neso/demand/YEAR.parquet
+  electricity/history/<snapshot-date>/gp9/<flow-year>/YYYYMM.parquet
+  electricity/history/<snapshot-date>/pvlive/{gsp,pes}/<id>/YEAR.parquet
+  electricity/history/<snapshot-date>/pvlive/capacity/<release>.parquet
   era5/gb_large/{single-levels,pressure-levels,static}.icechunk/
   cams/4.6_rev2/gb_large.icechunk/
   cams/4.6_rev2/pilot-shetland-2025-06.icechunk/
 manifests/
+  electricity/{live,history}/
   era5/<task-id>.json
   uk-pv/<task-id>.json
   uk-pv/receipts/<task-id>.json
@@ -294,6 +304,54 @@ On this workstation, the earlier ERA5 crop remains available separately.
 The `inputs` table links ERA5 tasks to verified source files. Superseded
 tasks are excluded from scheduling. Do not rerun installation to inspect
 this existing deployment.
+
+## Electricity timers
+
+The [electricity guide](datasets/electricity/README.md) explains coverage,
+revisions and joins. These two workers use public endpoints without keys.
+They share mount checks, write confinement, space accounting and the local
+SQLite queue with weather. Each worker owns its own lock. Each holds a
+reservation while active (512 MiB live, 16 GiB history). The public Sheffield
+API has one request in flight across the two workers. The historical worker
+waits at least two seconds between successful Sheffield requests and honours
+provider cooldowns. Elexon Insights and Elexon settlement files have separate
+hosts. A failed live feed leaves the others running.
+
+For a fresh installation, set the verified archive and state paths in
+`~/.config/grid-2100/storage.toml`, create both roots and use the isolated
+environment. The systemd template expects `~/dev/grid-2100`. The main installer
+copies the units. For an electricity-only deployment install the units directly.
+Enable user lingering if the workstation must run while logged out.
+
+```bash
+install -d ~/.config/systemd/user
+install -m 644 systemd/grid2100-power@* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now grid2100-power@live.timer grid2100-power@history.timer
+systemctl --user start --no-block grid2100-power@live.service grid2100-power@history.service
+systemctl --user list-timers 'grid2100-power*'
+journalctl --user -u grid2100-power@live.service -u grid2100-power@history.service -n 20
+.venv/bin/grid2100 status
+```
+
+Check `health-power-live` for the UTC time and errors of the last poll.
+A persistent calendar timer catches a missed run. Each compressed response
+has a request window, receipt time and SHA-256 of the uncompressed bytes.
+Pending live conversions replay before the next poll. Failed validation leaves
+the response and a manifest for investigation. The daily Parquet is replaced
+atomically, so retain or pin a copy for exact replay of an in-progress day.
+
+The history timer runs one batch at startup and resumes one minute after each
+batch. It pins its first half-hour cutoff in
+`manifests/electricity/history/snapshot.json`. Resource indexes are archived
+before expansion. A batch handles at most 90 assets, ending after one GP9 ZIP.
+A crash requeues running history tasks under the lane lock. Complete sources
+are reverified locally and each converted GP9 month has a checksum checkpoint.
+After five failures the item is blocked for inspection and explicit
+`grid2100 retry TASK_ID`. A completed snapshot does no further downloads.
+It does not discover new settlement releases, boundary changes or corrections.
+Use the live queue for progress while a batch is running. Leave the weather
+services and their state alone when updating the power workers.
 
 ## CAMS verification and retirement
 

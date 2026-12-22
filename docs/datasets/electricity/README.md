@@ -1,0 +1,93 @@
+# GB electricity observations and vintages
+
+The first live captures were made on 22 December 2026 at 12:13 UTC. Historical
+files are a separate snapshot. Its directory date identifies when the backfill
+was started. Each file has its own actual receipt time.
+
+## What the series mean
+
+| Dataset | Time and identity | Use |
+| --- | --- | --- |
+| [NESO Historic Demand Data](https://www.neso.energy/data-portal/historic-demand-data) | GB settlement date and period, converted to half-hour UTC intervals | National demand (ND) and transmission system demand (TSD) in MW. Preserve all other columns, including any forecast/actual flag. |
+| [Elexon GP9](https://www.elexon.co.uk/bsc/data/open-settlement-data/) | GSP, group, settlement date and period, flow run date, settlement run type, CDCA run and aggregation date | Individual GSP meter volumes. Preserve estimate and import/export indicators and every run. |
+| [PV_Live](https://api.pvlive.uk/pvlive/gdocs) | Half-hour **ending** at datetime_gmt, with updated_gmt where supplied | Estimated embedded PV generation in MW, installed and effective capacity, site counts and uncertainty fields where provided. National GSP 0 excludes Solar BMUs. |
+| [Elexon Insights](https://developer.data.elexon.co.uk/) | UTC startTime and publishTime, retaining settlement labels, fuel or boundary | INDO initial national demand, FUELINST instantaneous five-minute generation by fuel, NDF and TSDF half-hour demand forecasts in MW. |
+
+Keep valid time, forecast issue time, provider publication time and receipt time
+separate. Issue time is unknown unless explicitly supplied. Elexon publication
+and Sheffield update timestamps have different meanings. Do not use either
+as a substitute for local receipt time. GP9 run dates have day precision.
+Check volume units and direction conventions before deriving net MW. Selecting
+one run and mapping its GSP to a region are separate research decisions.
+Do not sum settlement revisions, or sum forecast boundaries to estimate GB demand.
+
+## Coverage checks on 22 December 2026
+
+- The 26 annual NESO CSVs gave 454,368 distinct half-hours from 1 January 2001
+  through 1 December 2026, with no missing ND, gaps or duplicates. NESO publishes
+  this series about 21 days in arrears and makes retrospective corrections.
+  The 2023 CSV uses two-digit years. Local midnight in Europe/London plus
+  elapsed half-hours in UTC handles 46- and 50-period days.
+- The national PV_Live snapshot has 244,969 distinct half-hour end labels from
+  1 January 2013 00:00 to 22 December 2026 12:00 UTC, with no gaps or missing
+  generation. Earlier national probes were empty. Regional probes for GSP 1
+  and PES 10 found 2014 data and empty 2013 responses. The backfill requests
+  2014 onwards for 334 GSP regions and 14 PES regions. The 2014 and 2026
+  conversions for both sample regions had no gaps or duplicates through their
+  cutoffs (17,520 and 17,065 half-hours respectively). Check each manifest
+  for empty results, gaps and duplicate labels. A missing interval is unknown.
+- The seven published GP9 ZIPs are organised by flow year (2020–2026).
+  The first ZIP includes settlements going back to 5 May 2018. Coverage of
+  those early settlements can be sparse. The date of the earliest row alone
+  establishes neither continuous coverage nor availability of all runs.
+- The [NESO boundary releases](https://www.neso.energy/data-portal/gis-boundaries-gb-grid-supply-points),
+  lookup and changelog stay in provider formats. Retain PV_Live GSP and PES lists
+  with the snapshot. Sheffield can recalculate historical series on newer
+  boundaries. Its guide identifies the 20260209 boundary edition as of June
+  2026. IDs can represent aggregates. Check each vintage before joining.
+- The [capacity archive](https://api.pvlive.uk/capacity) selection covers GSP
+  totals and monthly breakdowns, including system size when published.
+  The 20240903 and 20241210 releases share a filename. An edition prefix
+  disambiguates a filename from another release. CSV fields stay as strings
+  in these tables to accommodate changing schemas. Cast within each edition.
+
+## Point-in-time use
+
+Every five minutes we fetch national PV_Live over 48 hours (30 days once per
+UTC day) and Elexon publications with one hour of overlap. Elexon catch-up
+is bounded to 23 hours per feed. The first poll after a long outage can leave
+a gap. A five-minute poll can miss intermediate revisions. **First observed**
+means the earliest local receipt we can prove. Historical backfills never
+reconstruct a lost vintage.
+
+The daily Parquet files retain the first receipt of each distinct row per UTC
+receipt day. Use the earliest receipt across days for identical rows. For exact
+poll membership, including a return to a previous value, read the compressed
+JSON captures. In a forecast replay filter by receipt at or before the cutoff
+before selecting a version. For example, to inspect national PV vintages at a
+particular cutoff on the first day, run the following from the isolated environment.
+
+```python
+from datetime import UTC, datetime
+from pathlib import Path
+import polars as pl
+
+root = Path("/mnt/wd_18tb/data/grid-2100/standardised/electricity")
+cutoff = datetime(2026, 12, 22, 12, 20, tzinfo=UTC)
+seen = (
+    pl.scan_parquet(root / "live/pvlive/2026/12/22.parquet")
+    .filter(pl.col("received_at") <= cutoff)
+    .sort("received_at")
+    .unique(subset=["gsp_id", "interval_end"], keep="last")
+    .sort("interval_end")
+    .collect()
+)
+```
+
+The original provider licences apply. Credit Sheffield Solar under
+[CC BY 4.0](https://www.solar.sheffield.ac.uk/pvlive/), retain the
+[Elexon BMRS attribution](https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/)
+for Insights and include “Supported by National Energy SO Open Data” for
+[NESO](https://www.neso.energy/data-portal/neso-open-licence). Check GP9,
+capacity files and third-party geodata separately before any redistribution.
+Nothing is automatically published.

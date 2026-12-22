@@ -55,14 +55,15 @@ inspection/provenance records, never in operational Grid 2100 configuration.
     ecmwf/era5-static/<edition>/<selection>/
     cams/solar-radiation/4.6_rev2/gb_large/2005/01.zip
     ocf/uk-pv/<hf-commit>/                # preserve upstream relative filenames
-    pvlive/national/receipt_date=YYYY-MM-DD/
-    elexon/<endpoint>/receipt_date=YYYY-MM-DD/
+    electricity/live/<feed>/YYYY/MM/DD/
+    electricity/history/<snapshot-date>/{index,neso,gp9,pvlive}/
     forecast-availability/<provider>/receipt_date=YYYY-MM-DD/
   standardised/
     era5/<selection>/<conversion-version>.icechunk/
     cams/4.6_rev2/gb_large.icechunk/
     uk-pv/<hf-commit>/<conversion-version>/  # Parquet
-    live/<product>/<conversion-version>/   # revision-preserving Parquet
+    electricity/live/<feed>/YYYY/MM/DD.parquet
+    electricity/history/<snapshot-date>/{neso,gp9,pvlive}/
     nwp/<provider>/<product>/<grid>/<version>.icechunk/
   derived/                              # transformations with explicit parents
   experiments/                          # no experiments created in this phase

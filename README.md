@@ -26,8 +26,8 @@ validating and maintaining reusable research datasets.
 - **Keep archives current.** Aim to use one resumable process for backfills,
   newly released data and revisions. Isolate failed tasks where safe, keep gaps
   visible, respect provider limits and pause writes when storage is unsafe.
-  Today's workers resume fixed backfills. Discovery and revision tracking are
-  future work.
+  The live electricity timer preserves observed revisions. Historical backfills
+  currently use fixed selections.
 - **Make the tools easy to run independently.** Aim for small, testable Python
   commands, per-provider setup, configurable paths and optional scheduling.
   The current systemd installation is specific to Jack's workstation.
@@ -68,6 +68,7 @@ The [runbook](docs/operations.md#operation) covers seeding and recovery.
 | --- | --- | --- |
 | ERA5 | Hourly, 0.25°, 51 × 55 centres in `gb_large` | [Coverage, SST masks and GRIB correction](docs/datasets/era5/README.md) |
 | CAMS solar radiation | 15 minutes, 0.1°, 125 × 135 centres in `gb_large` | [Missing intervals, masks and recent data](docs/datasets/cams/README.md) |
+| GB electricity | Live Sheffield and Elexon vintages, NESO demand, GSP flows, regional PV and capacity | [Coverage, revisions and settlement times](docs/datasets/electricity/README.md) |
 | OCF UK PV | Five- and thirty-minute series from individual systems | [Snapshot, units and quality flags](docs/datasets/uk-pv/README.md) |
 
 ERA5 includes irradiance. We prefer CAMS for future solar experiments where available.
@@ -97,6 +98,15 @@ blocked tasks. An enabled timer can be waiting on an issue that needs review.
 ```bash
 .venv/bin/grid2100 status
 journalctl --user -u grid2100-era5.service -u grid2100-cams.service -n 20 --no-pager
+```
+
+For public electricity on a configured workstation, run one poll or one
+bounded history batch with the commands below. See [electricity
+timers](docs/operations.md#electricity-timers) for unattended operation.
+
+```bash
+.venv/bin/python -B -m grid2100_data.power live
+.venv/bin/python -B -m grid2100_data.power history
 ```
 
 Acquisition does not depend on Codex, SSH, the laptop or ChatGPT.
