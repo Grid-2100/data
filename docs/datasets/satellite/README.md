@@ -1,5 +1,9 @@
 # Satellite imagery for gb_large
 
+The [2001–2020 extension assessment](../../diagnostics/meteosat-2001-2020.md)
+compares CEDA infrared images, Data Tailor, native scan lines and local
+cropping. This earlier history has not been queued.
+
 ## Running archive
 
 The [EUMETView worker](../../../src/grid2100_data/eumetview.py) started

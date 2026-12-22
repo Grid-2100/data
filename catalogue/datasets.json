@@ -7101,6 +7101,94 @@
         "acquisition_authorised": true,
         "evidence": "docs/datasets/der/README.md"
       }
+    },
+    {
+      "id": "ceda-meteosat-regional",
+      "stage": "raw",
+      "status": "proposed",
+      "provider": "CEDA / EUMETSAT",
+      "product": "Meteosat-7 D2 regional infrared",
+      "version": "Historical archive, checked 2026-12-22",
+      "sources": [
+        "https://catalogue.ceda.ac.uk/uuid/ddf5fb73ff82b3f0c34eedb8e0c32a1a/"
+      ],
+      "licence": {
+        "identifier": "OGL v3.0 as listed by CEDA",
+        "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+        "attribution": "Use CEDA dataset citation, EUMETSAT source year and credit. Identify changes. Review embedded third-party content.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "gb_large",
+        "coverage_kind": "Target subset only. Decoded 2001 and 2003 samples. Framing changes and baked-in coasts. Directory extends beyond catalogue end date.",
+        "period": "2001-01-01 through 2003-08-26",
+        "format": "JPEG",
+        "temporal_resolution": "PT30M"
+      },
+      "variables": [
+        {
+          "name": "thermal_infrared_display",
+          "units": null,
+          "temporal_semantics": "Legacy slot label. Verify relation to scan interval."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Nominal slot. Preserve day rollover and observation uncertainty.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown.",
+        "receipt_time": "Record workstation UTC if acquired."
+      },
+      "local_assets": [],
+      "validation": {
+        "status": "sample_only",
+        "evidence": "docs/diagnostics/meteosat-2001-2020.md",
+        "acquisition_authorised": false
+      }
+    },
+    {
+      "id": "ceda-meteosat-disc",
+      "stage": "raw",
+      "status": "proposed",
+      "provider": "CEDA / EUMETSAT",
+      "product": "Meteosat-7 full-disc infrared",
+      "version": "Historical archive, checked 2026-12-22",
+      "sources": [
+        "https://catalogue.ceda.ac.uk/uuid/5e6ce2c345f04c3ba27cb21c1363cad8/"
+      ],
+      "licence": {
+        "identifier": "OGL v3.0 as listed by CEDA",
+        "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+        "attribution": "Use CEDA dataset citation, EUMETSAT source year and credit. Identify changes. Review embedded third-party content.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "gb_large",
+        "coverage_kind": "Target subset only. Decoded June 2004 sample. Catalogue lists 60 N. Verify northern crop before use.",
+        "period": "2003-08-27 through 2004-01-18 with overlap into 2006",
+        "format": "GIF",
+        "temporal_resolution": "PT30M"
+      },
+      "variables": [
+        {
+          "name": "thermal_infrared_display",
+          "units": null,
+          "temporal_semantics": "Legacy slot label. Verify relation to scan interval."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Nominal slot. Preserve day rollover and observation uncertainty.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown.",
+        "receipt_time": "Record workstation UTC if acquired."
+      },
+      "local_assets": [],
+      "validation": {
+        "status": "sample_only",
+        "evidence": "docs/diagnostics/meteosat-2001-2020.md",
+        "acquisition_authorised": false
+      }
     }
   ],
   "authorised_bulk_datasets": [

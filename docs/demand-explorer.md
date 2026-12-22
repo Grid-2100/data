@@ -51,6 +51,9 @@ the data pipeline. The explorer is future work.
   Leave gaps visible and label daily polar mosaics separately. A visible
   channel going dark at night says nothing about cloud cover. Satellite
   brightness is distinct from CAMS energy accumulated over a quarter-hour.
+  The [proposed pre-2020 extension](diagnostics/meteosat-2001-2020.md)
+  changes instruments and map layouts. Early images include coastline
+  overlays. Check Shetland coverage and scan labels before comparison.
 
 ## Licence and attribution register
 
