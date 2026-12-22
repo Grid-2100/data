@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh Grid 2100 EUMETView imagery and continue backfill every five minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00 UTC
+AccuracySec=5s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -77,7 +77,8 @@
     "era5-pressure-levels-region",
     "era5-static-region",
     "ocf-uk-pv",
-    "cams-gridded-solar-gb"
+    "cams-gridded-solar-gb",
+    "eumetview-gb-large"
   ],
   "cams_bulk_enabled": true,
   "ens_reuse_enabled": false,

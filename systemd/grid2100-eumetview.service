@@ -1,0 +1,15 @@
+[Unit]
+Description=Grid 2100 Meteosat historical and latest JPEGs
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/dev/grid-2100
+ExecStart=%h/dev/grid-2100/.venv-eumetview/bin/python -B -m grid2100_data.eumetview
+TimeoutStartSec=8min
+UMask=0027
+NoNewPrivileges=yes
+Nice=10
+MemoryMax=1G
+CPUQuota=150%
+TasksMax=96
+IOWeight=50

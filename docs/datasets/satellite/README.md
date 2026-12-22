@@ -1,13 +1,65 @@
 # Satellite imagery for gb_large
 
-The only local imagery is a two-day EUMETView pilot for 49–61.5° N,
-10° W–3.5° E. Other products remain feasibility estimates. No satellite
-backfill, recurring job or public release is authorised.
+## Running archive
+
+The [EUMETView worker](../../../src/grid2100_data/eumetview.py) started
+on 22 December 2026 for 49–61.5° N, 10° W–3.5° E. It requests every
+advertised time slot for the five explorer layers below, including night
+and overlap. These are rendered WMS maps. Scientific channel archives,
+other thematic products and polar imagery remain proposals.
+
+| Product | WMS layer | First date | Step |
+| --- | --- | --- | --- |
+| FCI GeoColour | `mtg_fd:rgb_geocolour` | 2024-09-23 | 10 minutes |
+| SEVIRI European HRV | `msg_fes:rgb_eview` | 2022-03-29 | 15 minutes |
+| SEVIRI thermal infrared | `msg_fes:ir108` | 2020-09-01 | 15 minutes |
+| SEVIRI natural colour | `msg_fes:rgb_natural` | 2020-09-01 | 15 minutes |
+| SEVIRI rapid natural colour | `msg_rss:rgb_natural_nrt` | 2020-08-01 | 5 minutes |
+
+The starts match [WMS metadata](https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetCapabilities)
+and we verified midnight and noon on each first date. Both midnight
+natural-colour examples had very low contrast. Visible images at night
+can be dark over the whole box. Keep a quality flag and use infrared
+for interpretation. We keep the 15-minute natural colour series for
+the period before HRV and as a separate comparison when rapid scans
+are interrupted. A common clock label does not guarantee the satellites
+sampled the same ground point simultaneously.
+
+The initial queue covered 9,494 layer-days including the open UTC day,
+or about 1.40 million nominal slots. At one request every 1.5 seconds
+with four minutes of work per five-minute cycle this is roughly a month.
+At the mixed pilot mean of 114 kB a frame it would take about 149 GiB
+before index and filesystem overhead. Missing slots, darker night images,
+different product mixes, rate limits and retries will change both figures.
+
+Each [timer run](../../operations.md#eumetview-timer) checks for newly
+advertised frames, starting with recent days and moving backwards.
+The JPEGs use the same 900 × 1,477 Web Mercator crop as the pilot.
+Read `manifests/eumetsat/eumetview/gb_large/<layer>/YYYY/MM/DD.json`
+(replace the colon with a hyphen). The `slots` map is keyed by requested
+UTC time. Use the recorded archive-relative path, including for the 242
+verified pilot files referenced in place. Identical JPEGs within a layer
+and day may share one path. Each slot keeps its own receipt time.
+The single provider JPEG is also the browser-ready file.
+
+On 22 December we interrupted and restarted the production worker during
+the first backfill. An independent check of 459 indexed slots including
+the pilot found 441 distinct files, 50,583,920 bytes in total. All matched
+their time labels and checksums. The 23 low-contrast slots are flagged.
+The offline tests also interrupt writes before and after image rename.
+
+An absent key means unchecked. A gap records no match or the time of a
+rejected substitution. Recheck gaps in recent days after two hours and
+make a final check once the day has been closed for 24 hours. Older
+historical gaps and images already accepted are not routinely revisited
+for upstream changes. A day may complete with recorded gaps. Unexpected
+headers, decoding failures and integrity errors are separate task failures.
+Never infer solar irradiance directly from these colour values.
 
 ## EUMETView pilot
 
 On 22 December 2026 we requested [Storm Éowyn](https://www.metoffice.gov.uk/about-us/news-and-media/media-centre/weather-and-climate-news/2025/storm-eowyn-brings-90mph-winds-as-it-starts-to-impact-the-uk)
-and a summer solstice day. The [fixed pilot](../../../scripts/pilot_eumetview.py)
+and a summer solstice day. The [original pilot](https://github.com/Grid-2100/data/blob/bff17d6/scripts/pilot_eumetview.py)
 uses WMS 1.3.0, EPSG:3857 and a 900 × 1,477 JPEG. Its bounding box is the
 exact Web Mercator projection of the edges of `gb_large`. The 15-minute
 sequence uses European HRV RGB from 09:00 to 16:00 UTC in January and
@@ -55,12 +107,10 @@ image was decoded and checked for dimensions and near-uniform brightness.
 
 ### One stored image per frame
 
-Retain the original WMS JPEG. The only copies on the archive are under
+The original pilot JPEGs remain under
 `raw/eumetsat/eumetview/gb_large/pilot-2026-12-22/YYYY-MM-DD/HHMM-<layer>.jpg`
-with matching JSON receipts under `manifests/`. On a configured workstation
-`uv run --no-sync --with pillow python -B scripts/pilot_eumetview.py`
-uses a temporary dependency overlay. Re-running verifies existing hashes
-and requests missing slots again. Code and summaries live in Git.
+with matching JSON receipts under `manifests/`. The running archive supersedes
+the pilot script. Code and summaries live in Git.
 
 For an eventual viewer, publish each licensed JPEG once with a small
 daily index of times, layers, URLs, bounds, gaps, credit and content hashes.

@@ -17,6 +17,7 @@ Status checked 22 December 2026. Use the status command below for live progress.
 | PV | 263 pinned Hugging Face files | Complete: 6,249,299,834 bytes (5.82 GiB). |
 | CAMS pilot | June 2025, small Shetland box, all eight radiation fields | Validated and saved separately. |
 | CAMS GB | 252 months, January 2005 through December 2025 | Full `gb_large` monthly downloads restarted on 21 December. See [known gaps](datasets/cams/README.md#known-gaps-in-the-original-central-selection). |
+| EUMETView | Five rendered Meteosat layers | [History and current frames](datasets/satellite/README.md) under a separate five-minute user timer. |
 
 The ERA5 queue covers 2001-01-01 through **2026-12-14 23:00 UTC**, a fixed initial
 backfill cutoff. It does not yet add new days or reconcile later ERA5T revisions.
@@ -71,6 +72,7 @@ Paths below are relative to `/mnt/wd_18tb/data/grid-2100`:
 
 ```text
 raw/
+  eumetsat/eumetview/gb_large/<layer>/YYYY/MM/DD/HHMM.jpg
   ecmwf/era5/{single,pressure,static}/YEAR/MONTH/<task-id>.grib
   ecmwf/era5-arco/assessment-2026-12-20/  # selected original objects
   electricity/live/<feed>/YYYY/MM/DD/<time>.{json,csv}.gz
@@ -97,6 +99,7 @@ standardised/
   cams/4.6_rev2/gb_large.icechunk/
   cams/4.6_rev2/pilot-shetland-2025-06.icechunk/
 manifests/
+  eumetsat/eumetview/gb_large/<layer>/YYYY/MM/DD.json
   electricity/{live,history}/
   {gas,calendar}/history/
   era5/<task-id>.json
@@ -314,6 +317,40 @@ On this workstation, the earlier ERA5 crop remains available separately.
 The `inputs` table links ERA5 tasks to verified source files. Superseded
 tasks are excluded from scheduling. Do not rerun installation to inspect
 this existing deployment.
+
+## EUMETView timer
+
+On the configured Ubuntu workstation use the [satellite worker](../src/grid2100_data/eumetview.py)
+with a separate environment so Pillow installation cannot change other
+running collectors. The historical and ongoing jobs are the same process.
+The timer persists over logout with user lingering enabled.
+
+```bash
+UV_PROJECT_ENVIRONMENT=.venv-eumetview uv sync --locked --extra satellite
+install -d ~/.config/systemd/user
+install -m 644 systemd/grid2100-eumetview.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now grid2100-eumetview.timer
+systemctl --user start --no-block grid2100-eumetview.service
+```
+
+Stop both satellite units before upgrades. A manual batch runs with
+`.venv-eumetview/bin/python -B -m grid2100_data.eumetview`. Each invocation
+reserves 512 MiB, checks the archive identity and shared budget, and
+limits the work loop to four minutes with one request at a time. A
+five-minute timer checks for new work. systemd reports `activating`
+while a oneshot batch runs. Other workers remain independent.
+
+Use `.venv/bin/python -B scripts/health.py --json` for progress. EUMETView
+counts tasks by **layer and UTC day**. Layer counts reflect the last
+checkpoint per task. A finished task can include gaps. Inspect the
+[daily index](datasets/satellite/README.md#running-archive) for exact slots.
+Recent errors appear in `journalctl --user -u grid2100-eumetview.service`.
+An upstream cooldown applies across the worker. A persistent validation
+failure blocks only its own task after five attempts. Inspect the issue,
+then use `grid2100 retry TASK_ID`. A pending receipt lets the next run
+finish the JPEG rename or index update after interruption. Never remove
+a pilot JPEG, pending receipt or index to force a retry.
 
 ## Electricity timers
 

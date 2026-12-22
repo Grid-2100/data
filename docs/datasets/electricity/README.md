@@ -50,6 +50,12 @@ Do not sum settlement revisions, or sum forecast boundaries to estimate GB deman
   The 20240903 and 20241210 releases share a filename. An edition prefix
   disambiguates a filename from another release. CSV fields stay as strings
   in these tables to accommodate changing schemas. Cast within each edition.
+  The [PV_Live guide](https://api.solar.sheffield.ac.uk/pvlive/gdocs) describes
+  installed DC MWp and degradation-adjusted effective capacity. Keep both
+  separate from inverter AC ratings, export limits and metered power. The
+  November 2026 release also lists smaller-area and partly aggregated site
+  files outside our selection. See [DER matching and overlap](../../der-registers.md)
+  before combining Sheffield estimates with register data.
 
 ## Comparing NESO columns in the historical explorer
 

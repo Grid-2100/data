@@ -68,9 +68,10 @@ The [runbook](docs/operations.md#operation) covers seeding and recovery.
 | --- | --- | --- |
 | ERA5 | Hourly, 0.25°, 51 × 55 centres in `gb_large` | [Coverage, SST masks and GRIB correction](docs/datasets/era5/README.md) |
 | CAMS solar radiation | 15 minutes, 0.1°, 125 × 135 centres in `gb_large` | [Missing intervals, masks and recent data](docs/datasets/cams/README.md) |
-| Satellite imagery | Two-day EUMETView JPEG pilot for `gb_large`. Other archives proposed | [Pilot, storage and reuse](docs/datasets/satellite/README.md) |
+| Satellite imagery | EUMETView historical and ongoing SEVIRI and FCI maps, 5–15 minutes, original JPEGs | [Coverage, storage and reuse](docs/datasets/satellite/README.md) |
 | Prices and calendars | Day-ahead prices, market indices, imbalance, Agile, gas, school holidays and COVID policies | [Availability, interpretation and licences](docs/prices-and-calendars.md) |
 | GB electricity | Live Sheffield and Elexon vintages, NESO demand, GSP flows, regional PV and capacity | [Coverage, revisions and settlement times](docs/datasets/electricity/README.md) |
+| Distributed energy resources | Feasibility study for a historical GB register and map | [Sources and matching](docs/der-registers.md) · [National ECR coverage check](docs/diagnostics/der-ecr-2026-12-22.md) |
 | OCF UK PV | Five- and thirty-minute series from individual systems | [Snapshot, units and quality flags](docs/datasets/uk-pv/README.md) |
 
 ERA5 includes irradiance. We prefer CAMS for future solar experiments where available.
@@ -122,6 +123,8 @@ heartbeats without contacting any providers.
 Acquisition does not depend on Codex, SSH, the laptop or ChatGPT.
 See the [downloader review](docs/downloader-review-2026-12-20.md) for recovery
 tests and the acquisition plan for assessments of Google ARCO and Dynamical.org.
+For Meteosat, [install the satellite timer](docs/operations.md#eumetview-timer)
+to collect new images while filling the historical archive.
 
 ## Development and diagnostics
 

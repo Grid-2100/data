@@ -21,6 +21,9 @@ dependencies = [
   "zarr>=3",
 ]
 
+[project.optional-dependencies]
+satellite = ["pillow>=13"]
+
 [project.scripts]
 grid2100 = "grid2100_data.__main__:main"
 

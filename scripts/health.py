@@ -13,6 +13,7 @@ from grid2100_data.storage import load_config
 MAX_MINUTES = {
     "era5": 150,
     "cams": 150,
+    "eumetview": 20,
     "pv": 90,
     "power-live": 15,
     "power-history": 60,
@@ -32,6 +33,14 @@ def report(root, now):
             counts[lane][status] += n
             if status == "pending" and retry:
                 counts[lane]["retrying"] += n
+        imagery = [
+            dict(layer=layer, images=images or 0, gaps=gaps or 0, latest=latest)
+            for layer, images, gaps, latest in db.execute("""
+              SELECT json_extract(payload,'$.layer'), SUM(json_extract(result,'$.images')),
+                     SUM(json_extract(result,'$.gaps')), MAX(json_extract(result,'$.latest'))
+              FROM tasks WHERE lane='eumetview' GROUP BY 1 ORDER BY 1
+            """)
+        ]
     files = {
         p.stem.removeprefix("health-"): json.loads(p.read_text())
         for p in root.glob("health-*.json")
@@ -57,7 +66,7 @@ def report(root, now):
             flags.append(phase)
         if not complete and (age is None or age > MAX_MINUTES.get(lane, 60)):
             flags.append("check heartbeat")
-        yield dict(
+        row = dict(
             lane=lane,
             phase=phase,
             minutes=age,
@@ -67,6 +76,9 @@ def report(root, now):
             blocked=blocked,
             attention=flags,
         )
+        if lane == "eumetview":
+            row["layers"] = imagery
+        yield row
 
 
 def main():

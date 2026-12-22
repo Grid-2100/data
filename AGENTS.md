@@ -28,6 +28,11 @@ Read `README.md`, `docs/operations.md`, `docs/repository-structure.md` and
   Read docs/prices-and-calendars.md and check scripts/health.py before changes.
   New series workers use separate systemd timers. No external monitoring or
   SaaS billing has been authorised.
+- On 22 December Jack approved the full historical and continuing EUMETView
+  JPEG collection for gb_large. See docs/datasets/satellite/README.md. Use
+  grid2100-eumetview.timer and the dedicated .venv-eumetview environment.
+  Keep original JPEGs once and preserve pilot paths referenced by daily indexes.
+  Polar satellite imagery and DER registers are research proposals only.
 - Save reusable gridded weather arrays in tidy Icechunk stores with documented
   chunking, coordinates, units, source revisions and acquisition manifests.
   Jack clarified that tabular UK PV should retain its sensible upstream Parquet

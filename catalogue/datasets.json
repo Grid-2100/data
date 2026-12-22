@@ -5689,10 +5689,10 @@
     {
       "id": "eumetview-gb-large",
       "stage": "raw",
-      "status": "available",
+      "status": "acquiring",
       "provider": "EUMETSAT",
-      "product": "Meteosat rendered WMS layers, two-day pilot",
-      "version": "WMS 1.3.0, pilot-2026-12-22",
+      "product": "Meteosat SEVIRI and FCI rendered WMS maps",
+      "version": "EUMETView WMS 1.3.0, 900 × 1477 Web Mercator, acquisition from 2026-12-22",
       "sources": [
         "https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetCapabilities"
       ],
@@ -5714,64 +5714,142 @@
           49,
           3.5
         ],
-        "coverage_kind": "pilot only, local JPEG receipts by day and layer",
-        "temporal_resolution": "15-minute primary sequence, hourly FCI comparison and six 5-minute rapid scans per day",
-        "dates_utc": [
-          "2025-01-24",
-          "2025-06-21"
-        ],
+        "coverage_kind": "Ongoing acquisition. Read daily slot indexes for actual coverage, substitutions and gaps.",
+        "temporal_resolution": "5, 10 or 15 minutes by layer",
         "crs": "EPSG:3857",
         "shape_yx": [
           1477,
           900
-        ]
+        ],
+        "layers": {
+          "mtg_fd:rgb_geocolour": {
+            "first_advertised_date": "2024-09-23",
+            "step_minutes": 10
+          },
+          "msg_fes:rgb_eview": {
+            "first_advertised_date": "2022-03-29",
+            "step_minutes": 15
+          },
+          "msg_fes:ir108": {
+            "first_advertised_date": "2020-09-01",
+            "step_minutes": 15
+          },
+          "msg_rss:rgb_natural_nrt": {
+            "first_advertised_date": "2020-08-01",
+            "step_minutes": 5
+          },
+          "msg_fes:rgb_natural": {
+            "first_advertised_date": "2020-09-01",
+            "step_minutes": 15
+          }
+        }
       },
       "variables": [
         {
+          "name": "mtg_fd:rgb_geocolour",
+          "units": null,
+          "temporal_semantics": "Provider-selected map time matches requested UTC time. Nighttime lights are static."
+        },
+        {
           "name": "msg_fes:rgb_eview",
           "units": null,
-          "temporal_semantics": "Rendered image at the provider-selected UTC map time. See receipts for individual requests."
+          "temporal_semantics": "Provider-selected map time matches requested UTC time."
         },
         {
           "name": "msg_fes:ir108",
           "units": null,
-          "temporal_semantics": "Rendered image at the provider-selected UTC map time. See receipts for individual requests."
+          "temporal_semantics": "Provider-selected map time matches requested UTC time."
         },
         {
           "name": "msg_rss:rgb_natural_nrt",
           "units": null,
-          "temporal_semantics": "Rendered image at the provider-selected UTC map time. See receipts for individual requests."
+          "temporal_semantics": "Provider-selected map time matches requested UTC time."
         },
         {
-          "name": "mtg_fd:rgb_geocolour",
+          "name": "msg_fes:rgb_natural",
           "units": null,
-          "temporal_semantics": "Rendered image at the provider-selected UTC map time. See receipts for individual requests. Nighttime lights are a static background."
+          "temporal_semantics": "Provider-selected map time matches requested UTC time."
         }
       ],
       "time_semantics": {
         "valid_time": "Exact provider-selected map time checked against requested time. Pixel observation times unknown.",
         "forecast_reference_time": "Not applicable.",
         "provider_publication_time": "Unknown unless explicitly supplied.",
-        "receipt_time": "UTC after receiving the response body."
+        "receipt_time": "Workstation UTC after the response body arrived. Pilot references preserve original receipts."
       },
       "local_assets": [
         {
           "root": "archive_root",
-          "path": "raw/eumetsat/eumetview/gb_large/pilot-2026-12-22",
-          "format": "JPEG",
-          "manifests": "manifests/eumetsat/eumetview/gb_large/pilot-2026-12-22"
+          "path": "raw/eumetsat/eumetview/gb_large",
+          "format": "Original JPEG",
+          "manifests": "manifests/eumetsat/eumetview/gb_large/<layer>/YYYY/MM/DD.json",
+          "selection": "Use each slot's path, including references into pilot-2026-12-22."
         }
       ],
       "validation": {
-        "status": "two_day_pilot",
-        "verified_jpegs": 242,
-        "jpeg_bytes": 28628297,
-        "primary_slots_verified": 192,
-        "missing_comparisons": "No match for the ten hourly FCI GeoColour requests at 00:00 through 09:00 UTC on 2025-01-24.",
+        "status": "acquiring",
         "checked_at": "2026-12-22",
+        "bulk_authorised": true,
         "evidence": "docs/datasets/satellite/README.md",
-        "pilot_authorised": true,
-        "bulk_authorised": false
+        "start_checks": "Exact midnight and noon frames decoded on each first advertised date.",
+        "pilot": {
+          "dates_utc": [
+            "2025-01-24",
+            "2025-06-21"
+          ],
+          "verified_jpegs": 242,
+          "jpeg_bytes": 28628297,
+          "primary_slots_verified": 192,
+          "missing_comparisons": "No match for the ten hourly FCI GeoColour requests at 00:00 through 09:00 UTC on 2025-01-24."
+        }
+      }
+    },
+    {
+      "id": "npg-national-ecr",
+      "stage": "raw",
+      "status": "proposed",
+      "provider": "Northern Powergrid and contributing DNOs",
+      "product": "National Embedded Capacity Register",
+      "version": "Portal processing date 2026-11-30",
+      "sources": [
+        "https://northernpowergrid.opendatasoft.com/explore/dataset/ecr_manual_combine_test/"
+      ],
+      "licence": {
+        "identifier": "Northern Powergrid Open Data Licence v1.0",
+        "url": "https://northernpowergrid.opendatasoft.com/p/opendatalicence/",
+        "attribution": "Retain each contributing DNO and source. Check third-party terms before reuse.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "GB",
+        "coverage_kind": "DNO registers, connected and accepted projects. Incomplete site and capacity coverage.",
+        "temporal_resolution": "Monthly register snapshots"
+      },
+      "variables": [
+        {
+          "name": "already_connected_registered_capacity_mw",
+          "units": "MW",
+          "temporal_semantics": "Connected registered capacity in this edition. Inverter rating unknown."
+        },
+        {
+          "name": "maximum_export_capacity_mw",
+          "units": "MW",
+          "temporal_semantics": "Export limit in this edition. May be shared by multiple units."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Preserve snapshot date, connection date and planned events separately.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown. Portal processing time recorded separately.",
+        "receipt_time": "Record actual UTC receipt if acquired."
+      },
+      "local_assets": [],
+      "validation": {
+        "status": "metadata_and_aggregate_counts_only",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/diagnostics/der-ecr-2026-12-22.md",
+        "acquisition_authorised": false
       }
     },
     {
@@ -5850,7 +5928,8 @@
     "era5-pressure-levels-region",
     "era5-static-region",
     "ocf-uk-pv",
-    "cams-gridded-solar-gb"
+    "cams-gridded-solar-gb",
+    "eumetview-gb-large"
   ],
   "operational_runbook": "docs/operations.md",
   "updated_at": "2026-12-20T20:07:30.190845+00:00"
