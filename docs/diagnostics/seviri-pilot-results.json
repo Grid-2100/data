@@ -1,0 +1,252 @@
+{
+  "collection": "EO:EUM:DAT:MSG:HRSEVIRI",
+  "chain": {
+    "product": "HRSEVIRI",
+    "format": "geotiff",
+    "projection": "geographic",
+    "roi": {
+      "NSWE": [
+        61.75,
+        48.75,
+        -10.25,
+        3.75
+      ]
+    },
+    "filter": {
+      "bands": [
+        "channel_9"
+      ]
+    }
+  },
+  "format": "Float32 EPSG:4326 GeoTIFF",
+  "shape_yx": [
+    215,
+    231
+  ],
+  "native_bytes": 271175723,
+  "range_offsets": [
+    0,
+    67108864,
+    67110912
+  ],
+  "probe_size_bytes": 4096,
+  "gb_missing_note": "Counts within unpadded gb_large, null for the first scan where only total valid pixels were checked.",
+  "scans": [
+    {
+      "product": "MSG1-SEVI-MSG15-0201-NA-20040205001237.172000000Z-NA",
+      "range_seconds": [
+        2.068,
+        1.307,
+        2.062
+      ],
+      "submit_s": 3.31,
+      "reported_processing_s": 21,
+      "ready_s": 25.769,
+      "transfer_s": 0.668,
+      "cycle_s": 28.154,
+      "received_at": "2026-12-22T20:43:15.478625+00:00",
+      "tiff_bytes": 88468,
+      "valid_pixels": 49565,
+      "gb_centres": null,
+      "gb_missing": null
+    },
+    {
+      "product": "MSG1-SEVI-MSG15-0201-NA-20050621121240.747000000Z-NA",
+      "range_seconds": [
+        0.449,
+        3.357,
+        1.231
+      ],
+      "submit_s": 4.084,
+      "reported_processing_s": 24,
+      "ready_s": 29.576,
+      "transfer_s": 0.803,
+      "cycle_s": 31.871,
+      "received_at": "2026-12-22T20:44:04.608505+00:00",
+      "tiff_bytes": 89944,
+      "valid_pixels": 49565,
+      "gb_centres": 46161,
+      "gb_missing": 0
+    },
+    {
+      "product": "MSG1-SEVI-MSG15-0201-NA-20061009162742.291000000Z-NA",
+      "range_seconds": [
+        0.536,
+        2.769,
+        2.946
+      ],
+      "submit_s": 1.628,
+      "reported_processing_s": 17,
+      "ready_s": 22.075,
+      "transfer_s": 1.663,
+      "cycle_s": 25.936,
+      "received_at": "2026-12-22T20:44:29.843156+00:00",
+      "tiff_bytes": 68496,
+      "valid_pixels": 49565,
+      "gb_centres": 46161,
+      "gb_missing": 0
+    },
+    {
+      "product": "MSG2-SEVI-MSG15-0201-NA-20080115124242.236000000Z-NA",
+      "range_seconds": [
+        1.748,
+        1.084,
+        2.598
+      ],
+      "submit_s": 2.863,
+      "reported_processing_s": 20,
+      "ready_s": 27.042,
+      "transfer_s": 0.588,
+      "cycle_s": 28.524,
+      "received_at": "2026-12-22T20:44:59.676150+00:00",
+      "tiff_bytes": 82864,
+      "valid_pixels": 49565,
+      "gb_centres": 46161,
+      "gb_missing": 0
+    },
+    {
+      "product": "MSG2-SEVI-MSG15-0100-NA-20090617012742.113000000Z-NA",
+      "range_seconds": [
+        1.125,
+        1.531,
+        6.469
+      ],
+      "submit_s": 2.221,
+      "reported_processing_s": 14,
+      "ready_s": 18.501,
+      "transfer_s": 1.599,
+      "cycle_s": 22.305,
+      "received_at": "2026-12-22T20:45:20.673939+00:00",
+      "tiff_bytes": 85454,
+      "valid_pixels": 49565,
+      "gb_centres": 46161,
+      "gb_missing": 0
+    },
+    {
+      "product": "MSG2-SEVI-MSG15-0100-NA-20110413065741.709000000Z-NA",
+      "range_seconds": [
+        1.722,
+        1.732,
+        1.371
+      ],
+      "submit_s": 2.66,
+      "reported_processing_s": 30,
+      "ready_s": 36.635,
+      "transfer_s": 3.441,
+      "cycle_s": 41.865,
+      "received_at": "2026-12-22T20:46:02.959395+00:00",
+      "tiff_bytes": 85554,
+      "valid_pixels": 49565,
+      "gb_centres": 46161,
+      "gb_missing": 0
+    },
+    {
+      "product": "MSG3-SEVI-MSG15-0100-NA-20130120182744.960000000Z-NA",
+      "range_seconds": [
+        5.478,
+        1.098,
+        4.071
+      ],
+      "submit_s": 2.865,
+      "reported_processing_s": 21,
+      "ready_s": 25.158,
+      "transfer_s": 2.947,
+      "cycle_s": 29.42,
+      "received_at": "2026-12-22T20:46:32.856909+00:00",
+      "tiff_bytes": 75080,
+      "valid_pixels": 49565,
+      "gb_centres": 46161,
+      "gb_missing": 0
+    },
+    {
+      "product": "MSG3-SEVI-MSG15-0100-NA-20150621121241.297000000Z-NA",
+      "range_seconds": [
+        1.46,
+        1.052,
+        6.694
+      ],
+      "submit_s": 2.777,
+      "reported_processing_s": 38,
+      "ready_s": 44.121,
+      "transfer_s": 1.021,
+      "cycle_s": 46.959,
+      "received_at": "2026-12-22T20:47:19.320014+00:00",
+      "tiff_bytes": 83802,
+      "valid_pixels": 49565,
+      "gb_centres": 46161,
+      "gb_missing": 0
+    },
+    {
+      "product": "MSG3-SEVI-MSG15-0100-NA-20170927001239.944000000Z-NA",
+      "range_seconds": [
+        0.716,
+        1.314,
+        2.56
+      ],
+      "submit_s": 1.803,
+      "reported_processing_s": 21,
+      "ready_s": 26.374,
+      "transfer_s": 2.19,
+      "cycle_s": 29.858,
+      "received_at": "2026-12-22T20:47:49.703012+00:00",
+      "tiff_bytes": 87990,
+      "valid_pixels": 49565,
+      "gb_centres": 46161,
+      "gb_missing": 0
+    },
+    {
+      "product": "MSG4-SEVI-MSG15-0100-NA-20180702125744.281000000Z-NA",
+      "range_seconds": [
+        0.602,
+        4.977,
+        2.421
+      ],
+      "submit_s": 2.331,
+      "reported_processing_s": 18,
+      "ready_s": 23.368,
+      "transfer_s": 1.6,
+      "cycle_s": 26.842,
+      "received_at": "2026-12-22T20:48:15.971387+00:00",
+      "tiff_bytes": 77758,
+      "valid_pixels": 49565,
+      "gb_centres": 46161,
+      "gb_missing": 0
+    },
+    {
+      "product": "MSG4-SEVI-MSG15-0100-NA-20190115001242.742000000Z-NA",
+      "range_seconds": [
+        0.928,
+        1.379,
+        4.328
+      ],
+      "submit_s": 4.239,
+      "reported_processing_s": 17,
+      "ready_s": 25.73,
+      "transfer_s": 2.329,
+      "cycle_s": 30.115,
+      "received_at": "2026-12-22T20:48:45.908044+00:00",
+      "tiff_bytes": 78326,
+      "valid_pixels": 49565,
+      "gb_centres": 46161,
+      "gb_missing": 0
+    },
+    {
+      "product": "MSG4-SEVI-MSG15-0100-NA-20200831235742.505000000Z-NA",
+      "range_seconds": [
+        2.476,
+        1.728,
+        32.928
+      ],
+      "submit_s": 2.852,
+      "reported_processing_s": 18,
+      "ready_s": 23.09,
+      "transfer_s": 2.182,
+      "cycle_s": 25.963,
+      "received_at": "2026-12-22T20:49:13.239777+00:00",
+      "tiff_bytes": 75710,
+      "valid_pixels": 49565,
+      "gb_centres": 46161,
+      "gb_missing": 0
+    }
+  ]
+}

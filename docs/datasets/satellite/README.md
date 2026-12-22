@@ -280,11 +280,13 @@ disc and 45,299–50,388 for rapid scan. Sample dates were 2005-09-18
 (full only), 2010-03-15, 2017-06-15, 2025-12-15 and 2026-06-21.
 FCI normal had 767,164 on 2025-12-15, high resolution 798,183–813,942
 across the last two dates. MVIRI estimates use a few night and midday
-examples only. No transfer rates were measured.
+examples only. These discovery estimates predate the
+[12-scan transport pilot](../../diagnostics/meteosat-2001-2020.md#twelve-scan-pilot-22-december-2026).
 
 Data Store spatial searches select intersecting products. Do not infer
-that they crop the pixels. Before a scientific backfill, check Data Tailor
-support for the exact service, native grid, HRV and band selection.
+that they crop the pixels. Data Tailor successfully produced padded
+geographic IR10.8 GeoTIFFs for the pilot. Check native grid, HRV and
+other bands independently before a scientific backfill.
 The hosted service allows three concurrent jobs and 20 GB workspace.
 Even at a hypothetical 10–60 seconds per scan across three workers,
 839,000 jobs would take 32–194 days. Compare against local cropping,

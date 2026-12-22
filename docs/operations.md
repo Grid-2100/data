@@ -258,6 +258,22 @@ systemctl --user start grid2100-era5.timer grid2100-era5.service
 
 Use `grid2100-cams` in the same commands to pause and resume CAMS.
 
+For planned reboots, finish interactive pilots first. Check live receipts
+in the health files. A convenient window is just after the five-minute
+power poll completes at :05, :15, :25, :35, :45 or :55 UTC. The next
+price poll is then about eight minutes away. A missed poll can lose
+first-release observations even when a later fetch covers the same period.
+Prefer a time when the Copernicus workers are waiting on known remote
+jobs. Avoid submissions in progress, migrations and storage maintenance.
+Use a normal shutdown sequence. Confirm that remote access will return
+or have local access available.
+
+After startup, check the archive mount, user timers and fresh heartbeats
+with the commands above and `scripts/health.py`. The ERA5 and CAMS timers
+include a two-minute boot delay. Check both live feeds after their next
+scheduled runs. Preserve outstanding provider IDs and let queue recovery
+reconnect before intervening.
+
 Network/429/5xx errors receive exponential backoff, jitter and up to six attempts.
 A missing object, an incomplete GRIB, a failed provider task or repeated
 truncation/checksum failures quarantine the affected task. Other independent

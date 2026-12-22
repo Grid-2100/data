@@ -119,6 +119,9 @@ def test_geo_validation():
                 out.write(np.arange(280 * 260, dtype="uint16").reshape(260, 280), 1)
             return f.read()
 
-    assert pilot.check_tiff(sample(61.75))["valid_pixels"] == 280 * 260
+    result = pilot.check_tiff(sample(61.75))
+    assert result["valid_pixels"] == 280 * 260
+    assert result["gb_centres"] == 270 * 250
+    assert result["gb_missing"] == 0
     with pytest.raises(pilot.PilotError):
         pilot.check_tiff(sample(60.0))

@@ -133,12 +133,22 @@ def check_tiff(body):
         values = pixels.compressed()
         if not values.size or not np.isfinite(values).all() or values.min() == values.max():
             raise PilotError("Invalid pixels")
+        # Count missing cell centres inside the requested footprint separately
+        # from resampling artefacts in the quarter-degree padding.
+        rows, cols = np.indices(ds.shape)
+        x, y = cols + 0.5, rows + 0.5
+        t = ds.transform
+        lon, lat = t.a * x + t.b * y + t.c, t.d * x + t.e * y + t.f
+        inside = (lon >= -10) & (lon <= 3.5) & (lat >= 49) & (lat <= 61.5)
+        missing = np.ma.getmaskarray(pixels) & inside
         return dict(
             shape=list(ds.shape),
             bounds=list(ds.bounds),
             dtype=ds.dtypes[0],
             crs=str(ds.crs),
             valid_pixels=int(values.size),
+            gb_centres=int(inside.sum()),
+            gb_missing=int(missing.sum()),
             bytes=len(body),
             sha256=hashlib.sha256(body).hexdigest(),
         )

@@ -5545,7 +5545,7 @@
           49,
           3.5
         ],
-        "coverage_kind": "target only, metadata checked",
+        "coverage_kind": "Pilot only. Three scans per platform. No local image archive.",
         "advertised_start": "2004-01-19",
         "temporal_resolution": "PT15M"
       },
@@ -5569,10 +5569,13 @@
       },
       "local_assets": [],
       "validation": {
-        "status": "metadata_only",
+        "status": "transport_pilot",
         "checked_at": "2026-12-22",
-        "evidence": "docs/datasets/satellite/README.md",
-        "acquisition_authorised": false
+        "evidence": "docs/diagnostics/meteosat-2001-2020.md",
+        "pilot_authorised": true,
+        "bulk_authorised": false,
+        "native_range_checks": 12,
+        "tailor_crops_verified": 12
       }
     },
     {
