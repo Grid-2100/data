@@ -68,7 +68,7 @@ The [runbook](docs/operations.md#operation) covers seeding and recovery.
 | --- | --- | --- |
 | ERA5 | Hourly, 0.25°, 51 × 55 centres in `gb_large` | [Coverage, SST masks and GRIB correction](docs/datasets/era5/README.md) |
 | CAMS solar radiation | 15 minutes, 0.1°, 125 × 135 centres in `gb_large` | [Missing intervals, masks and recent data](docs/datasets/cams/README.md) |
-| Satellite imagery (proposed) | Meteosat, MODIS and VIIRS for `gb_large`. Metadata only | [Coverage, storage and acquisition estimates](docs/datasets/satellite/README.md) |
+| Satellite imagery | Two-day EUMETView JPEG pilot for `gb_large`. Other archives proposed | [Pilot, storage and reuse](docs/datasets/satellite/README.md) |
 | Prices and calendars | Day-ahead prices, market indices, imbalance, Agile, gas, school holidays and COVID policies | [Availability, interpretation and licences](docs/prices-and-calendars.md) |
 | GB electricity | Live Sheffield and Elexon vintages, NESO demand, GSP flows, regional PV and capacity | [Coverage, revisions and settlement times](docs/datasets/electricity/README.md) |
 | OCF UK PV | Five- and thirty-minute series from individual systems | [Snapshot, units and quality flags](docs/datasets/uk-pv/README.md) |

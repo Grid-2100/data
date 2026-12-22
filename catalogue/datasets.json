@@ -5689,19 +5689,22 @@
     {
       "id": "eumetview-gb-large",
       "stage": "raw",
-      "status": "proposed",
+      "status": "available",
       "provider": "EUMETSAT",
-      "product": "Meteosat rendered WMS layers",
-      "version": "WMS 1.3.0",
+      "product": "Meteosat rendered WMS layers, two-day pilot",
+      "version": "WMS 1.3.0, pilot-2026-12-22",
       "sources": [
         "https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetCapabilities"
       ],
       "licence": {
-        "identifier": "EUMETSAT Data Policy and product terms",
-        "url": "https://www-cdn.eumetsat.int/files/2026-02/44253%20-%20Basic%20Documents.pdf#page=211",
-        "attribution": "Credit EUMETSAT, Meteosat and distribution year. Identify modifications and check product-specific display and redistribution terms.",
-        "redistribution": "unknown",
-        "checked_at": "2026-12-22"
+        "identifier": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Contains modified EUMETSAT Meteosat products, distributed 2026. Link EUMETView and CC BY 4.0. Identify crop, projection and changes. Credit NASA Black Marble for nighttime GeoColour.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-22",
+        "evidence": "https://www-cdn.eumetsat.int/files/2026-02/44253%20-%20Basic%20Documents.pdf#page=227",
+        "scope": "Rendered Advanced Image Products under Annex II and Articles 4–6. Original sub-hourly Level 1 numerical data excluded.",
+        "source_cooperative": "No release authorised."
       },
       "coverage": {
         "region": "gb_large",
@@ -5711,49 +5714,64 @@
           49,
           3.5
         ],
-        "coverage_kind": "target only, metadata checked",
-        "advertised_start": "2020-08-01 or later by layer",
-        "temporal_resolution": "PT5M, PT10M or PT15M by layer"
+        "coverage_kind": "pilot only, local JPEG receipts by day and layer",
+        "temporal_resolution": "15-minute primary sequence, hourly FCI comparison and six 5-minute rapid scans per day",
+        "dates_utc": [
+          "2025-01-24",
+          "2025-06-21"
+        ],
+        "crs": "EPSG:3857",
+        "shape_yx": [
+          1477,
+          900
+        ]
       },
       "variables": [
         {
           "name": "msg_fes:rgb_eview",
           "units": null,
-          "temporal_semantics": "Verify actual frame time. Service may use nearest match."
+          "temporal_semantics": "Rendered image at the provider-selected UTC map time. See receipts for individual requests."
         },
         {
           "name": "msg_fes:ir108",
           "units": null,
-          "temporal_semantics": "Verify actual frame time. Service may use nearest match."
-        },
-        {
-          "name": "msg_fes:rgb_natural",
-          "units": null,
-          "temporal_semantics": "Verify actual frame time. Service may use nearest match."
+          "temporal_semantics": "Rendered image at the provider-selected UTC map time. See receipts for individual requests."
         },
         {
           "name": "msg_rss:rgb_natural_nrt",
           "units": null,
-          "temporal_semantics": "Verify actual frame time. Service may use nearest match."
+          "temporal_semantics": "Rendered image at the provider-selected UTC map time. See receipts for individual requests."
         },
         {
           "name": "mtg_fd:rgb_geocolour",
           "units": null,
-          "temporal_semantics": "Verify actual frame time. Service may use nearest match."
+          "temporal_semantics": "Rendered image at the provider-selected UTC map time. See receipts for individual requests. Nighttime lights are a static background."
         }
       ],
       "time_semantics": {
-        "valid_time": "Verify actual frame time. Service may use nearest match.",
+        "valid_time": "Exact provider-selected map time checked against requested time. Pixel observation times unknown.",
         "forecast_reference_time": "Not applicable.",
         "provider_publication_time": "Unknown unless explicitly supplied.",
-        "receipt_time": "Record actual UTC receipt if acquired."
+        "receipt_time": "UTC after receiving the response body."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/eumetsat/eumetview/gb_large/pilot-2026-12-22",
+          "format": "JPEG",
+          "manifests": "manifests/eumetsat/eumetview/gb_large/pilot-2026-12-22"
+        }
+      ],
       "validation": {
-        "status": "metadata_only",
+        "status": "two_day_pilot",
+        "verified_jpegs": 242,
+        "jpeg_bytes": 28628297,
+        "primary_slots_verified": 192,
+        "missing_comparisons": "No match for the ten hourly FCI GeoColour requests at 00:00 through 09:00 UTC on 2025-01-24.",
         "checked_at": "2026-12-22",
         "evidence": "docs/datasets/satellite/README.md",
-        "acquisition_authorised": false
+        "pilot_authorised": true,
+        "bulk_authorised": false
       }
     },
     {

@@ -36,8 +36,10 @@ the data pipeline. The explorer is future work.
 - Distinguish revised history from what was known at a forecast cutoff.
   Save the dataset revision or Icechunk snapshot, receipt time, publication
   time where known and any aggregation or filtering choices.
-- For [proposed satellite layers](datasets/satellite/README.md), show the
-  observed scan interval and age. Map services may return a nearby frame.
+- For the [satellite pilot](datasets/satellite/README.md#eumetview-pilot),
+  show the selected UTC map time and scan interval if known. Reject nearby
+  substitutions. FCI GeoColour uses static NASA city lights at night.
+  Never interpret them as evidence of electricity use or power cuts.
   Leave gaps visible and label daily polar mosaics separately. A visible
   channel going dark at night says nothing about cloud cover. Satellite
   brightness is distinct from CAMS energy accumulated over a quarter-hour.
@@ -56,7 +58,7 @@ questions to resolve before public display. No publication has been approved.
 | NESO / Nord Pool N2EX | NESO lists its open licence and a separate rights notice. Review Nord Pool rights. |
 | LCCC IMRP | UK Open Government Licence listed. Check upstream rights and attribution. |
 | Elexon GP9, Sheffield capacity releases, ONS gas and Octopus Agile | Reuse terms need individual review. Do not extend another product's licence to these files. |
-| Satellite candidates | Check rendered imagery, cache rights and scientific arrays separately. EUMETSAT restricts redistribution of sub-hourly Level 1 values. Follow NASA GIBS acknowledgement and check each layer. |
+| EUMETView | Rendered SEVIRI and FCI maps are CC BY 4.0. Use the [credit and caching guidance](datasets/satellite/README.md#rights-and-release-checks). Redistribution of original sub-hourly Level 1 values is restricted. Check GIBS separately. |
 
 Check public charts, data delivered to browsers, downloadable extracts and
 bulk redistribution separately. Record decisions and evidence for each use

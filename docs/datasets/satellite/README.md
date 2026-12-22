@@ -1,18 +1,95 @@
 # Satellite imagery for gb_large
 
-Feasibility assessment, 22 December 2026. Only public catalogues, documentation
-and service capabilities were queried. No pixels retrieved, accounts created,
-jobs submitted or acquisitions authorised. The selection is 49–61.5° N,
-10° W–3.5° E. Dates below refer to the advertised collection or the date
-range searched, with gaps possible.
+The only local imagery is a two-day EUMETView pilot for 49–61.5° N,
+10° W–3.5° E. Other products remain feasibility estimates. No satellite
+backfill, recurring job or public release is authorised.
 
-## Start with the explorer
+## EUMETView pilot
 
-For a future pilot, try one summer and one winter day of European HRV RGB
-in daylight and IR 10.8 µm overnight. That gives 96 time slots per UTC day.
-Check the five-minute option on a day with fast-moving cloud. A daily polar
-image gives a detailed view of the same weather system. Keep that layer
-out of the continuous animation.
+On 22 December 2026 we requested [Storm Éowyn](https://www.metoffice.gov.uk/about-us/news-and-media/media-centre/weather-and-climate-news/2025/storm-eowyn-brings-90mph-winds-as-it-starts-to-impact-the-uk)
+and a summer solstice day. The [fixed pilot](../../../scripts/pilot_eumetview.py)
+uses WMS 1.3.0, EPSG:3857 and a 900 × 1,477 JPEG. Its bounding box is the
+exact Web Mercator projection of the edges of `gb_large`. The 15-minute
+sequence uses European HRV RGB from 09:00 to 16:00 UTC in January and
+05:00 to 20:00 UTC in June, excluding the end hour, with IR10.8 elsewhere.
+These are trial windows. Handle twilight explicitly in a longer series.
+The comparisons sample FCI GeoColour on the hour and five-minute SEVIRI
+natural colour from 12:00 through 12:25 UTC. These are distinct products.
+
+| UTC day | 15-minute sequence | JPEG payload | 5-minute natural colour | Hourly FCI GeoColour |
+| --- | ---: | ---: | ---: | ---: |
+| 24 January 2025 | 96/96 | 9.56 MB | 6/6 | 14/24 |
+| 21 June 2025 | 96/96 | 12.32 MB | 6/6 | 24/24 |
+
+All 242 accepted JPEGs, including comparisons, had distinct SHA-256
+digests and totalled 28,628,297 bytes. All matched their receipts on
+read-back. The main sequence averaged 114 kB and 1.47 seconds per request.
+Extrapolated to 165,984 slots from March 2022 through 21 December 2026,
+this suggests **17.6 GiB and about 2.8 days** of serial requests, before
+retries, storage overhead and gaps. The two days are a small sample.
+
+**Gap on 24 January.** The ten hourly `mtg_fd:rgb_geocolour` probes at
+00:00 through 09:00 UTC returned HTTP 200 with XML reporting no nearest
+time. The first run stopped on this response and resumed after the
+validator was updated. No substitute images were saved. The results
+apply only to these WMS requests. We did not test intervening ten-minute
+frames or establish a satellite outage. The SEVIRI series covers all
+these times.
+
+**Reading the maps.** Visible texture is clearer in the daytime HRV
+composite. The grayscale infrared maps look coarser, and switching layers
+changes the meaning of pixel intensity. Add coastlines separately when
+cloud obscures the land. [FCI GeoColour](https://user.eumetsat.int/catalogue/EO%3AEUM%3ADAT%3A0913)
+shows clouds over a static NASA Black Marble background at night. The
+lights visible through gaps on 24 January at 19:00 UTC convey geography.
+They cannot show demand, an outage, or restoration of power. Display
+these layers separately from physical irradiance and scientific channels.
+
+**Time and integrity.** Check the content type even on HTTP 200. Require
+the exact layer and UTC time in the GeoServer `Warning` header. Even an
+exact match is reported as a nearest value. An absent header is unverified.
+The selected time is a WMS label. Actual observation time per pixel and
+provider publication remain unknown. The archive records actual UTC receipt,
+request parameters, selected label, byte count and SHA-256. Every accepted
+image was decoded and checked for dimensions and near-uniform brightness.
+
+### One stored image per frame
+
+Retain the original WMS JPEG. The only copies on the archive are under
+`raw/eumetsat/eumetview/gb_large/pilot-2026-12-22/YYYY-MM-DD/HHMM-<layer>.jpg`
+with matching JSON receipts under `manifests/`. On a configured workstation
+`uv run --no-sync --with pillow python -B scripts/pilot_eumetview.py`
+uses a temporary dependency overlay. Re-running verifies existing hashes
+and requests missing slots again. Code and summaries live in Git.
+
+For an eventual viewer, publish each licensed JPEG once with a small
+daily index of times, layers, URLs, bounds, gaps, credit and content hashes.
+The index can point at an existing object for a repeated frame. Preserve
+the per-slot availability record. Use a versioned URL if the bytes change.
+
+- The browser can [decode the image](https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/decode)
+  directly and place it on a [MapLibre image source](https://maplibre.org/maplibre-gl-js/docs/API/classes/ImageSource/).
+  The four corners in longitude, latitude order are NW (−10, 61.5),
+  NE (3.5, 61.5), SE (3.5, 49), SW (−10, 49). Keep overlays separate.
+  Preload nearby frames in both directions and discard stale requests
+  on a jump. One decoded RGBA frame costs ~5.1 MiB, a whole day ~487 MiB
+  before GPU copies. Keep a small decoded window and cache the compressed bytes.
+  In offline headless Chromium 159 all 242 original JPEGs decoded from
+  in-memory blobs at 900 × 1,477 pixels. Median `img.decode()` elapsed time
+  was 19.8 ms and p95 was 23.3 ms on this workstation. This excludes network
+  latency, rendering and upload to the GPU.
+- A single indexed daily bundle with HTTP byte ranges could reduce object
+  count if needed. It would replace individual files and require custom
+  range handling. Plain JPEG URLs are easier to cache and inspect.
+- [Icechunk's official browser reader](https://icechunk.io/en/latest/reference/icechunk-js/)
+  uses WebAssembly and works with Zarrita. See the linked Precipitate demo
+  reading Dynamical.org. Use this option for scientific arrays when pixel
+  values or different colour scales matter. Test repository version,
+  codec support, CORS, range requests and chunk sizes with a pinned snapshot.
+  This pilot tested the JPEG path only. A JPEG already contains a rendered
+  colour mapping. Decoding it into a second RGB array cannot recover radiances.
+
+## Explorer archive estimates
 
 The [EUMETView WMS capabilities](https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetCapabilities)
 advertise JPEG and PNG map requests with a bounding box, time and image
@@ -21,7 +98,7 @@ dimensions. These can avoid transporting full satellite scans. For WMS
 The following are **alternatives**. The estimates assume one rendered
 frame per slot at about 900 × 1,450 pixels, 50–200 kB per JPEG and one
 successful response every 1–5 seconds, through 21 December 2026 inclusive.
-Neither compression nor throughput was measured. Times assume permitted
+These initial scenarios predate the two-day measurements. Times assume permitted
 automated retrieval. They are not advertised rate limits.
 
 | WMS layer | First advertised date | Step | JPEG archive | Serial elapsed time |
@@ -35,11 +112,11 @@ European HRV RGB combines high-resolution visible detail with thermal
 information. Substituting IR at night within the same 15-minute sequence
 still gives about 166,000 frames since March 2022, roughly 5–19 MB per day.
 A hybrid of natural colour and IR can extend back to September 2020.
-Check access, historical retention, bulk caching and terms before planning
+Check historical retention and acceptable bulk load before planning
 an exhaustive WMS mirror. For sparse use consider caching requested days
 only. EUMETView metadata advertises the layers, but Data Store searches
 for the RGB products MSG:EVIEW and 0175 returned HTTP 404. The services
-are different. No historic GetMap response was tested.
+are different. The WMS GetMap requests in the pilot did return historical images.
 
 **Timing risk.** All four checked WMS examples (E-View, IR10.8, rapid natural
 colour and Geo Colour) advertise `nearestValue=1`. A requested timestamp
@@ -205,13 +282,37 @@ onwards. Prefer an initial GIBS comparison before adding swath archives.
 
 ## Rights and release checks
 
-The [EUMETSAT data policy](https://www-cdn.eumetsat.int/files/2026-02/44253%20-%20Basic%20Documents.pdf#page=211)
-(articles 4–7, 12 and 14) distinguishes hourly Core products from
-sub-hourly Recommended Level 1 data. Historical access at least one
-hour behind is free. Check registration and licence acceptance. Original
-sub-hourly numerical values are restricted for redistribution, including
-a lossless crop on Source Cooperative. Check the exact product class
-and terms separately for rendered maps, cache use, advanced composites
-and climate records. Credit EUMETSAT, platform, distribution year and
-modifications. For NASA follow the [GIBS acknowledgement](https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements)
-and each layer's source terms. No external release has been cleared.
+**Rendered EUMETView JPEGs can be retained, hosted and displayed publicly
+with attribution.** The [EUMETSAT Data Policy, Annex II](https://www-cdn.eumetsat.int/files/2026-02/44253%20-%20Basic%20Documents.pdf#page=227)
+explicitly includes RGB composites and web-map visualisations of individual
+channels in Advanced Image Products. [Articles 4–6](https://www-cdn.eumetsat.int/files/2026-02/44253%20-%20Basic%20Documents.pdf#page=210)
+classify SEVIRI and FCI advanced imagery as Core, assign
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and permit
+redistribution. This covers both colour and grayscale pilot images.
+Keep visible credit, distribution year, source and licence links, identify
+changes and avoid implying endorsement. Example for these maps follows.
+
+> Contains modified [EUMETSAT Meteosat products](https://view.eumetsat.int/),
+> distributed 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+> GB crop and Web Mercator projection via EUMETView.
+
+Credit [NASA Black Marble](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/)
+for GeoColour night backgrounds. Observe [NASA's media guidance](https://www.nasa.gov/nasa-brand-center/images-and-media/)
+and any separate third-party credits. The licence for these maps does
+not automatically cover additional basemaps, overlays or website assets.
+
+**HTTP cache behaviour.** Pilot responses specified
+`Cache-Control: max-age=604800, must-revalidate`. A [cache of the live
+provider URL](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control#must-revalidate)
+can reuse the response for seven days, then must revalidate before
+reuse. An independently distributed, dated CC BY snapshot can be kept
+permanently and served with its own versioned URLs and cache policy.
+Keep any future harvesting bounded and respect rate limits. A reuse
+licence does not promise bulk API capacity.
+
+**Scientific archives.** Original sub-hourly Level 1 numerical values
+remain restricted for redistribution, including a lossless regional crop.
+Historical access at least an hour behind is free under articles 12 and
+14. Check registration, individual climate records and GIBS layer terms
+separately. Follow the [GIBS acknowledgement](https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements).
+No external release has been authorised.
