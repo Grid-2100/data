@@ -54,7 +54,8 @@ Do not sum settlement revisions, or sum forecast boundaries to estimate GB deman
   installed DC MWp and degradation-adjusted effective capacity. Keep both
   separate from inverter AC ratings, export limits and metered power. The
   November 2026 release also lists smaller-area and partly aggregated site
-  files outside our selection. See [DER matching and overlap](../../der-registers.md)
+  files now queued separately in the [DER archive](../der/README.md).
+  See [DER matching and overlap](../../der-registers.md)
   before combining Sheffield estimates with register data.
 
 ## Comparing NESO columns in the historical explorer

@@ -32,7 +32,12 @@ Read `README.md`, `docs/operations.md`, `docs/repository-structure.md` and
   JPEG collection for gb_large. See docs/datasets/satellite/README.md. Use
   grid2100-eumetview.timer and the dedicated .venv-eumetview environment.
   Keep original JPEGs once and preserve pilot paths referenced by daily indexes.
-  Polar satellite imagery and DER registers are research proposals only.
+  Polar satellite imagery remains a research proposal.
+- On 22 December Jack approved acquisition of independent DER source files.
+  See docs/datasets/der/README.md and the DER runbook. No matching or
+  de-duplication yet. Keep raw personal and connection details private.
+  Do not print data rows or publish files. Use only public upstream services
+  and separate user-configured keys for gated portals.
 - Save reusable gridded weather arrays in tidy Icechunk stores with documented
   chunking, coordinates, units, source revisions and acquisition manifests.
   Jack clarified that tabular UK PV should retain its sensible upstream Parquet

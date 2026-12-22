@@ -1,0 +1,15 @@
+[Unit]
+Description=Grid 2100 public GB distributed capacity register snapshots
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/dev/grid-2100
+ExecStart=%h/dev/grid-2100/.venv/bin/python -B -m grid2100_data.der
+TimeoutStartSec=45min
+UMask=0077
+NoNewPrivileges=yes
+Nice=10
+MemoryMax=1G
+CPUQuota=150%
+TasksMax=96
+IOWeight=50

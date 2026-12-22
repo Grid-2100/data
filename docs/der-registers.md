@@ -1,6 +1,7 @@
 # Mapping distributed energy resources in Great Britain
 
-Feasibility assessment, 22 December 2026. This is a proposal for future acquisition.
+Feasibility assessment, 22 December 2026. [Source acquisition](datasets/der/README.md)
+has since begun. The matching and publication plans below remain proposals.
 
 **Start with solar PV and batteries.** Build a register of identifiable larger
 installations alongside monthly estimates for areas. The explorer can show

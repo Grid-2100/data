@@ -41,7 +41,9 @@ the data pipeline. The explorer is future work.
   AC rating and export limits. Label planning status, uncertain locations and
   missing dates. Only [59.5% of connected national ECR rows](diagnostics/der-ecr-2026-12-22.md)
   had a point, connection date and positive registered MW in the November 2026
-  snapshot. Do not assume connection dates are installation dates.
+  snapshot. No licence-area label identified Electricity North West in the
+  [downloaded national export](datasets/der/README.md#coverage-and-access).
+  Flag that region as uncertain. Do not assume connection dates are installation dates.
 - For the [satellite archive](datasets/satellite/README.md#running-archive),
   show the selected UTC map time and scan interval if known. Reject nearby
   substitutions. FCI GeoColour uses static NASA city lights at night.
@@ -64,7 +66,7 @@ questions to resolve before public display. No publication has been approved.
 | NESO / Nord Pool N2EX | NESO lists its open licence and a separate rights notice. Review Nord Pool rights. |
 | LCCC IMRP | UK Open Government Licence listed. Check upstream rights and attribution. |
 | Elexon GP9, Sheffield capacity releases, ONS gas and Octopus Agile | Reuse terms need individual review. Do not extend another product's licence to these files. |
-| Proposed capacity register | Check each source's display and redistribution terms. Keep OSM independent pending ODbL review. Assess disclosure risk before displaying household aggregates. |
+| DER source archives | Check each source's display and redistribution terms. Keep OSM independent pending ODbL review. Assess disclosure risk before displaying household aggregates. |
 | EUMETView | Rendered SEVIRI and FCI maps are CC BY 4.0. Use the [credit and caching guidance](datasets/satellite/README.md#rights-and-release-checks). Redistribution of original sub-hourly Level 1 values is restricted. Check GIBS separately. |
 
 Check public charts, data delivered to browsers, downloadable extracts and

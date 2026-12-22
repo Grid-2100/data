@@ -14,6 +14,7 @@ MAX_MINUTES = {
     "era5": 150,
     "cams": 150,
     "eumetview": 20,
+    "der": 75,
     "pv": 90,
     "power-live": 15,
     "power-history": 60,
@@ -33,6 +34,10 @@ def report(root, now):
             counts[lane][status] += n
             if status == "pending" and retry:
                 counts[lane]["retrying"] += n
+        der_files = db.execute("""
+            SELECT count(*), coalesce(sum(json_extract(result,'$.bytes')),0)
+            FROM tasks WHERE kind='der-file' AND status='done'
+        """).fetchone()
         imagery = [
             dict(layer=layer, images=images or 0, gaps=gaps or 0, latest=latest)
             for layer, images, gaps, latest in db.execute("""
@@ -78,6 +83,8 @@ def report(root, now):
         )
         if lane == "eumetview":
             row["layers"] = imagery
+        if lane == "der":
+            row.update(files=der_files[0], bytes=der_files[1], waiting_access=c["waiting_access"])
         yield row
 
 
@@ -94,8 +101,11 @@ def main():
             f"{'Collection':19} {'Last phase':18} {'Age (min)':>9} {'Done':>7} {'Left':>7} {'Retry':>6} {'Blocked':>7}   Attention"
         )
         for r in rows:
+            notes = list(r["attention"])
+            if r.get("waiting_access"):
+                notes.append(f"{r['waiting_access']} waiting for access")
             print(
-                f"{r['lane']:19} {r['phase']:18} {str(r['minutes']):>9} {r['done']:7} {r['pending']:7} {r['retrying']:6} {r['blocked']:7}   {', '.join(r['attention'])}"
+                f"{r['lane']:19} {r['phase']:18} {str(r['minutes']):>9} {r['done']:7} {r['pending']:7} {r['retrying']:6} {r['blocked']:7}   {', '.join(notes)}"
             )
     if not rows or any(r["attention"] for r in rows):
         raise SystemExit(1)

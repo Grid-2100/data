@@ -5807,7 +5807,7 @@
     {
       "id": "npg-national-ecr",
       "stage": "raw",
-      "status": "proposed",
+      "status": "acquiring",
       "provider": "Northern Powergrid and contributing DNOs",
       "product": "National Embedded Capacity Register",
       "version": "Portal processing date 2026-11-30",
@@ -5844,12 +5844,19 @@
         "provider_publication_time": "Unknown. Portal processing time recorded separately.",
         "receipt_time": "Record actual UTC receipt if acquired."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/northernpowergrid/ecr_manual_combine_test",
+          "format": "CSV",
+          "manifests": "manifests/electricity/history/<discovery-date>/northernpowergrid/ecr_manual_combine_test"
+        }
+      ],
       "validation": {
-        "status": "metadata_and_aggregate_counts_only",
+        "status": "22121_rows_verified",
         "checked_at": "2026-12-22",
         "evidence": "docs/diagnostics/der-ecr-2026-12-22.md",
-        "acquisition_authorised": false
+        "acquisition_authorised": true
       }
     },
     {
@@ -5920,6 +5927,1179 @@
         "checked_at": "2026-12-22",
         "evidence": "docs/datasets/satellite/README.md",
         "acquisition_authorised": false
+      }
+    },
+    {
+      "id": "northernpowergrid-embedded-capacity-register",
+      "provider": "Northern Powergrid",
+      "product": "embedded-capacity-register",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://northernpowergrid.opendatasoft.com/explore/dataset/embedded-capacity-register/"
+      ],
+      "licence": {
+        "identifier": "Northern Powergrid Open Data Licence v1.0",
+        "url": "https://northernpowergrid.opendatasoft.com/p/opendatalicence/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "Northern Powergrid distribution area",
+        "coverage_kind": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+      },
+      "variables": [
+        {
+          "name": "registered_capacity",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        },
+        {
+          "name": "export_limit",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Connected and accepted projects. Check size band, capacity basis and status by edition.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/northernpowergrid/embedded-capacity-register",
+          "format": "CSV",
+          "manifests": "manifests/electricity/history/<discovery-date>/northernpowergrid/embedded-capacity-register"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "northernpowergrid-embedded-capacity-register-part-2",
+      "provider": "Northern Powergrid",
+      "product": "embedded-capacity-register-part-2",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://northernpowergrid.opendatasoft.com/explore/dataset/embedded-capacity-register-part-2/"
+      ],
+      "licence": {
+        "identifier": "Northern Powergrid Open Data Licence v1.0",
+        "url": "https://northernpowergrid.opendatasoft.com/p/opendatalicence/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "Northern Powergrid distribution area",
+        "coverage_kind": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+      },
+      "variables": [
+        {
+          "name": "registered_capacity",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        },
+        {
+          "name": "export_limit",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Connected and accepted projects. Check size band, capacity basis and status by edition.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/northernpowergrid/embedded-capacity-register-part-2",
+          "format": "CSV",
+          "manifests": "manifests/electricity/history/<discovery-date>/northernpowergrid/embedded-capacity-register-part-2"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "spenergynetworks-embedded-capacity-register",
+      "provider": "SP Energy Networks",
+      "product": "embedded-capacity-register",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "blocked",
+      "sources": [
+        "https://spenergynetworks.opendatasoft.com/explore/dataset/embedded-capacity-register/"
+      ],
+      "licence": {
+        "identifier": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "SP Energy Networks distribution area",
+        "coverage_kind": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+      },
+      "variables": [
+        {
+          "name": "registered_capacity",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        },
+        {
+          "name": "export_limit",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Connected and accepted projects. Check size band, capacity basis and status by edition.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [],
+      "validation": {
+        "status": "awaiting_portal_access",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "spenergynetworks-embedded-capacity-register-50kv-1mw",
+      "provider": "SP Energy Networks",
+      "product": "embedded-capacity-register-50kv-1mw",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://spenergynetworks.opendatasoft.com/explore/dataset/embedded-capacity-register-50kv-1mw/"
+      ],
+      "licence": {
+        "identifier": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "SP Energy Networks distribution area",
+        "coverage_kind": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+      },
+      "variables": [
+        {
+          "name": "registered_capacity",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        },
+        {
+          "name": "export_limit",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Connected and accepted projects. Check size band, capacity basis and status by edition.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/spenergynetworks/embedded-capacity-register-50kv-1mw",
+          "format": "CSV",
+          "manifests": "manifests/electricity/history/<discovery-date>/spenergynetworks/embedded-capacity-register-50kv-1mw"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "ukpowernetworks-ukpn-embedded-capacity-register",
+      "provider": "UK Power Networks",
+      "product": "ukpn-embedded-capacity-register",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "blocked",
+      "sources": [
+        "https://ukpowernetworks.opendatasoft.com/explore/dataset/ukpn-embedded-capacity-register/"
+      ],
+      "licence": {
+        "identifier": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "UK Power Networks distribution area",
+        "coverage_kind": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+      },
+      "variables": [
+        {
+          "name": "registered_capacity",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        },
+        {
+          "name": "export_limit",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Connected and accepted projects. Check size band, capacity basis and status by edition.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [],
+      "validation": {
+        "status": "awaiting_portal_access",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "ukpowernetworks-ukpn-embedded-capacity-register-1-under-1mw",
+      "provider": "UK Power Networks",
+      "product": "ukpn-embedded-capacity-register-1-under-1mw",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "blocked",
+      "sources": [
+        "https://ukpowernetworks.opendatasoft.com/explore/dataset/ukpn-embedded-capacity-register-1-under-1mw/"
+      ],
+      "licence": {
+        "identifier": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "UK Power Networks distribution area",
+        "coverage_kind": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+      },
+      "variables": [
+        {
+          "name": "registered_capacity",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        },
+        {
+          "name": "export_limit",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Connected and accepted projects. Check size band, capacity basis and status by edition.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [],
+      "validation": {
+        "status": "awaiting_portal_access",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "ukpowernetworks-ukpn-low-carbon-technologies-lsoa",
+      "provider": "UK Power Networks",
+      "product": "ukpn-low-carbon-technologies-lsoa",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "blocked",
+      "sources": [
+        "https://ukpowernetworks.opendatasoft.com/explore/dataset/ukpn-low-carbon-technologies-lsoa/"
+      ],
+      "licence": {
+        "identifier": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "UK Power Networks distribution area",
+        "coverage_kind": "Local technology aggregates by area or substation."
+      },
+      "variables": [
+        {
+          "name": "technology_count",
+          "units": "count",
+          "temporal_semantics": "Local technology aggregates by area or substation."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Local technology aggregates by area or substation.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [],
+      "validation": {
+        "status": "awaiting_portal_access",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "electricitynorthwest-enwl-embedded-capacity-register-2-1mw-and-above",
+      "provider": "SP Electricity North West",
+      "product": "enwl-embedded-capacity-register-2-1mw-and-above",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "blocked",
+      "sources": [
+        "https://electricitynorthwest.opendatasoft.com/explore/dataset/enwl-embedded-capacity-register-2-1mw-and-above/"
+      ],
+      "licence": {
+        "identifier": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "SP Electricity North West distribution area",
+        "coverage_kind": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+      },
+      "variables": [
+        {
+          "name": "registered_capacity",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        },
+        {
+          "name": "export_limit",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Connected and accepted projects. Check size band, capacity basis and status by edition.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [],
+      "validation": {
+        "status": "awaiting_portal_access",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "electricitynorthwest-enwl-embedded-capacity-register-1-under-1mw",
+      "provider": "SP Electricity North West",
+      "product": "enwl-embedded-capacity-register-1-under-1mw",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "blocked",
+      "sources": [
+        "https://electricitynorthwest.opendatasoft.com/explore/dataset/enwl-embedded-capacity-register-1-under-1mw/"
+      ],
+      "licence": {
+        "identifier": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "SP Electricity North West distribution area",
+        "coverage_kind": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+      },
+      "variables": [
+        {
+          "name": "registered_capacity",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        },
+        {
+          "name": "export_limit",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Connected and accepted projects. Check size band, capacity basis and status by edition.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [],
+      "validation": {
+        "status": "awaiting_portal_access",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "electricitynorthwest-enwl-embedded-capacity-register-3-dsr",
+      "provider": "SP Electricity North West",
+      "product": "enwl-embedded-capacity-register-3-dsr",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "blocked",
+      "sources": [
+        "https://electricitynorthwest.opendatasoft.com/explore/dataset/enwl-embedded-capacity-register-3-dsr/"
+      ],
+      "licence": {
+        "identifier": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "SP Electricity North West distribution area",
+        "coverage_kind": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+      },
+      "variables": [
+        {
+          "name": "demand_response",
+          "units": null,
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Connected and accepted projects. Check size band, capacity basis and status by edition.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [],
+      "validation": {
+        "status": "awaiting_portal_access",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "electricitynorthwest-mcs-lct-per-enwl-substation",
+      "provider": "SP Electricity North West",
+      "product": "mcs-lct-per-enwl-substation",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "blocked",
+      "sources": [
+        "https://electricitynorthwest.opendatasoft.com/explore/dataset/mcs-lct-per-enwl-substation/"
+      ],
+      "licence": {
+        "identifier": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "SP Electricity North West distribution area",
+        "coverage_kind": "Local technology aggregates by area or substation."
+      },
+      "variables": [
+        {
+          "name": "technology_count",
+          "units": "count",
+          "temporal_semantics": "Local technology aggregates by area or substation."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Local technology aggregates by area or substation.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [],
+      "validation": {
+        "status": "awaiting_portal_access",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "ssen-ecr",
+      "provider": "SSEN Distribution",
+      "product": "Embedded Capacity Register",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "blocked",
+      "sources": [
+        "https://data-api.ssen.co.uk/api/3/action/package_show?id=embedded_capacity_register"
+      ],
+      "licence": {
+        "identifier": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "SSEN distribution area",
+        "coverage_kind": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+      },
+      "variables": [
+        {
+          "name": "registered_capacity",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        },
+        {
+          "name": "export_limit",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Connected and accepted projects. Check size band, capacity basis and status by edition.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [],
+      "validation": {
+        "status": "awaiting_portal_access",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "nged-public-ecr",
+      "provider": "National Grid Electricity Distribution",
+      "product": "Public Embedded Capacity Register",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://connecteddata.nationalgrid.co.uk/api/3/action/package_show?id=embedded-capacity-register"
+      ],
+      "licence": {
+        "identifier": "NGED Open Data Licence",
+        "url": "https://www.nationalgrid.co.uk/open-data-licence",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "NGED distribution area",
+        "coverage_kind": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+      },
+      "variables": [
+        {
+          "name": "registered_capacity",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        },
+        {
+          "name": "export_limit",
+          "units": "MW",
+          "temporal_semantics": "Connected and accepted projects. Check size band, capacity basis and status by edition."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Connected and accepted projects. Check size band, capacity basis and status by edition.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/nged",
+          "format": "CSV",
+          "manifests": "manifests/electricity/history/<discovery-date>/nged"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "neso-tec",
+      "provider": "NESO",
+      "product": "Transmission Entry Capacity Register",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://api.neso.energy/api/3/action/package_show?id=transmission-entry-capacity-tec-register"
+      ],
+      "licence": {
+        "identifier": "NESO Open Data Licence",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "GB",
+        "coverage_kind": "Transmission agreements can be staged or planned."
+      },
+      "variables": [
+        {
+          "name": "entry_capacity",
+          "units": "MW",
+          "temporal_semantics": "Transmission agreements can be staged or planned."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Transmission agreements can be staged or planned.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/neso",
+          "format": "CSV",
+          "manifests": "manifests/electricity/history/<discovery-date>/neso"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "desnz-repd",
+      "provider": "DESNZ",
+      "product": "Renewable Energy Planning Database",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://www.gov.uk/government/publications/renewable-energy-planning-database-quarterly-extract"
+      ],
+      "licence": {
+        "identifier": "OGL v3.0 subject to exceptions",
+        "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "UK, geography varies by table",
+        "coverage_kind": "Planning status and operational dates in quarterly extracts."
+      },
+      "variables": [
+        {
+          "name": "installed_capacity",
+          "units": "MW",
+          "temporal_semantics": "Planning status and operational dates in quarterly extracts."
+        },
+        {
+          "name": "status",
+          "units": null,
+          "temporal_semantics": "Planning status and operational dates in quarterly extracts."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Planning status and operational dates in quarterly extracts.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/desnz/repd",
+          "format": "CSV",
+          "manifests": "manifests/electricity/history/<discovery-date>/desnz/repd"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "desnz-dukes",
+      "provider": "DESNZ",
+      "product": "DUKES 5.11, 5.12 and 5.16",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://www.gov.uk/government/statistics/electricity-chapter-5-digest-of-united-kingdom-energy-statistics-dukes"
+      ],
+      "licence": {
+        "identifier": "OGL v3.0 subject to exceptions",
+        "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "UK, geography varies by table",
+        "coverage_kind": "Annual station, connection and storage tables. Definitions vary."
+      },
+      "variables": [
+        {
+          "name": "capacity",
+          "units": "MW",
+          "temporal_semantics": "Annual station, connection and storage tables. Definitions vary."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Annual station, connection and storage tables. Definitions vary.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/desnz/dukes",
+          "format": "XLSX",
+          "manifests": "manifests/electricity/history/<discovery-date>/desnz/dukes"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "desnz-regional",
+      "provider": "DESNZ",
+      "product": "Regional renewable statistics",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://www.gov.uk/government/statistics/regional-renewable-statistics"
+      ],
+      "licence": {
+        "identifier": "OGL v3.0 subject to exceptions",
+        "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "UK, geography varies by table",
+        "coverage_kind": "Annual regional and local authority totals."
+      },
+      "variables": [
+        {
+          "name": "sites",
+          "units": "count",
+          "temporal_semantics": "Annual regional and local authority totals."
+        },
+        {
+          "name": "capacity",
+          "units": "MW",
+          "temporal_semantics": "Annual regional and local authority totals."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Annual regional and local authority totals.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/desnz/regional",
+          "format": "XLSX",
+          "manifests": "manifests/electricity/history/<discovery-date>/desnz/regional"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "desnz-solar",
+      "provider": "DESNZ",
+      "product": "Energy Trends 6.3",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://www.gov.uk/government/statistics/energy-trends-section-6-renewables"
+      ],
+      "licence": {
+        "identifier": "OGL v3.0 subject to exceptions",
+        "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "UK, geography varies by table",
+        "coverage_kind": "Monthly solar deployment. Check revisions and capacity basis."
+      },
+      "variables": [
+        {
+          "name": "deployment",
+          "units": "MW",
+          "temporal_semantics": "Monthly solar deployment. Check revisions and capacity basis."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Monthly solar deployment. Check revisions and capacity basis.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/desnz/solar",
+          "format": "XLSX",
+          "manifests": "manifests/electricity/history/<discovery-date>/desnz/solar"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "desnz-heat-pumps",
+      "provider": "DESNZ",
+      "product": "Heat pump deployment statistics",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://www.gov.uk/government/collections/heat-pump-deployment-statistics"
+      ],
+      "licence": {
+        "identifier": "OGL v3.0 subject to exceptions",
+        "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "UK, geography varies by table",
+        "coverage_kind": "Quarterly releases. No inference of electrical demand from unit counts."
+      },
+      "variables": [
+        {
+          "name": "heat_pumps",
+          "units": "count",
+          "temporal_semantics": "Quarterly releases. No inference of electrical demand from unit counts."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Quarterly releases. No inference of electrical demand from unit counts.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/desnz/heat-pumps",
+          "format": "XLSX",
+          "manifests": "manifests/electricity/history/<discovery-date>/desnz/heat-pumps"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "ofgem-fit",
+      "provider": "Ofgem",
+      "product": "Feed-in Tariff installation report",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://www.ofgem.gov.uk/feed-tariffs-fit/contacts-guidance-and-resources/public-reports-and-data-fit/installation-reports"
+      ],
+      "licence": {
+        "identifier": "Ofgem copyright and OGL exceptions",
+        "url": "https://www.ofgem.gov.uk/c-ofgem-2026",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "GB",
+        "coverage_kind": "Cumulative accreditations, sometimes split into parts."
+      },
+      "variables": [
+        {
+          "name": "capacity",
+          "units": "kW",
+          "temporal_semantics": "Cumulative accreditations, sometimes split into parts."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Cumulative accreditations, sometimes split into parts.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/ofgem/fit",
+          "format": "XLS, XLSX or ZIP",
+          "manifests": "manifests/electricity/history/<discovery-date>/ofgem/fit"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "ofgem-ro",
+      "provider": "Ofgem",
+      "product": "Accredited stations (RO)",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://rer.ofgem.gov.uk/Reports/Dashboard"
+      ],
+      "licence": {
+        "identifier": "Renewable Electricity Register terms",
+        "url": "https://rer.ofgem.gov.uk/Home/TermsAndConditions",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "Check country before filtering to GB",
+        "coverage_kind": "Station accreditation, effective and commissioning dates can differ."
+      },
+      "variables": [
+        {
+          "name": "Station DNC in kW",
+          "units": "kW",
+          "temporal_semantics": "Station accreditation, effective and commissioning dates can differ."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Station accreditation, effective and commissioning dates can differ.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/ofgem/stations/*-RO.csv",
+          "format": "CSV",
+          "manifests": "manifests/electricity/history/<discovery-date>/ofgem/stations/*-RO.csv"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "ofgem-rego",
+      "provider": "Ofgem",
+      "product": "Accredited stations (REGO)",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://rer.ofgem.gov.uk/Reports/Dashboard"
+      ],
+      "licence": {
+        "identifier": "Renewable Electricity Register terms",
+        "url": "https://rer.ofgem.gov.uk/Home/TermsAndConditions",
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "Check country before filtering to GB",
+        "coverage_kind": "Station accreditation, effective and commissioning dates can differ."
+      },
+      "variables": [
+        {
+          "name": "Station DNC in kW",
+          "units": "kW",
+          "temporal_semantics": "Station accreditation, effective and commissioning dates can differ."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Station accreditation, effective and commissioning dates can differ.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/ofgem/stations/*-REGO.csv",
+          "format": "CSV",
+          "manifests": "manifests/electricity/history/<discovery-date>/ofgem/stations/*-REGO.csv"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "sheffield-capacity-releases",
+      "provider": "Sheffield Solar",
+      "product": "Capacity release supplements",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://api.pvlive.uk/capacity/"
+      ],
+      "licence": {
+        "identifier": null,
+        "url": null,
+        "attribution": "Retain provider, edition and original terms. Review privacy and third-party rights before release.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "GB",
+        "coverage_kind": "DC estimates. Area totals and partially aggregated lists overlap the existing GSP series."
+      },
+      "variables": [
+        {
+          "name": "pv_capacity",
+          "units": "MWp",
+          "temporal_semantics": "DC estimates. Area totals and partially aggregated lists overlap the existing GSP series."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. DC estimates. Area totals and partially aggregated lists overlap the existing GSP series.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/pvlive",
+          "format": "CSV gzip",
+          "manifests": "manifests/electricity/history/<discovery-date>/pvlive"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
+      }
+    },
+    {
+      "id": "osm-gb",
+      "provider": "OpenStreetMap contributors via Geofabrik",
+      "product": "Great Britain public extract",
+      "stage": "raw",
+      "version": "See individual provider editions in manifests",
+      "status": "acquiring",
+      "sources": [
+        "https://download.geofabrik.de/europe/great-britain.html"
+      ],
+      "licence": {
+        "identifier": "ODbL 1.0",
+        "url": "https://www.openstreetmap.org/copyright",
+        "attribution": "© OpenStreetMap contributors, via Geofabrik. Link ODbL and check share-alike before combination.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "region": "GB",
+        "coverage_kind": "Snapshot of mapped features. Edits do not establish installation dates."
+      },
+      "variables": [
+        {
+          "name": "power",
+          "units": null,
+          "temporal_semantics": "Snapshot of mapped features. Edits do not establish installation dates."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Edition and row-specific dates are distinct. Snapshot of mapped features. Edits do not establish installation dates.",
+        "forecast_reference_time": "Not applicable.",
+        "provider_publication_time": "Unknown unless supplied. Do not substitute processing or file modification date.",
+        "receipt_time": "UTC completion per file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<discovery-date>/geofabrik",
+          "format": "OSM PBF",
+          "manifests": "manifests/electricity/history/<discovery-date>/geofabrik"
+        }
+      ],
+      "validation": {
+        "status": "see_per_file_manifests",
+        "checked_at": "2026-12-22",
+        "acquisition_authorised": true,
+        "evidence": "docs/datasets/der/README.md"
       }
     }
   ],

@@ -563,3 +563,53 @@ form advertises 2005–2025, with no 2026 gridded tail. The GB backfill uses the
 edition and stores the native ZIP alongside the separate regional Icechunk
 repository. Check [the validation record](diagnostics/cams-gb-2026-12-20.json)
 for the first months and known gaps.
+
+## DER registers
+
+The [dataset guide](datasets/der/README.md) lists files, checks and gaps.
+Use the existing Grid 2100 environment and verified storage configuration.
+
+```bash
+install -d ~/.config/systemd/user
+install -m 644 systemd/grid2100-der.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now grid2100-der.timer
+systemctl --user start --no-block grid2100-der.service
+.venv/bin/python -B scripts/health.py --json
+journalctl --user -u grid2100-der.service -n 20
+```
+
+The timer checks every 20 minutes. It resumes unfinished tasks and discovers
+NESO TEC daily, OpenDataSoft, NGED, REPD and heat pump releases weekly,
+other sources monthly and Geofabrik annually. Edition identifiers suppress
+repeat transfers. RO and REGO use monthly snapshots of mutable reports.
+An in-place correction retaining the same identifier or URL can be missed.
+FiT discovery revisits the current and previous calendar years and adds
+new historical reports by URL. One file at a time, 8 GiB shared reservation,
+15 minutes to start work per batch and 45 minutes total service timeout.
+A failed transfer restarts the individual file. Valid files survive retries.
+Five failures isolate a task. Fix the cause and use `grid2100 retry TASK_ID`.
+Stop only the DER timer and service before code changes.
+
+### Optional DNO logins
+
+Use free access only. Create a separate local file for each available portal
+key under `~/.config/grid-2100/`, containing just the token. Use an owner-only
+directory and mode 600 on each file. Use a local editor with `umask 077`.
+Never paste keys into chat, commands, unit files or Git.
+
+| File | Portal |
+| --- | --- |
+| `electricitynorthwest.key` | [SP Electricity North West](https://electricitynorthwest.opendatasoft.com/account/) |
+| `ukpowernetworks.key` | [UKPN](https://ukpowernetworks.opendatasoft.com/account/) |
+| `spenergynetworks.key` | [SP Energy Networks](https://spenergynetworks.opendatasoft.com/account/) |
+| `ssen.key` | [SSEN Distribution](https://data.ssen.co.uk/@ssen-distribution/embedded_capacity_register) |
+
+For the first three, use the portal account's API keys section. The
+[Explore API](https://help.opendatasoft.com/apis/ods-explore-v2/explore_v2.1.html)
+uses an Apikey authorization header. SSEN is a separate service. If the
+portal offers a [CKAN API token](https://docs.ckan.org/en/latest/api/index.html),
+the adapter sends it via the Authorization header to data-api.ssen.co.uk.
+These authenticated paths have only been tested offline. A portal login
+may not grant API access. The next timer run picks up local key files and
+rechecks queued work. Check the health report and counts after enabling.

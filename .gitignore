@@ -11,6 +11,8 @@ __pycache__/
 .cdsapirc
 .adsapirc
 credentials/
+*.key
+*.osm.pbf
 data/
 scratch/
 state/

@@ -71,7 +71,7 @@ The [runbook](docs/operations.md#operation) covers seeding and recovery.
 | Satellite imagery | EUMETView historical and ongoing SEVIRI and FCI maps, 5–15 minutes, original JPEGs | [Coverage, storage and reuse](docs/datasets/satellite/README.md) |
 | Prices and calendars | Day-ahead prices, market indices, imbalance, Agile, gas, school holidays and COVID policies | [Availability, interpretation and licences](docs/prices-and-calendars.md) |
 | GB electricity | Live Sheffield and Elexon vintages, NESO demand, GSP flows, regional PV and capacity | [Coverage, revisions and settlement times](docs/datasets/electricity/README.md) |
-| Distributed energy resources | Feasibility study for a historical GB register and map | [Sources and matching](docs/der-registers.md) · [National ECR coverage check](docs/diagnostics/der-ecr-2026-12-22.md) |
+| Distributed energy resources | Separate DNO registers, REPD, Ofgem, Sheffield, NESO, DESNZ and OpenStreetMap snapshots | [Coverage and login gaps](docs/datasets/der/README.md) · [Start the timer](docs/operations.md#der-registers) · [Matching proposal](docs/der-registers.md) |
 | OCF UK PV | Five- and thirty-minute series from individual systems | [Snapshot, units and quality flags](docs/datasets/uk-pv/README.md) |
 
 ERA5 includes irradiance. We prefer CAMS for future solar experiments where available.

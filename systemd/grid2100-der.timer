@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for due DER register work and retry interrupted transfers
+
+[Timer]
+OnCalendar=*-*-* *:03/20:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
