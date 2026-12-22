@@ -36,6 +36,11 @@ the data pipeline. The explorer is future work.
 - Distinguish revised history from what was known at a forecast cutoff.
   Save the dataset revision or Icechunk snapshot, receipt time, publication
   time where known and any aggregation or filtering choices.
+- For [proposed satellite layers](datasets/satellite/README.md), show the
+  observed scan interval and age. Map services may return a nearby frame.
+  Leave gaps visible and label daily polar mosaics separately. A visible
+  channel going dark at night says nothing about cloud cover. Satellite
+  brightness is distinct from CAMS energy accumulated over a quarter-hour.
 
 ## Licence and attribution register
 
@@ -51,6 +56,7 @@ questions to resolve before public display. No publication has been approved.
 | NESO / Nord Pool N2EX | NESO lists its open licence and a separate rights notice. Review Nord Pool rights. |
 | LCCC IMRP | UK Open Government Licence listed. Check upstream rights and attribution. |
 | Elexon GP9, Sheffield capacity releases, ONS gas and Octopus Agile | Reuse terms need individual review. Do not extend another product's licence to these files. |
+| Satellite candidates | Check rendered imagery, cache rights and scientific arrays separately. EUMETSAT restricts redistribution of sub-hourly Level 1 values. Follow NASA GIBS acknowledgement and check each layer. |
 
 Check public charts, data delivered to browsers, downloadable extracts and
 bulk redistribution separately. Record decisions and evidence for each use
