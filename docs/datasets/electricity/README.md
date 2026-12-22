@@ -51,6 +51,33 @@ Do not sum settlement revisions, or sum forecast boundaries to estimate GB deman
   disambiguates a filename from another release. CSV fields stay as strings
   in these tables to accommodate changing schemas. Cast within each edition.
 
+## Comparing NESO columns in the historical explorer
+
+On 22 December 2026 we checked all 26 annual files in the 2026-12-22
+snapshot. The continuity check above applies to **ND**. The separate **TSD**
+column is null throughout 2001–2004. A further 4,797 TSD readings are zero
+while ND is positive. These zeros occur in the provider CSVs and the
+standardised Parquet. The following ranges are UTC, end exclusive.
+
+| Start | End | Half-hours |
+| --- | --- | ---: |
+| 2005-01-01 00:00 | 2005-03-31 23:00 | 4,318 |
+| 2009-08-29 00:00 | 2009-08-30 00:00 | 48 |
+| 2010-07-09 00:00 | 2010-07-10 00:00 | 48 |
+| 2010-07-13 00:00 | 2010-07-14 00:00 | 48 |
+| 2012-05-29 00:00 | 2012-06-04 00:00 | 288 |
+| 2012-06-11 00:00 | 2012-06-11 23:00 | 46 |
+| 2012-10-13 23:30 | 2012-10-14 00:00 | 1 |
+
+Flag these as suspect and exclude them from default TSD comparisons. Keep
+the corresponding ND observations. Their cause is unconfirmed. Recheck
+the ranges against each future edition.
+
+Embedded wind is null through 2006 and first nonzero on 28 October 2007.
+Embedded solar is null through 2008 and first nonzero on 1 April 2010.
+The intervening runs of zeros alone cannot establish the onset of generation.
+Keep field-specific coverage separate from file coverage.
+
 ## Point-in-time use
 
 Every five minutes we fetch national PV_Live over 48 hours (30 days once per

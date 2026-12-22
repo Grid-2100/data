@@ -86,6 +86,7 @@ for the dataset guides and runbooks. Archives and credentials live outside Git.
 - [Repository responsibilities](docs/repository-structure.md)
 - [Inventory and Christmas acquisition plan, 20 December 2026](docs/data-acquisition-plan-2026-12-20.md)
 - [Catalogue and storage design](docs/catalogue-design.md)
+- [Historical demand explorer – data quality and licence notes](docs/demand-explorer.md)
 - [Free GB energy prices, school holidays and COVID restrictions](docs/prices-and-calendars.md)
 - [Machine-readable dataset catalogue](catalogue/datasets.json)
 - [Proposed variables and domains](config/acquisition-plan.json)

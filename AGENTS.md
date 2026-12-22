@@ -38,6 +38,11 @@ Read `README.md`, `docs/operations.md`, `docs/repository-structure.md` and
 - Preserve valid/observation time, forecast initialisation/issue time, provider
   publication time, and actual receipt time separately. Unknown times remain null.
 - Keep findings and decisions in version-controlled Markdown and catalogue records.
+- The planned historical GB demand explorer is a future use case only. For
+  each dashboard-relevant issue, update the dataset guide with affected fields,
+  dates, area, edition, evidence and implications for comparisons. Update
+  catalogue licence, attribution and reuse notes as evidence changes. Link
+  cross-dataset caveats from docs/demand-explorer.md.
 - ERA5 and CAMS run under user systemd. UK PV's pinned snapshot is complete. Check
   `grid2100 status` before touching the queue. Preserve stored provider
   job IDs and Icechunk snapshots; never blindly reseed new editions or clear state.

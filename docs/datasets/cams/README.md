@@ -33,6 +33,17 @@ range, including 254, and explicit fill values share the same missing code
 in the standardised product. The original ZIPs retain that distinction.
 Known zero irradiation remains zero. Always check `_coverage/present`.
 
+## Confirmed gaps in gb_large
+
+On 22 December 2026 we checked the January 2005 provider ZIP for the full
+125 × 135 crop and the manifest for snapshot `M5DWXEB266B2NST5NZR0`.
+On both 11 and 12 January, all pixels were outside the valid code range
+for all-sky GHI, BHI and DHI from 09:45 to 15:15 UTC and all-sky DNI from
+10:00 to 15:00 UTC (end exclusive). That is 44 missing quarter-hours per
+horizontal field and 40 for DNI across the two days. Exclude incomplete
+half-hours when comparing with demand. The original smaller crop's January
+2006 finding below still needs separate verification on the larger crop.
+
 ## Known gaps in the original central selection
 
 On 21 December 2026 we verified that all 736,320 intervals were ingested in
