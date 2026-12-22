@@ -6,15 +6,18 @@ import json
 import math
 import os
 import re
+import threading
 import time
 import xml.etree.ElementTree as ET
-from contextlib import closing
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from contextlib import ExitStack, closing
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import requests
 import urllib3
 
+from .eumetview_trial import Trial
 from .http import TransientFailure, digest_file, retry_seconds
 from .state import State, canonical, task_id, utcnow
 from .storage import (
@@ -95,22 +98,133 @@ def inspect_jpeg(body, params):
         raise InvalidMap("Cannot decode JPEG") from exc
 
 
-def get(client, guard, params):
-    guard.check(reserve=LIMIT)
-    wait = getattr(client, "next_start", 0) - time.monotonic()
-    if wait > 0:
-        time.sleep(wait)
-    client.next_start = time.monotonic() + 1
+class BatchEnded(Exception):
+    """No further requests may start this batch."""
+
+
+class ProviderPause(TransientFailure):
+    def __init__(self, response):
+        self.status = response.status_code
+        retry = response.headers.get("Retry-After", "")
+        self.throttled = self.status in (401, 403, 429)
+        minimum = 3600 if self.status in (401, 403) else 60
+        super().__init__(f"HTTP {self.status}", max(minimum, retry_seconds(retry)))
+
+
+class Batch:
+    """One start gate for capabilities and all maps. Only the owner thread writes data."""
+
+    def __init__(self, state, guard, stack):
+        self.guard = guard
+        self.stack = stack
+        self.local = threading.local()
+        self.lock = threading.Lock()
+        self.trial = Trial(state.root)
+        now = time.time()
+        self.record = self.trial.active(now)
+        self.workers = 2 if self.trial.parallel(now) else 1
+        self.deadline = time.monotonic() + 240
+        if self.record:
+            self.deadline = min(self.deadline, time.monotonic() + self.trial.end - now)
+        self.last = None
+        # A previous process may have just exited. The lane lock spans this wait.
+        self.next_start = time.monotonic() + 1
+        self.in_flight = 0
+        self.failure = None
+        self.pool = stack.enter_context(ThreadPoolExecutor(max_workers=self.workers))
+
+    def begin(self):
+        while True:
+            with self.lock:
+                if self.failure:
+                    raise BatchEnded
+                delay = self.next_start - time.monotonic()
+                if delay <= 0:
+                    self.guard.check(reserve=LIMIT)
+                    now = time.monotonic()
+                    if now >= self.deadline or (self.record and not self.trial.active(time.time())):
+                        raise BatchEnded
+                    self.in_flight += 1
+                    if self.record:
+                        stats = self.trial.data
+                        stats["requests"] += 1
+                        stats["overlaps"] += int(self.in_flight > 1)
+                        stats["peak"] = max(stats["peak"], self.in_flight)
+                        if self.last is not None:
+                            stats["min_spacing_s"] = min(
+                                stats["min_spacing_s"] or math.inf, now - self.last
+                            )
+                    self.last = now
+                    self.next_start = now + 1.01
+                    return
+            # Don't hold the gate while a sibling could report a 429.
+            time.sleep(delay)
+
+    def fetch(self, params):
+        if not hasattr(self.local, "session"):
+            with self.lock:
+                session = self.stack.enter_context(requests.Session())
+                session.trust_env = False
+                session.headers["User-Agent"] = "Grid2100/1 (GB satellite imagery research)"
+                self.local.session = session
+        self.begin()
+        status = "200"
+        try:
+            return get(self.local.session, params)
+        except Exception as exc:
+            status = str(exc.status) if isinstance(exc, ProviderPause) else type(exc).__name__
+            with self.lock:
+                if isinstance(exc, TransientFailure):
+                    if not self.failure or exc.retry_after > self.failure.retry_after:
+                        self.failure = exc
+                    if isinstance(exc, ProviderPause) and self.record:
+                        # Persist before waiting for the other response. Even a hard
+                        # kill between HTTP 429 and the queue update must honour it.
+                        stats = self.trial.data
+                        stats["pause_until"] = max(
+                            stats.get("pause_until", 0), time.time() + exc.retry_after
+                        )
+                        if exc.throttled:
+                            stats.setdefault("fallback_at", utcnow())
+                            stats.setdefault("fallback_reason", str(exc))
+                        else:
+                            # A 503 also occurs during ordinary serial operation.
+                            # Keep a serial recovery period after the requested pause.
+                            stats["serial_until"] = stats["pause_until"] + 600
+                        self.trial.save()
+            raise
+        finally:
+            with self.lock:
+                self.in_flight -= 1
+                if self.record:
+                    counts = self.trial.data["http"]
+                    counts[status] = counts.get(status, 0) + 1
+                    if status != "200":
+                        self.trial.data["errors"] += 1
+
+    def stored(self, entry):
+        if self.record:
+            with self.lock:
+                self.trial.data["gaps" if "gap" in entry else "images"] += 1
+                self.trial.data["jpeg_bytes"] += entry.get("bytes", 0)
+
+    def checkpoint(self):
+        if self.record:
+            with self.lock:
+                self.trial.save()
+
+
+def get(client, params):
     try:
         with client.get(
             URL, params=params, timeout=(10, 35), stream=True, allow_redirects=False
         ) as r:
-            if r.status_code in (401, 403, 429) or r.status_code >= 500:
-                delay = 3600 if r.status_code in (401, 403) else 60
-                raise TransientFailure(
-                    f"HTTP {r.status_code}",
-                    max(delay, retry_seconds(r.headers.get("Retry-After", ""))),
-                )
+            if (
+                r.status_code in (401, 403, 429)
+                or r.status_code >= 500
+                or (r.status_code != 200 and "Retry-After" in r.headers)
+            ):
+                raise ProviderPause(r)
             if r.status_code != 200:
                 raise InvalidMap(f"Unexpected HTTP {r.status_code}")
             body = r.raw.read(LIMIT + 1, decode_content=True)
@@ -121,8 +235,8 @@ def get(client, guard, params):
         raise TransientFailure(type(exc).__name__, 30) from exc
 
 
-def latest_times(client, guard):
-    body, _ = get(client, guard, dict(SERVICE="WMS", VERSION="1.3.0", REQUEST="GetCapabilities"))
+def latest_times(client):
+    body, _ = client.fetch(dict(SERVICE="WMS", VERSION="1.3.0", REQUEST="GetCapabilities"))
     result = {}
     for node in ET.fromstring(body).findall(".//{*}Layer"):
         layer = node.findtext("{*}Name")
@@ -133,8 +247,8 @@ def latest_times(client, guard):
     return result
 
 
-def request_map(client, guard, params):
-    body, headers = get(client, guard, params)
+def request_map(client, params):
+    body, headers = client.fetch(params)
     now = utcnow()
     mime = headers.get("Content-Type", "").split(";")[0]
     if mime in ("text/xml", "application/xml", "application/vnd.ogc.se_xml"):
@@ -243,7 +357,7 @@ class Day:
             **{k: old[k] for k in ("path", "sha256", "bytes", "received_at", "selected_map_time")},
         )
 
-    def capture(self, client, stamp):
+    def prepare(self, stamp):
         old = self.slots.get(stamp)
         if old and "path" in old:
             return
@@ -255,7 +369,12 @@ class Day:
         path = self.guard.path(rel)
         if path.exists():
             raise InvalidMap("Unreceipted image, inspect before retry")
-        body, entry = request_map(client, self.guard, dict(self.params, TIME=stamp))
+        return rel
+
+    def store(self, stamp, rel, body, entry):
+        path = self.guard.path(rel)
+        if path.exists():
+            raise InvalidMap("Unexpected image appeared during transfer")
         if body is None:
             self.save(stamp, entry)
             return
@@ -312,12 +431,53 @@ def seed(state, region, today):
         )
 
 
-def process_day(archive, client, now, last, deadline):
+def capture(archive, client, stamps):
+    """Bound outstanding bodies to two. Drain siblings before leaving the day."""
+    pending = {}
+    todo = iter(stamps)
+    error = None
+    try:
+        while True:
+            while not error and len(pending) < client.workers:
+                stamp = next(todo, None)
+                if stamp is None:
+                    break
+                rel = archive.prepare(stamp)
+                if rel is not None:
+                    params = dict(archive.params, TIME=stamp)
+                    pending[client.pool.submit(request_map, client, params)] = stamp, rel
+            if not pending:
+                break
+            done, _ = wait(pending, return_when=FIRST_COMPLETED)
+            for future in done:
+                stamp, rel = pending.pop(future)
+                try:
+                    body, entry = future.result()
+                except (TransientFailure, InvalidMap, BatchEnded) as exc:
+                    if error is None or isinstance(error, BatchEnded):
+                        error = exc
+                    continue
+                archive.store(stamp, rel, body, entry)
+                client.stored(entry)
+    finally:
+        for future in pending:
+            future.cancel()
+        if pending:
+            wait(pending)
+        client.checkpoint()
+    if client.failure:
+        raise client.failure
+    if error:
+        raise error
+
+
+def process_day(archive, client, now, last):
     step = archive.header["step_minutes"]
     midnight = datetime.combine(archive.day, datetime.min.time(), UTC)
     end = midnight + timedelta(days=1)
     recent = now < end + timedelta(days=1)
     quota = 10 if recent else 48
+    stamps = []
     # Round-robin batches, newest first. Never poll a future or unpublished slot.
     for minute in reversed(range(0, 1440, step)):
         dt = midnight + timedelta(minutes=minute)
@@ -334,10 +494,16 @@ def process_day(archive, client, now, last, deadline):
                 recent and now - checked < timedelta(hours=2)
             ):
                 continue
-        if not quota or time.monotonic() >= deadline:
-            return 120 if recent else 1
-        archive.capture(client, stamp)
-        quota -= 1
+        stamps.append(stamp)
+        if len(stamps) > quota:
+            break
+    try:
+        capture(archive, client, stamps[:quota])
+    except BatchEnded:
+        client.deadline = 0
+        return 1
+    if len(stamps) > quota:
+        return 120 if recent else 1
     if last < end - timedelta(minutes=step) or now < end:
         return 180
     if recent and any("gap" in item for item in archive.slots.values()):
@@ -359,7 +525,6 @@ def summary(day):
 
 
 def run(state, guard, client, region):
-    deadline = time.monotonic() + 240
     now = datetime.now(UTC)
     health = state.root / "health-eumetview.json"
     errors = {}
@@ -368,18 +533,22 @@ def run(state, guard, client, region):
         atomic_json(health, dict(phase=phase, updated_at=utcnow(), errors=errors, **details))
 
     seed(state, region, now.date())
-    if state.remaining(LANE):
-        beat("degraded", cooldown=state.remaining(LANE))
+    cooldown = max(state.remaining(LANE), client.trial.data.get("pause_until", 0) - time.time())
+    if cooldown:
+        beat("degraded", cooldown=cooldown)
         return
     beat("starting")
     try:
-        latest = latest_times(client, guard)
+        latest = latest_times(client)
+    except BatchEnded:
+        beat("idle")
+        return
     except ET.ParseError as exc:
         raise InvalidMap("Invalid WMS capabilities") from exc
     for layer in LAYERS:
         if layer not in latest or now - latest[layer] > timedelta(hours=3):
             errors[layer] = "missing or stale WMS watermark"
-    while time.monotonic() < deadline and (task := state.next(LANE)):
+    while time.monotonic() < client.deadline and (task := state.next(LANE)):
         payload = task["payload"]
         layer = payload["layer"]
         ident = task["id"]
@@ -390,7 +559,7 @@ def run(state, guard, client, region):
             archive = Day(guard, region, layer, day)
             # A missing capabilities entry must not hide a product outage.
             last = latest.get(layer, now - timedelta(days=1))
-            delay = process_day(archive, client, now, last, deadline)
+            delay = process_day(archive, client, now, last)
         except (InvalidMap, TransientFailure, json.JSONDecodeError) as exc:
             attempts = task["attempts"] + 1
             errors[layer] = str(exc)
@@ -432,14 +601,19 @@ def main():
         restrict_writes([guard.fd, root])
         from .regions import region
 
-        with file_lock(root / f"locks/{LANE}.lock", blocking=False), requests.Session() as client:
-            client.trust_env = False
-            client.headers["User-Agent"] = "Grid2100/1 (GB satellite imagery research)"
+        with file_lock(root / f"locks/{LANE}.lock", blocking=False):
             state = State(root)
             state.recover(LANE)
             try:
                 reserve_space(state, guard, LANE, 512 << 20)
-                run(state, guard, client, region(config))
+                with ExitStack() as stack:
+                    client = Batch(state, guard, stack)
+                    try:
+                        run(state, guard, client, region(config))
+                    finally:
+                        if client.record:
+                            client.trial.data["batches"] += 1
+                            client.checkpoint()
             except TransientFailure as exc:
                 state.cooldown(LANE, exc.retry_after)
                 atomic_json(

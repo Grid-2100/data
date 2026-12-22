@@ -36,6 +36,16 @@ At the mixed pilot mean of 114 kB a frame it would take about 149 GiB
 before index and filesystem overhead. Missing slots, darker night images,
 different product mixes, rate limits and retries will change both figures.
 
+The [24-hour concurrency trial](../../operations.md#eumetview-concurrency-trial)
+started on 22 December 2026 at 21:20:42 UTC. The four preceding hours
+yielded 5,505 indexed JPEG slots (1,376 per hour), including the reboot
+and occasional HTTP 503 responses. The two preceding hours yielded 3,002
+(1,501 per hour). Compare wall-clock throughput and provider errors against
+both baselines. A different mix of layers and upstream response times can
+change the rate. At full coverage, 720 new slots arrive per day across
+these layers. Subtract these from the daily throughput when estimating
+how fast the historical backlog shrinks.
+
 Each [timer run](../../operations.md#eumetview-timer) checks for newly
 advertised frames, starting with recent days and moving backwards.
 The JPEGs use the same 900 × 1,477 Web Mercator crop as the pilot.

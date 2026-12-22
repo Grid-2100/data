@@ -353,7 +353,7 @@ systemctl --user start --no-block grid2100-eumetview.service
 Stop both satellite units before upgrades. A manual batch runs with
 `.venv-eumetview/bin/python -B -m grid2100_data.eumetview`. Each invocation
 reserves 512 MiB, checks the archive identity and shared budget, and
-limits the work loop to four minutes with one request at a time. A
+limits the work loop to four minutes with one request at a time by default. A
 five-minute timer checks for new work. systemd reports `activating`
 while a oneshot batch runs. Other workers remain independent.
 
@@ -367,6 +367,50 @@ failure blocks only its own task after five attempts. Inspect the issue,
 then use `grid2100 retry TASK_ID`. A pending receipt lets the next run
 finish the JPEG rename or index update after interruption. Never remove
 a pilot JPEG, pending receipt or index to force a retry.
+
+### EUMETView concurrency trial
+
+An optional 24-hour trial allows two simultaneous map requests. All layers
+and the capabilities call share a limit of one start per second. One writer
+updates JPEGs and indexes. The limit is our own conservative choice. The
+[EUMETView guide](https://user.eumetsat.int/resources/user-guides/eumet-view-user-guide)
+describes request size limits without specifying a concurrency allowance.
+Data Store and Data Tailor quotas apply to separate services.
+
+Read the local trial record, including its absolute UTC deadline, with
+
+```bash
+.venv-eumetview/bin/python -B -m grid2100_data.eumetview_trial status
+```
+
+To start a first trial, stop only the EUMETView timer, allow the current
+service invocation to finish, then run the following from the checkout.
+The start command takes the worker lock and refuses to replace an existing
+trial record. Keep the timer running for the duration and afterwards.
+
+```bash
+.venv-eumetview/bin/python -B -m grid2100_data.eumetview_trial start
+systemctl --user start grid2100-eumetview.timer
+systemctl --user start --no-block grid2100-eumetview.service
+```
+
+The worker checks the deadline before each request. Outstanding transfers
+can finish. Subsequent batches revert to serial automatically. HTTP 429,
+401 or 403 ends parallelism early. On HTTP 5xx or other errors with
+`Retry-After`, the worker pauses then uses serial batches for at least
+ten minutes before trying parallelism again within the original window.
+The longest requested pause across both responses wins. Reboots and
+timer restarts preserve the end time and fallback. No account token,
+external monitor or additional timer is required.
+
+The private `eumetview-trial.json` in the state directory records request
+starts, minimum spacing within batches, overlap count, peak concurrency,
+transport outcomes, indexed image slots, gap responses and JPEG bytes.
+Statistics checkpoint after each group of up to 48 maps. A crash can
+undercount the last group. Use daily indexes for definitive coverage.
+The images/hour figure includes downtime and any serial fallback, and
+uses a fixed 24-hour denominator once the trial ends. Check the worker
+health report for validation errors separately from HTTP errors.
 
 ## Electricity timers
 
