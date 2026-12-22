@@ -73,14 +73,23 @@ Paths below are relative to `/mnt/wd_18tb/data/grid-2100`:
 raw/
   ecmwf/era5/{single,pressure,static}/YEAR/MONTH/<task-id>.grib
   ecmwf/era5-arco/assessment-2026-12-20/  # selected original objects
-  electricity/live/<feed>/YYYY/MM/DD/<time>.json.gz
-  electricity/history/<snapshot-date>/{index,neso,gp9,pvlive}/
+  electricity/live/<feed>/YYYY/MM/DD/<time>.{json,csv}.gz
+  electricity/history/<snapshot-date>/{index,neso,gp9,pvlive,elexon,octopus,lccc}/
+  gas/history/<snapshot-date>/ons/sap/
+  calendar/history/<snapshot-date>/{neso,oxford}/
   ocf/uk-pv/02f17566e1b1a56dc8fd25cfabec67f065066e07/
   cams/solar-radiation/4.6_rev2/gb_large/YEAR/MM.zip  # direct monthly download
   cams/solar-radiation/4.6_rev2/pilot-shetland-2025-06/provider-response.zip
 standardised/
   electricity/live/<feed>/YYYY/MM/DD.parquet
   electricity/history/<snapshot-date>/neso/demand/YEAR.parquet
+  electricity/history/<snapshot-date>/elexon/{mid,system-prices}/YYYY/MM/DD.parquet
+  electricity/history/<snapshot-date>/octopus/<product>/<region>/YYYY/MM.parquet
+  electricity/history/<snapshot-date>/octopus/products/<product>.parquet
+  electricity/history/<snapshot-date>/lccc/imrp/<offset>.parquet
+  gas/history/<snapshot-date>/ons/sap/<edition>.parquet
+  calendar/history/<snapshot-date>/neso/school-holidays/<school-year>.parquet
+  calendar/history/<snapshot-date>/oxford/covid-gb-v1.parquet
   electricity/history/<snapshot-date>/gp9/<flow-year>/YYYYMM.parquet
   electricity/history/<snapshot-date>/pvlive/{gsp,pes}/<id>/YEAR.parquet
   electricity/history/<snapshot-date>/pvlive/capacity/<release>.parquet
@@ -89,6 +98,7 @@ standardised/
   cams/4.6_rev2/pilot-shetland-2025-06.icechunk/
 manifests/
   electricity/{live,history}/
+  {gas,calendar}/history/
   era5/<task-id>.json
   uk-pv/<task-id>.json
   uk-pv/receipts/<task-id>.json
@@ -352,6 +362,70 @@ After five failures the item is blocked for inspection and explicit
 It does not discover new settlement releases, boundary changes or corrections.
 Use the live queue for progress while a batch is running. Leave the weather
 services and their state alone when updating the power workers.
+
+## Price and calendar timers
+
+The [source guide](prices-and-calendars.md) records coverage, clock changes,
+licences and caveats. Tabular paths use the existing stage, domain, mode,
+snapshot date (history) and source structure. Each acquisition writes native
+data under `raw`, Parquet under `standardised` and receipts under `manifests`.
+Snapshot dates identify acquisitions. They are separate from delivery dates.
+The catalogue is the place to group several sources by topic.
+
+On a configured Linux workstation with the checkout at `~/dev/grid-2100`,
+use the following for the initial install. All requests are anonymous.
+Do not reinstall to check a running deployment.
+
+```bash
+install -d ~/.config/systemd/user
+install -m 644 systemd/grid2100-series@* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now grid2100-series@{live,history,reference}.timer
+systemctl --user start --no-block grid2100-series@{live,history,reference}.service
+```
+
+| Worker | Schedule | Work |
+| --- | --- | --- |
+| series-live | Every ten minutes at minute 03, 13, … UTC | Today and yesterday for MID (UTC) and system prices (British settlement dates). N2EX every 30 minutes during 08–17 UTC hours, Agile during 14–19 UTC hours. Otherwise every three hours. |
+| series-history | Startup and 90 seconds after each batch | Up to 120 historical partitions per invocation, five attempts per failed partition with exponential delay. |
+| series-reference | 08:42 and 16:42 on the UTC workstation | Check NESO school release metadata, ONS workbook URLs and LCCC page counts. Verify existing snapshot hashes. Oxford and Agile metadata are pinned. |
+
+For a single invocation use `.venv/bin/python -B -m grid2100_data.series MODE`
+with `live`, `history` or `reference`. Avoid invoking a lane concurrently
+with its timer. The history worker automatically pins its first cutoff
+in `manifests/electricity/history/price-plan.json`. It shares the existing
+task queue and explicit `grid2100 retry TASK_ID` mechanism. Live and reference
+workers isolate failed feeds and retry on subsequent scheduled checks.
+Both electricity workers and price workers use the same Elexon lock and
+cooldown. All use the existing archive mount and free-space checks.
+The new lanes reserve 1 GiB for live and 4 GiB each for history and reference.
+
+The LCCC updater fetches new or growing pages. Historical corrections with
+an unchanged row count, in-place workbook corrections under identical URLs,
+new tariff codes, and Elexon releases outside the live overlap need explicit
+reconciliation. Current reference manifests are listed in
+`health-series-reference.json`. Empty windows are recorded in manifests and
+can be expected for discontinued tariffs. Completed tasks count validated
+requests, including partial coverage.
+
+### Checking the workers
+
+```bash
+.venv/bin/python -B scripts/health.py
+.venv/bin/python -B scripts/health.py --json
+.venv/bin/grid2100 status
+systemctl --user list-timers 'grid2100-*'
+journalctl --user -u grid2100-series@history.service -n 20 --no-pager
+```
+
+The read-only summary reports age in minutes, successful tasks, remaining
+pending and running tasks, retries and blocks. Repeat polls have no fixed
+task count. A nonzero exit flags errors, blocked tasks, missing or old
+heartbeats on known active lanes, or no worker data. Thresholds are local
+triage hints. A long Copernicus wait can age a healthy heartbeat. A fresh
+heartbeat does not prove new provider data arrived. Check actual dates and
+gaps in the manifests. The summary cannot detect an unconfigured lane or
+a powered-off workstation from outside. No external monitoring is configured.
 
 ## CAMS verification and retirement
 

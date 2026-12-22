@@ -34,3 +34,27 @@ check the live queue and service status. Record decisions in Markdown; keep
 detailed receipts and coverage manifests with the datasets. A future `research`
 repository can depend on a released data-access package when needed, rather than
 importing code through workstation-specific repository paths.
+
+## Operating one workstation
+
+Recommendation on 22 December 2026. Keep systemd timers for scheduling and
+restart, the SQLite queue for retries and backfill progress, and the
+dataset-specific checks in Python. The [runbook](operations.md#checking-the-workers)
+lists the read-only human and JSON summaries. Group new tabular files using
+the same layout as existing series and use the catalogue for cross-cutting
+categories such as prices or demand drivers.
+
+A worker can run successfully while a product stops updating. Check the last
+valid interval, missing periods and last provider release as well as process
+health. For future alerts, start with the feeds whose missed vintages cannot be
+recovered. An off-host heartbeat can detect a workstation outage. [Sentry
+Crons](https://docs.sentry.io/product/monitors-and-alerts/monitors/crons/getting-started/)
+is one option after approval of costs, data handling and outbound telemetry.
+No Sentry integration has been enabled.
+
+Keep acquisition logic callable from Python without an orchestrator. Revisit
+[Dagster partition backfills](https://dagster.io/docs/guides/build/partitions-and-backfills/backfilling-data)
+when a correction routinely requires rebuilding several downstream products
+or multiple operators need self-service partition selection. Before building
+a custom scheduling UI, try one such workflow in Dagster and compare the
+ongoing maintenance cost. Keep a single scheduler responsible for each job.

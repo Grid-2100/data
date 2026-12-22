@@ -1,24 +1,49 @@
 # Free GB energy prices, school holidays and COVID restrictions
 
-Research checked on 22 December 2026. The [catalogue](../catalogue/datasets.json)
-lists these as proposed sources. We made anonymous checks in memory. There is
-no scheduled collection or permanent local data for these sources yet.
-Dates below are observations from this check. Only a full audit can establish
-continuity across the archives.
+## Deployment on 22 December 2026
 
-## What to collect first
+All eight products are in the [catalogue](../catalogue/datasets.json). The
+[runbook](operations.md#price-and-calendar-timers) covers the three workers.
+The price backfill is asynchronous. The dates in the research table are
+provider observations. Check each manifest before assuming local coverage.
 
-1. **Start recording price releases.** Capture the rolling N2EX file, Elexon
-   indicative and revised system prices, market indices and regional Agile
-   tariffs. The most useful new information is when a price first became
-   observable. A later backfill cannot establish this for every half-hour.
-2. **Take small snapshots.** Fetch the six NESO school years, Oxford policy
-   data, LCCC hourly reference and ONS daily gas workbook. Pin hashes, source
-   versions and original bytes. Check for changes in the current school year
-   and for new releases of the price series.
-3. **Backfill Elexon in bounded windows**, retaining both price directions and
-   individual market index providers. Reconcile overlaps and audit clock
-   changes, zero volumes, gaps, negative prices and out-of-order revisions.
+| Collection | Verified initial result |
+| --- | --- |
+| Live prices | Same-day and prior-day Elexon system prices and MID, the rolling NESO N2EX CSV, and current Agile import rates for 14 areas. Capture changed responses with first local observation time. |
+| Elexon and Agile history | 4,064 system-price days, 537 MID windows and 5,264 Agile region/product/month windows queued through 21 December 2026. A completed request may contain partial data or no rows. |
+| LCCC IMRP | 19 pages, 91,825 unique consecutive hours and no null prices from 29 June 2016 23:00 through 20 December 2026 23:00 UTC. The first settlement date is 30 June 2016. |
+| ONS gas | All six annual workbook releases validated. The latest contains 3,269 daily observations with no missing dates or prices. Earlier editions overlap. |
+| School holidays | Six years, 434,933 rows including GB totals. Each weighted GB total agreed within 0.0005. |
+| COVID policy | Pinned UK file verified by Git blob ID. The GB selection has 3,288 rows with a unique date for each nation and no missing stay-at-home or simple average stringency entries. |
+
+### Data issues for the explorer
+
+- The assembled first MID week starts on 12 September 2016. Its first
+  observed interval is 13:30 UTC that day, earlier than the first positive
+  morning probe. APXMIDP and N2EXMIDP have different missing periods.
+  The first system-price day has only the period beginning at 23:30 UTC.
+- The first Agile region A file contains 1,487 of the 1,488 half-hours in
+  January 2017, beginning at 00:30 UTC. Five of the seven product codes
+  return prices for 1–21 December 2026 in area A. Two return no rows.
+  Some codes still have rates after sign-up closes, and some have historical
+  rates before sign-up opened. Keep overlapping products separate. The tariff
+  catalogue contains the provider's availability dates. The worker pins
+  seven observed import versions. New product codes need review.
+- Each live Parquet file groups distinct rows by UTC receipt date. It retains
+  the earliest receipt for that version that day. A raw response is retained
+  when its content changes for the requested window. Use its manifest for
+  response membership. Repeated identical polls update the health check time.
+  An unchanged pre-midnight capture may be the latest known value today.
+- Live and historical observations overlap. Never concatenate them and sum.
+  Keep the latest validated edition of each historical partition for an
+  updated view. For a replay, restrict to files received by the cutoff.
+  For LCCC select one revision per page and verify identifiers and
+  chronological continuity across page boundaries. For gas select one
+  workbook vintage. The 2022 release includes 1 January 2023 and the
+  2024 release includes dates in January 2025.
+- The six school files have 204, 205, 205, 206, 206 and 206 authority labels
+  respectively, excluding Total. Check the authority list and multiplier
+  for each edition before regional aggregation.
 
 ## Electricity
 
@@ -26,9 +51,9 @@ continuity across the archives.
 | --- | --- | --- |
 | [NESO / Nord Pool N2EX](https://www.neso.energy/data-portal/day-ahead-power-exchange-prices-nordpool) | [CSV resource](https://www.neso.energy/data-portal/day-ahead-power-exchange-prices-nordpool/_n2ex_gb_day-ahead_price), 46,057 hourly labels from 20 September 2021 22:00 to 23 December 2026 22:00 GMT | GB day-ahead auction, £/MWh. A rolling file intended to cover five years. |
 | [Low Carbon Contracts Company IMRP](https://dp.lowcarboncontracts.uk/dataset/imrp-actuals) | [CKAN JSON](https://dp.lowcarboncontracts.uk/api/3/action/datastore_search?resource_id=d0e58993-d8b2-4ab5-90e0-518b1e7b2f1e&limit=2), 91,825 rows, first and last IDs dated 30 June 2016 and 20 December 2026 | Hourly GB day-ahead reference for intermittent CfDs, weighted across indices, £/MWh. Updated daily. |
-| [Elexon Market Index Data](https://www.elexon.co.uk/bsc/glossary/market-index-data/) | [MID sample](https://data.elexon.co.uk/bmrs/api/v1/datasets/MID?from=2026-01-15T00%3A00Z&to=2026-01-15T01%3A00Z), half-hourly. Sample windows first populated on 13 September 2016 | Short-term wholesale trading proxy. Keep price in £/MWh, volume, provider, start time, settlement day and period. |
+| [Elexon Market Index Data](https://www.elexon.co.uk/bsc/glossary/market-index-data/) | [MID sample](https://data.elexon.co.uk/bmrs/api/v1/datasets/MID?from=2026-01-15T00%3A00Z&to=2026-01-15T01%3A00Z), half-hourly. Partial coverage from 12 September 2016 | Short-term wholesale trading proxy. Keep price in £/MWh, volume, provider, start time, settlement day and period. |
 | [Elexon System Buy and Sell Prices](https://bmrs.elexon.co.uk/system-prices) | [Settlement day sample](https://data.elexon.co.uk/bmrs/api/v1/balancing/settlement/system-prices/2026-01-15), half-hourly. First populated sample day 6 November 2015 | Imbalance prices in £/MWh. The API includes same-day indicative values and later calculations. |
-| [Octopus Agile](https://octopus.energy/help-and-faqs/articles/what-is-agile-octopus-and-how-do-i-join/) | [Public tariff example](https://api.octopus.energy/v1/products/AGILE-24-10-01/electricity-tariffs/E-1R-AGILE-24-10-01-A/standard-unit-rates/?page_size=1), half-hourly, region A checked | A retail signal a flexible household can actually respond to. Keep tariff version, region, effective interval and p/kWh with and without VAT. |
+| [Octopus Agile](https://octopus.energy/help-and-faqs/articles/what-is-agile-octopus-and-how-do-i-join/) | [Public tariff example](https://api.octopus.energy/v1/products/AGILE-24-10-01/electricity-tariffs/E-1R-AGILE-24-10-01-A/standard-unit-rates/?page_size=1), half-hourly, 14 regions checked | A retail signal a flexible household can actually respond to. Keep tariff version, region, effective interval and p/kWh with and without VAT. |
 
 **Day-ahead coverage.** Use NESO CKAN package
 `day-ahead-power-exchange-prices-nordpool`, resource
@@ -49,7 +74,7 @@ neither an order book nor a sequence of executable intraday quotes for the
 same delivery period. Sampled providers included APXMIDP and N2EXMIDP. Keep
 zero volumes and avoid interpreting a placeholder zero as a free trade.
 Both ends of the tested MID time window were included. The 00:00–01:00 UTC
-sample on 12 September 2016 was empty and the following day's had data.
+sample on 12 September 2016 was empty. Later hours on that day have data.
 Elexon's [index definition](https://bscdocs.elexon.co.uk/bsc-module/category-3-documents/market-index-definition-statement)
 governs any combined measure.
 
@@ -64,9 +89,8 @@ offers a daily cross-check. We have not established a free continuous
 half-hourly series back to 2001 or a free historical intraday trade tape.
 
 **Retail.** Discover products through the [Octopus public catalogue](https://api.octopus.energy/v1/products/?brand=OCTOPUS_ENERGY).
-Separate import, export and payment methods. The test verified public access
-to one product and area. Coverage across tariff generations needs a separate
-audit. Regional exposure and customer counts cannot be inferred from the price.
+Separate import, export and payment methods. The deployed selection covers 14 areas. Use the product metadata and actual
+interval coverage to audit each generation. Regional exposure and customer counts cannot be inferred from the price.
 
 ## Natural gas
 

@@ -4615,7 +4615,7 @@
     {
       "id": "neso-n2ex-day-ahead",
       "stage": "raw",
-      "status": "proposed",
+      "status": "acquiring",
       "provider": "NESO / Nord Pool",
       "product": "N2EX GB day-ahead auction",
       "version": null,
@@ -4647,9 +4647,16 @@
         "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
         "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/live/neso-n2ex-day-ahead",
+          "format": "CSV gzip",
+          "manifests": "manifests/electricity/live/neso-n2ex-day-ahead"
+        }
+      ],
       "validation": {
-        "status": "public_access_probe_only",
+        "status": "check_individual_manifests",
         "checked_at": "2026-12-22",
         "evidence": "docs/prices-and-calendars.md"
       }
@@ -4657,7 +4664,7 @@
     {
       "id": "lccc-imrp",
       "stage": "raw",
-      "status": "proposed",
+      "status": "available",
       "provider": "Low Carbon Contracts Company",
       "product": "Intermittent Market Reference Price actuals",
       "version": null,
@@ -4675,7 +4682,7 @@
       "coverage": {
         "geography": "GB",
         "temporal_resolution": "PT1H",
-        "observed_samples": "2016-06-30 to 2026-12-20 by first and last IDs."
+        "observed_samples": "91825 consecutive hourly periods from 2016-06-30 to 2026-12-20 by settlement date."
       },
       "variables": [
         {
@@ -4690,9 +4697,16 @@
         "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
         "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<snapshot-date>/lccc/imrp",
+          "format": "JSON",
+          "manifests": "manifests/electricity/history/<snapshot-date>/lccc/imrp"
+        }
+      ],
       "validation": {
-        "status": "public_access_probe_only",
+        "status": "initial_snapshot_verified",
         "checked_at": "2026-12-22",
         "evidence": "docs/prices-and-calendars.md"
       }
@@ -4700,7 +4714,7 @@
     {
       "id": "elexon-mid",
       "stage": "raw",
-      "status": "proposed",
+      "status": "acquiring",
       "provider": "Elexon Insights",
       "product": "Market Index Data",
       "version": "Insights API v1",
@@ -4718,7 +4732,7 @@
       "coverage": {
         "geography": "GB",
         "temporal_resolution": "PT30M",
-        "observed_samples": "Populated on 2016-09-13 and in 2026. Continuity unverified."
+        "observed_samples": "Initial week starts 2016-09-12. First observed interval 13:30 UTC. Audit each provider separately."
       },
       "variables": [
         {
@@ -4738,9 +4752,22 @@
         "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
         "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/live/elexon-mid",
+          "format": "JSON gzip",
+          "manifests": "manifests/electricity/live/elexon-mid"
+        },
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<snapshot-date>/elexon/mid",
+          "format": "JSON",
+          "manifests": "manifests/electricity/history/<snapshot-date>/elexon/mid"
+        }
+      ],
       "validation": {
-        "status": "public_access_probe_only",
+        "status": "check_individual_manifests",
         "checked_at": "2026-12-22",
         "evidence": "docs/prices-and-calendars.md"
       }
@@ -4748,7 +4775,7 @@
     {
       "id": "elexon-system-prices",
       "stage": "raw",
-      "status": "proposed",
+      "status": "acquiring",
       "provider": "Elexon Insights",
       "product": "System Buy and Sell Prices",
       "version": "Insights API v1",
@@ -4766,7 +4793,7 @@
       "coverage": {
         "geography": "GB",
         "temporal_resolution": "PT30M",
-        "observed_samples": "Populated on 2015-11-06 and in 2026. Continuity unverified."
+        "observed_samples": "First day 2015-11-06 contains just the 23:30 UTC period."
       },
       "variables": [
         {
@@ -4786,9 +4813,22 @@
         "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
         "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/live/elexon-system-prices",
+          "format": "JSON gzip",
+          "manifests": "manifests/electricity/live/elexon-system-prices"
+        },
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<snapshot-date>/elexon/system-prices",
+          "format": "JSON",
+          "manifests": "manifests/electricity/history/<snapshot-date>/elexon/system-prices"
+        }
+      ],
       "validation": {
-        "status": "public_access_probe_only",
+        "status": "check_individual_manifests",
         "checked_at": "2026-12-22",
         "evidence": "docs/prices-and-calendars.md"
       }
@@ -4796,12 +4836,13 @@
     {
       "id": "octopus-agile-import",
       "stage": "raw",
-      "status": "proposed",
+      "status": "acquiring",
       "provider": "Octopus Energy",
       "product": "Agile retail import unit rates",
-      "version": "AGILE-24-10-01",
+      "version": "Seven import products from AGILE-18-02-21 to AGILE-24-10-01",
       "sources": [
-        "https://api.octopus.energy/v1/products/AGILE-24-10-01/electricity-tariffs/E-1R-AGILE-24-10-01-A/standard-unit-rates/"
+        "https://api.octopus.energy/v1/products/AGILE-24-10-01/electricity-tariffs/E-1R-AGILE-24-10-01-A/standard-unit-rates/",
+        "https://api.octopus.energy/v1/products/"
       ],
       "licence": {
         "identifier": null,
@@ -4813,7 +4854,7 @@
       "coverage": {
         "geography": "GB tariff areas",
         "temporal_resolution": "PT30M",
-        "observed_samples": "One region A sample on 2026-12-22."
+        "observed_samples": "14 regions. The first observed price in the January 2017 region A file begins at 00:30 UTC on 1 January."
       },
       "variables": [
         {
@@ -4833,9 +4874,22 @@
         "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
         "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/live/octopus-agile-import",
+          "format": "JSON gzip",
+          "manifests": "manifests/electricity/live/octopus-agile-import"
+        },
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/<snapshot-date>/octopus",
+          "format": "JSON",
+          "manifests": "manifests/electricity/history/<snapshot-date>/octopus"
+        }
+      ],
       "validation": {
-        "status": "public_access_probe_only",
+        "status": "check_individual_manifests",
         "checked_at": "2026-12-22",
         "evidence": "docs/prices-and-calendars.md"
       }
@@ -4843,10 +4897,10 @@
     {
       "id": "ons-gas-sap",
       "stage": "raw",
-      "status": "proposed",
+      "status": "available",
       "provider": "ONS / National Gas Transmission",
       "product": "System Average Price of gas",
-      "version": "2026-12-17 workbook",
+      "version": "Overlapping 2021 to 2026 ONS editions",
       "sources": [
         "https://www.ons.gov.uk/economy/economicoutputandproductivity/output/datasets/systemaveragepricesapofgas"
       ],
@@ -4875,9 +4929,16 @@
         "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
         "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/gas/history/<snapshot-date>/ons/sap",
+          "format": "XLSX",
+          "manifests": "manifests/gas/history/<snapshot-date>/ons/sap"
+        }
+      ],
       "validation": {
-        "status": "public_access_probe_only",
+        "status": "initial_snapshot_verified",
         "checked_at": "2026-12-22",
         "evidence": "docs/prices-and-calendars.md"
       }
@@ -4885,7 +4946,7 @@
     {
       "id": "neso-school-holidays",
       "stage": "raw",
-      "status": "proposed",
+      "status": "available",
       "provider": "NESO",
       "product": "School Holiday Percentages",
       "version": null,
@@ -4923,9 +4984,16 @@
         "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
         "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/calendar/history/<snapshot-date>/neso/school-holidays",
+          "format": "CSV",
+          "manifests": "manifests/calendar/history/<snapshot-date>/neso/school-holidays"
+        }
+      ],
       "validation": {
-        "status": "public_access_probe_only",
+        "status": "initial_snapshot_verified",
         "checked_at": "2026-12-22",
         "evidence": "docs/prices-and-calendars.md"
       }
@@ -4933,7 +5001,7 @@
     {
       "id": "oxcgrt-gb-policies",
       "stage": "raw",
-      "status": "proposed",
+      "status": "available",
       "provider": "University of Oxford",
       "product": "COVID-19 Government Response Tracker, UK with notes",
       "version": "v1, Git blob c704ab803b59522c017f9aeb52defee569765d30",
@@ -4980,12 +5048,477 @@
         "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
         "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
       },
-      "local_assets": [],
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/calendar/history/<snapshot-date>/oxford",
+          "format": "CSV",
+          "manifests": "manifests/calendar/history/<snapshot-date>/oxford"
+        }
+      ],
       "validation": {
-        "status": "public_access_probe_only",
+        "status": "initial_snapshot_verified",
         "checked_at": "2026-12-22",
         "evidence": "docs/prices-and-calendars.md"
       }
+    },
+    {
+      "id": "neso-n2ex-day-ahead-parquet",
+      "stage": "standardised",
+      "status": "acquiring",
+      "provider": "NESO / Nord Pool",
+      "product": "N2EX GB day-ahead auction",
+      "version": null,
+      "sources": [
+        "https://www.neso.energy/data-portal/day-ahead-power-exchange-prices-nordpool"
+      ],
+      "licence": {
+        "identifier": "NESO Open Data Licence",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "attribution": "Supported by National Energy SO Open Data Review Nord Pool rights.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "geography": "GB",
+        "temporal_resolution": "PT1H",
+        "observed_samples": "2021-09-20 to 2026-12-23, 24 missing hourly labels in December 2026."
+      },
+      "variables": [
+        {
+          "name": "Price",
+          "units": "GBP/MWh",
+          "temporal_semantics": "Hourly GMT delivery period."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Hourly GMT delivery period.",
+        "forecast_reference_time": "Unknown unless supplied separately.",
+        "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
+        "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "standardised/electricity/live/neso-n2ex-day-ahead",
+          "format": "Parquet",
+          "manifests": "manifests/electricity/live/neso-n2ex-day-ahead"
+        }
+      ],
+      "validation": {
+        "status": "check_individual_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/prices-and-calendars.md"
+      },
+      "parent_dataset": "neso-n2ex-day-ahead"
+    },
+    {
+      "id": "lccc-imrp-parquet",
+      "stage": "standardised",
+      "status": "available",
+      "provider": "Low Carbon Contracts Company",
+      "product": "Intermittent Market Reference Price actuals",
+      "version": null,
+      "sources": [
+        "https://dp.lowcarboncontracts.uk/dataset/imrp-actuals",
+        "https://dp.lowcarboncontracts.uk/api/3/action/datastore_search?resource_id=d0e58993-d8b2-4ab5-90e0-518b1e7b2f1e"
+      ],
+      "licence": {
+        "identifier": "UK Open Government Licence",
+        "url": "https://dp.lowcarboncontracts.uk/api/3/action/package_show?id=imrp-actuals",
+        "attribution": "Credit LCCC and retain licence and source links. Review upstream rights.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "geography": "GB",
+        "temporal_resolution": "PT1H",
+        "observed_samples": "91825 consecutive hourly periods from 2016-06-30 to 2026-12-20 by settlement date."
+      },
+      "variables": [
+        {
+          "name": "IMRP_Amount",
+          "units": "GBP/MWh",
+          "temporal_semantics": "Weighted reference for hourly delivery by date and period."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Weighted reference for hourly delivery by date and period.",
+        "forecast_reference_time": "Unknown unless supplied separately.",
+        "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
+        "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "standardised/electricity/history/<snapshot-date>/lccc/imrp",
+          "format": "Parquet",
+          "manifests": "manifests/electricity/history/<snapshot-date>/lccc/imrp"
+        }
+      ],
+      "validation": {
+        "status": "initial_snapshot_verified",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/prices-and-calendars.md"
+      },
+      "parent_dataset": "lccc-imrp"
+    },
+    {
+      "id": "elexon-mid-parquet",
+      "stage": "standardised",
+      "status": "acquiring",
+      "provider": "Elexon Insights",
+      "product": "Market Index Data",
+      "version": "Insights API v1",
+      "sources": [
+        "https://www.elexon.co.uk/bsc/glossary/market-index-data/",
+        "https://data.elexon.co.uk/bmrs/api/v1/datasets/MID"
+      ],
+      "licence": {
+        "identifier": "Elexon-BMRS-data-licence",
+        "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
+        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-20"
+      },
+      "coverage": {
+        "geography": "GB",
+        "temporal_resolution": "PT30M",
+        "observed_samples": "Initial week starts 2016-09-12. First observed interval 13:30 UTC. Audit each provider separately."
+      },
+      "variables": [
+        {
+          "name": "price",
+          "units": "GBP/MWh",
+          "temporal_semantics": "Half-hourly short-term market summary per dataProvider."
+        },
+        {
+          "name": "volume",
+          "units": "MWh",
+          "temporal_semantics": "Half-hourly short-term market summary per dataProvider."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Half-hourly short-term market summary per dataProvider.",
+        "forecast_reference_time": "Unknown unless supplied separately.",
+        "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
+        "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "standardised/electricity/live/elexon-mid",
+          "format": "Parquet",
+          "manifests": "manifests/electricity/live/elexon-mid"
+        },
+        {
+          "root": "archive_root",
+          "path": "standardised/electricity/history/<snapshot-date>/elexon/mid",
+          "format": "Parquet",
+          "manifests": "manifests/electricity/history/<snapshot-date>/elexon/mid"
+        }
+      ],
+      "validation": {
+        "status": "check_individual_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/prices-and-calendars.md"
+      },
+      "parent_dataset": "elexon-mid"
+    },
+    {
+      "id": "elexon-system-prices-parquet",
+      "stage": "standardised",
+      "status": "acquiring",
+      "provider": "Elexon Insights",
+      "product": "System Buy and Sell Prices",
+      "version": "Insights API v1",
+      "sources": [
+        "https://bmrs.elexon.co.uk/system-prices",
+        "https://data.elexon.co.uk/bmrs/api/v1/balancing/settlement/system-prices/{settlementDate}"
+      ],
+      "licence": {
+        "identifier": "Elexon-BMRS-data-licence",
+        "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
+        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-20"
+      },
+      "coverage": {
+        "geography": "GB",
+        "temporal_resolution": "PT30M",
+        "observed_samples": "First day 2015-11-06 contains just the 23:30 UTC period."
+      },
+      "variables": [
+        {
+          "name": "systemBuyPrice",
+          "units": "GBP/MWh",
+          "temporal_semantics": "Settlement half-hour, preserving indicative and later versions."
+        },
+        {
+          "name": "systemSellPrice",
+          "units": "GBP/MWh",
+          "temporal_semantics": "Settlement half-hour, preserving indicative and later versions."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Settlement half-hour, preserving indicative and later versions.",
+        "forecast_reference_time": "Unknown unless supplied separately.",
+        "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
+        "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "standardised/electricity/live/elexon-system-prices",
+          "format": "Parquet",
+          "manifests": "manifests/electricity/live/elexon-system-prices"
+        },
+        {
+          "root": "archive_root",
+          "path": "standardised/electricity/history/<snapshot-date>/elexon/system-prices",
+          "format": "Parquet",
+          "manifests": "manifests/electricity/history/<snapshot-date>/elexon/system-prices"
+        }
+      ],
+      "validation": {
+        "status": "check_individual_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/prices-and-calendars.md"
+      },
+      "parent_dataset": "elexon-system-prices"
+    },
+    {
+      "id": "octopus-agile-import-parquet",
+      "stage": "standardised",
+      "status": "acquiring",
+      "provider": "Octopus Energy",
+      "product": "Agile retail import unit rates",
+      "version": "Seven import products from AGILE-18-02-21 to AGILE-24-10-01",
+      "sources": [
+        "https://api.octopus.energy/v1/products/AGILE-24-10-01/electricity-tariffs/E-1R-AGILE-24-10-01-A/standard-unit-rates/",
+        "https://api.octopus.energy/v1/products/"
+      ],
+      "licence": {
+        "identifier": null,
+        "url": null,
+        "attribution": "Credit Octopus Energy. Review reuse terms.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "geography": "GB tariff areas",
+        "temporal_resolution": "PT30M",
+        "observed_samples": "14 regions. The first observed price in the January 2017 region A file begins at 00:30 UTC on 1 January."
+      },
+      "variables": [
+        {
+          "name": "value_inc_vat",
+          "units": "p/kWh",
+          "temporal_semantics": "Tariff and region-specific valid_from and valid_to."
+        },
+        {
+          "name": "value_exc_vat",
+          "units": "p/kWh",
+          "temporal_semantics": "Tariff and region-specific valid_from and valid_to."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Tariff and region-specific valid_from and valid_to.",
+        "forecast_reference_time": "Unknown unless supplied separately.",
+        "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
+        "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "standardised/electricity/live/octopus-agile-import",
+          "format": "Parquet",
+          "manifests": "manifests/electricity/live/octopus-agile-import"
+        },
+        {
+          "root": "archive_root",
+          "path": "standardised/electricity/history/<snapshot-date>/octopus",
+          "format": "Parquet",
+          "manifests": "manifests/electricity/history/<snapshot-date>/octopus"
+        }
+      ],
+      "validation": {
+        "status": "check_individual_manifests",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/prices-and-calendars.md"
+      },
+      "parent_dataset": "octopus-agile-import"
+    },
+    {
+      "id": "ons-gas-sap-parquet",
+      "stage": "standardised",
+      "status": "available",
+      "provider": "ONS / National Gas Transmission",
+      "product": "System Average Price of gas",
+      "version": "Overlapping 2021 to 2026 ONS editions",
+      "sources": [
+        "https://www.ons.gov.uk/economy/economicoutputandproductivity/output/datasets/systemaveragepricesapofgas"
+      ],
+      "licence": {
+        "identifier": null,
+        "url": "https://www.ons.gov.uk/help/termsandconditions",
+        "attribution": "Credit ONS and National Gas Transmission. Verify third-party rights.",
+        "redistribution": "unknown",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "geography": "GB",
+        "temporal_resolution": "P1D",
+        "observed_samples": "2018-01-01 to 2026-12-13 in the daily table."
+      },
+      "variables": [
+        {
+          "name": "System Average Price",
+          "units": "p/kWh",
+          "temporal_semantics": "Realised daily OCM reference. Retain gas day separately from release date."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Realised daily OCM reference. Retain gas day separately from release date.",
+        "forecast_reference_time": "Unknown unless supplied separately.",
+        "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
+        "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "standardised/gas/history/<snapshot-date>/ons/sap",
+          "format": "Parquet",
+          "manifests": "manifests/gas/history/<snapshot-date>/ons/sap"
+        }
+      ],
+      "validation": {
+        "status": "initial_snapshot_verified",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/prices-and-calendars.md"
+      },
+      "parent_dataset": "ons-gas-sap"
+    },
+    {
+      "id": "neso-school-holidays-parquet",
+      "stage": "standardised",
+      "status": "available",
+      "provider": "NESO",
+      "product": "School Holiday Percentages",
+      "version": null,
+      "sources": [
+        "https://www.neso.energy/data-portal/school-holiday-percentages",
+        "https://api.neso.energy/api/3/action/package_show?id=school-holiday-percentages"
+      ],
+      "licence": {
+        "identifier": "NESO Open Data Licence",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "attribution": "Supported by National Energy SO Open Data",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "geography": "GB and local authorities",
+        "temporal_resolution": "P1D",
+        "observed_samples": "2021/22 to 2026/27 across six files with inter-year breaks."
+      },
+      "variables": [
+        {
+          "name": "School_Holiday",
+          "units": "1",
+          "temporal_semantics": "Local civil date and edition-specific population weights. Total is a fraction."
+        },
+        {
+          "name": "Multiplier",
+          "units": "1",
+          "temporal_semantics": "Local civil date and edition-specific population weights. Total is a fraction."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Local civil date and edition-specific population weights. Total is a fraction.",
+        "forecast_reference_time": "Unknown unless supplied separately.",
+        "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
+        "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "standardised/calendar/history/<snapshot-date>/neso/school-holidays",
+          "format": "Parquet",
+          "manifests": "manifests/calendar/history/<snapshot-date>/neso/school-holidays"
+        }
+      ],
+      "validation": {
+        "status": "initial_snapshot_verified",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/prices-and-calendars.md"
+      },
+      "parent_dataset": "neso-school-holidays"
+    },
+    {
+      "id": "oxcgrt-gb-policies-parquet",
+      "stage": "standardised",
+      "status": "available",
+      "provider": "University of Oxford",
+      "product": "COVID-19 Government Response Tracker, UK with notes",
+      "version": "v1, Git blob c704ab803b59522c017f9aeb52defee569765d30",
+      "sources": [
+        "https://github.com/OxCGRT/covid-policy-dataset/blob/main/data/subnat_fullwithnotes/OxCGRT_fullwithnotes_GBR_v1.csv"
+      ],
+      "licence": {
+        "identifier": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Oxford COVID-19 Government Response Tracker, Blavatnik School of Government, University of Oxford. Link licence and document changes.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-22"
+      },
+      "coverage": {
+        "geography": "UK_ENG, UK_SCO, UK_WAL STATE_TOTAL",
+        "temporal_resolution": "P1D",
+        "observed_samples": "2020-01-01 to 2022-12-31, 1096 rows per nation."
+      },
+      "variables": [
+        {
+          "name": "C1M_School closing",
+          "units": "ordinal",
+          "temporal_semantics": "Retrospective policy effective date. Verify announcement dates independently."
+        },
+        {
+          "name": "C2M_Workplace closing",
+          "units": "ordinal",
+          "temporal_semantics": "Retrospective policy effective date. Verify announcement dates independently."
+        },
+        {
+          "name": "C6M_Stay at home requirements",
+          "units": "ordinal",
+          "temporal_semantics": "Retrospective policy effective date. Verify announcement dates independently."
+        },
+        {
+          "name": "C7M_Restrictions on internal movement",
+          "units": "ordinal",
+          "temporal_semantics": "Retrospective policy effective date. Verify announcement dates independently."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Retrospective policy effective date. Verify announcement dates independently.",
+        "forecast_reference_time": "Unknown unless supplied separately.",
+        "provider_publication_time": "Preserve release or announcement times where known. Keep creation time separate.",
+        "receipt_time": "Record UTC at acquisition. No historical receipt inferred."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "standardised/calendar/history/<snapshot-date>/oxford",
+          "format": "Parquet",
+          "manifests": "manifests/calendar/history/<snapshot-date>/oxford"
+        }
+      ],
+      "validation": {
+        "status": "initial_snapshot_verified",
+        "checked_at": "2026-12-22",
+        "evidence": "docs/prices-and-calendars.md"
+      },
+      "parent_dataset": "oxcgrt-gb-policies"
     }
   ],
   "authorised_bulk_datasets": [

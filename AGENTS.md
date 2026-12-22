@@ -23,6 +23,11 @@ Read `README.md`, `docs/operations.md`, `docs/repository-structure.md` and
   On 22 December Jack approved live electricity collection, the public backfill and
   a bounded Google ARCO pilot. The separate power timers must leave ERA5 and CAMS
   running. Check docs/datasets/electricity/README.md and the operations guide.
+- The eight public price and calendar datasets were authorised on 22 December.
+  Use the same stage/domain/live-or-history layout as existing tabular archives.
+  Read docs/prices-and-calendars.md and check scripts/health.py before changes.
+  New series workers use separate systemd timers. No external monitoring or
+  SaaS billing has been authorised.
 - Save reusable gridded weather arrays in tidy Icechunk stores with documented
   chunking, coordinates, units, source revisions and acquisition manifests.
   Jack clarified that tabular UK PV should retain its sensible upstream Parquet

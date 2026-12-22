@@ -1,0 +1,16 @@
+[Unit]
+Description=Grid 2100 prices and calendars %i
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/dev/grid-2100
+ExecStart=%h/dev/grid-2100/.venv/bin/python -B -m grid2100_data.series %i
+TimeoutStartSec=30min
+UMask=0027
+NoNewPrivileges=yes
+Nice=10
+MemoryHigh=1G
+MemoryMax=2G
+CPUQuota=250%
+TasksMax=96
+IOWeight=50
