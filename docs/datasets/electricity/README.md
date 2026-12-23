@@ -117,6 +117,14 @@ not give publication times for these responses.
   lacking offsets have an unconfirmed clock, so valid_time remains null.
   Select valid_time, frequency and receipt fields before combining years
   because source_time can be offset-naive in those early files.
+  In the March–October 2014 files retrieved on 23 December 2026, every
+  source_time matches the sequence obtained by displaying each second of
+  the UTC month in Europe/London. March–September end at 00:59:59 on the
+  first day of the following month, so the calendar-month check rejects
+  these seven files during conversion. October repeats the 01:00 hour on
+  26 October. Preserve row order and both occurrences. Joining on the
+  unqualified clock label could shift summer readings by an hour or
+  double-count the autumn hour. This check covers only those eight files.
   The August–November 2026 files omit the clock at midnight. Expand those
   labels only when followed by 00:00:01 of the same day.
 - Prefer the one-second archive for retrospective work and the Elexon

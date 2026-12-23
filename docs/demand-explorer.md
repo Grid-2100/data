@@ -12,6 +12,8 @@ the data pipeline. The explorer is future work.
   for missing and suspect values, including zero TSD with positive ND.
 - Distinguish [five-minute transmission demand and frequency](datasets/electricity/README.md#grid-frequency-and-rolling-transmission-demand)
   from national demand. Flag the December 2026 frequency gaps and zero values.
+  Exclude NESO samples with unknown UTC times from time-aligned comparisons,
+  including the repeated clock hour in October 2014.
   Apply the 23 December [live capture caveat](datasets/electricity/README.md#live-coverage-on-23-december-2026)
   to power and [prices](prices-and-calendars.md#data-issues-for-the-explorer).
 - Align on UTC interval bounds. Label British civil time and UTC offsets
