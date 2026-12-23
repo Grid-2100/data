@@ -113,20 +113,22 @@ not give publication times for these responses.
   provides one-second files from January 2014, through November 2026 in
   the first index. Read the monthly manifest for missing and duplicate
   counts. Retain native CSV or ZIP files. Apply explicit numeric offsets
-  where present. NESO documents GMT from January 2020. Earlier timestamps
-  lacking offsets have an unconfirmed clock, so valid_time remains null.
+  where present. NESO documents GMT from January 2020. For earlier files
+  without offsets, valid_time remains null except for March–September 2014.
   Select valid_time, frequency and receipt fields before combining years
   because source_time can be offset-naive in those early files.
-  In the March–October 2014 files retrieved on 23 December 2026, every
-  source_time matches the sequence obtained by displaying each second of
-  the UTC month in Europe/London. March–September end at 00:59:59 on the
-  first day of the following month, so the calendar-month check rejects
-  these seven files during conversion. October repeats the 01:00 hour on
-  26 October. Preserve row order and both occurrences. Joining on the
-  unqualified clock label could shift summer readings by an hour or
-  double-count the autumn hour. This check covers only those eight files.
   The August–November 2026 files omit the clock at midnight. Expand those
   labels only when followed by 00:00:01 of the same day.
+- The March–September 2014 files retrieved on 23 December 2026 cover UTC
+  months labelled in UK civil time. Each ends at 00:59:59 on the first day
+  of the following month. We infer UTC valid_time only if every source_time
+  in order matches the complete UTC month displayed in Europe/London,
+  including the jump from 00:59:59 to 02:00:00 on 30 March. The manifest
+  identifies the inferred clock. All 18,489,600 readings matched the CSVs
+  with no missing or duplicate UTC seconds. Join on valid_time to avoid
+  shifting summer readings by an hour. The October file follows the same pattern
+  but repeats the 01:00 hour on 26 October. Both occurrences are preserved
+  with null valid_time. Its duplicate count refers to local labels.
 - Prefer the one-second archive for retrospective work and the Elexon
   receipt history for replay. GB frequency measures system balance and
   cannot diagnose a voltage dip at a specific site.

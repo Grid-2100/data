@@ -1,5 +1,5 @@
 import zipfile
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import polars as pl
@@ -34,6 +34,32 @@ def test_neso_clock(tmp_path, stamp, month, clock):
     assert df["valid_time"][0] == expected
     assert info["missing_intervals"] == (30 if month == "2026-11" else 31) * 86400 - 1
     assert df["received_at"][0] == datetime.fromisoformat(rec["received_at"])
+
+
+@pytest.mark.parametrize(
+    "start,first,last",
+    [
+        ("2014-03-30T00:59:59Z", "2014-03-30T00:59:59", "2014-03-30T02:00:00"),
+        ("2014-09-30T23:59:58Z", "2014-10-01T00:59:58", "2014-10-01T00:59:59"),
+        ("2014-10-26T00:59:59Z", "2014-10-26T01:59:59", "2014-10-26T01:00:00"),
+    ],
+)
+def test_verify_civil_labels_in_source_order(start, first, last):
+    start = datetime.fromisoformat(start)
+    end = start + timedelta(seconds=2)
+    labels = pl.Series([datetime.fromisoformat(first), datetime.fromisoformat(last)])
+    utc = freq._verified_utc(labels, start, end)
+    assert utc.to_list() == [start, start + timedelta(seconds=1)]
+    for bad in [labels.reverse(), labels.head(1), labels.gather([0, 0])]:
+        with pytest.raises(ValueError, match="civil time sequence"):
+            freq._verified_utc(bad, start, end)
+
+
+def test_neso_inference_requires_the_entire_month(tmp_path):
+    path = tmp_path / "month.csv"
+    path.write_text("dtm,f\n01/04/2014 01:00:00,50.03\n01/05/2014 00:59:59,50.02\n")
+    with pytest.raises(ValueError, match="civil time sequence"):
+        freq.convert(None, freq.MONTH, dict(month="2014-04"), path, "test", {})
 
 
 def test_month_discovery_is_idempotent(tmp_path):

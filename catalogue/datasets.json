@@ -7219,11 +7219,11 @@
         {
           "name": "frequency",
           "units": "Hz",
-          "temporal_semantics": "Measured each second. Before 2020 use explicit offsets only for UTC joins."
+          "temporal_semantics": "Measured each second. Before 2020 use explicit offsets or the verified March–September 2014 Europe/London sequence for UTC joins."
         }
       ],
       "time_semantics": {
-        "valid_time": "Measured each second. Before 2020 use explicit offsets only for UTC joins.",
+        "valid_time": "Measured each second. Before 2020 use explicit offsets or the verified March–September 2014 Europe/London sequence for UTC joins.",
         "forecast_reference_time": "Unknown or inapplicable.",
         "provider_publication_time": "Unknown unless explicitly supplied. Retain provider update fields separately.",
         "receipt_time": "UTC transfer completion for each source file."
@@ -7268,11 +7268,11 @@
         {
           "name": "frequency",
           "units": "Hz",
-          "temporal_semantics": "Measured each second. Before 2020 use explicit offsets only for UTC joins."
+          "temporal_semantics": "Measured each second. Before 2020 use explicit offsets or the verified March–September 2014 Europe/London sequence for UTC joins."
         }
       ],
       "time_semantics": {
-        "valid_time": "Measured each second. Before 2020 use explicit offsets only for UTC joins.",
+        "valid_time": "Measured each second. Before 2020 use explicit offsets or the verified March–September 2014 Europe/London sequence for UTC joins.",
         "forecast_reference_time": "Unknown or inapplicable.",
         "provider_publication_time": "Unknown unless explicitly supplied. Retain provider update fields separately.",
         "receipt_time": "UTC transfer completion for each source file."

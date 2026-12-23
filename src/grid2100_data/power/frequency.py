@@ -137,6 +137,15 @@ def monthly(path, month):
     return df.with_columns(valid_time=valid), clock
 
 
+def _verified_utc(labels, start, end):
+    # These files cover UTC months but display UK civil time without offsets.
+    # Infer instants only when every row agrees, including the spring clock jump.
+    utc = pl.datetime_range(start, end, interval="1s", closed="left", eager=True)
+    local = utc.dt.convert_time_zone("Europe/London").dt.replace_time_zone(None)
+    require(labels.equals(local), "Unexpected NESO civil time sequence")
+    return utc
+
+
 def convert(guard, kind, spec, path, stem, receipt):
     if kind == DAY:
         df = rolling_frame(json.loads(path.read_bytes()), "FREQ")
@@ -148,11 +157,16 @@ def convert(guard, kind, spec, path, stem, receipt):
     else:
         df, clock = monthly(path, spec["month"])
         labels = df["source_time"]
-        start = datetime.fromisoformat(spec["month"] + "-01").replace(
-            tzinfo=labels.dtype.time_zone and UTC
-        )
+        infer = clock == "unconfirmed" and "2014-03" <= spec["month"] <= "2014-09"
+        start = datetime.fromisoformat(spec["month"] + "-01")
+        if infer or labels.dtype.time_zone:
+            start = start.replace(tzinfo=UTC)
         expected = calendar.monthrange(start.year, start.month)[1] * 86400
         end = start + timedelta(seconds=expected)
+        if infer:
+            labels = _verified_utc(labels, start, end)
+            df = df.with_columns(valid_time=labels)
+            clock = "Europe/London inferred from complete UTC month"
     require(
         labels.null_count() == 0 and labels.min() >= start and labels.max() < end,
         "Out-of-window frequency data",
