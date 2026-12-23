@@ -6,11 +6,12 @@ import hashlib
 import json
 import time
 import zipfile
+from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from ..http import download
+from ..http import download, local_complete
 from ..power.common import fetch, require, session
 from ..state import canonical, utcnow
 from ..storage import BudgetExceeded, StorageUnavailable, atomic_json, file_lock
@@ -185,6 +186,10 @@ def validate(path, spec):
     return dict(rows=rows, columns=len(header))
 
 
+class EditionChanged(Exception):
+    """The mutable portal now advertises a different export."""
+
+
 def acquire(client, guard, state, task, read):
     spec = task["payload"]
     series = spec["series"]
@@ -196,29 +201,47 @@ def acquire(client, guard, state, task, read):
     rel = f"electricity/history/{date}/{folder}/{source_key(spec)[:12]}-{spec['filename']}"
     target = guard.path("raw/" + rel)
     manifest = guard.path("manifests/" + rel + ".json")
-    url = spec["url"]
-    if series == "stations" and not target.exists():
+    local = local_complete(target)
+    portal = series.split("/")[0] in ODS
+    url = None if local else spec["url"]
+    if series == "stations" and not local:
         url = station_url(read(RER), spec["scheme"])
     result = {}
 
+    def check_edition():
+        current = next(discover(series, "", read))
+        if current != spec:
+            state.add(LANE, "der-file", 3, current)
+            raise EditionChanged
+
     def check(path):
+        # Before the complete receipt is made durable, including same-day changes.
+        if portal and not local:
+            check_edition()
         result.update(validate(path, spec))
 
     provider = service(spec)
-    with file_lock(state.root / f"locks/power-{provider}.lock"):
-        if state.remaining(provider):
+    if portal and not local:
+        check_edition()
+    # The exclusive DER lane is the only ODS client. Its metadata reads already
+    # take the provider lock and cannot recursively acquire it during validation.
+    with (
+        nullcontext() if portal or local else file_lock(state.root / f"locks/power-{provider}.lock")
+    ):
+        if not local and state.remaining(provider):
             raise TimeoutError("Provider cooldown")
         receipt = download(
             url,
             target,
             guard=guard,
             session=client,
-            headers=headers(series, url),
+            headers={} if local else headers(series, url),
             source_id=source_key(spec),
             validate=check,
             max_bytes=limit(spec),
         )
-        time.sleep(1)
+        if not local:
+            time.sleep(1)
     guard.check()
     atomic_json(
         manifest,
@@ -234,6 +257,11 @@ def acquire(client, guard, state, task, read):
             redistribution="Review source terms and privacy before release",
         ),
     )
+    if local and portal:
+        # A changed or unavailable catalogue must not strand an older receipt.
+        state.add(
+            LANE, "der-index", 1, dict(series=series, period=date, recovered=source_key(spec))
+        )
     return dict(manifest=str(manifest.relative_to(guard.root)), bytes=receipt["bytes"], **result)
 
 
@@ -268,22 +296,13 @@ def run(guard, state):
                 if task["kind"] == "der-index":
                     result = expand(state, spec, read)
                 else:
-                    if (
-                        spec["series"].split("/")[0] in ODS
-                        and task["created_at"][:10] != utcnow()[:10]
-                    ):
-                        # The public export URL is mutable. Never label a replacement as the earlier edition.
-                        current = next(discover(spec["series"], "", read))
-                        if current != spec:
-                            state.add(LANE, "der-file", 3, current)
-                            state.update(
-                                ident,
-                                status="superseded",
-                                error="Portal edition changed before retrieval",
-                            )
-                            continue
                     result = acquire(client, guard, state, task, read)
                     budget -= result["bytes"]
+            except EditionChanged:
+                budget -= bound
+                state.update(
+                    ident, status="superseded", error="Portal edition changed during acquisition"
+                )
             except (StorageUnavailable, BudgetExceeded):
                 raise
             except Exception as exc:

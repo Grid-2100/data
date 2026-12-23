@@ -13,6 +13,7 @@ import polars as pl
 from ..http import digest_file, download
 from ..state import canonical, utcnow
 from ..storage import BudgetExceeded, StorageUnavailable, atomic_json, file_lock
+from . import frequency
 from .common import EXTRA, PV, parquet, pv_frame, require, session, stamp, with_receipt
 from .settlement import demand, gp9
 
@@ -139,6 +140,10 @@ def validate_series(df, start, end):
 
 
 def convert(guard, state, kind, spec, path, stem, receipt):
+    if kind == "frequency-index":
+        return frequency.expand(state, spec, json.loads(path.read_bytes()))
+    if kind in (frequency.MONTH, frequency.DAY):
+        return frequency.convert(guard, kind, spec, path, stem, receipt)
     if kind == "power-index":
         return expand(state, spec, json.loads(path.read_bytes()))
     if kind == "gp9":
@@ -199,6 +204,7 @@ def provider(url):
     return {
         "api.pvlive.uk": "sheffield",
         "api.neso.energy": "neso",
+        "data.elexon.co.uk": "elexon",
         "www.elexon.co.uk": "gp9",
         "storage.googleapis.com": "capacity",
     }[host]
@@ -235,7 +241,7 @@ def acquire(client, guard, state, task):
         receipt = download(
             url, path, guard=guard, source_id=url, session=client, max_bytes=limit(kind)
         )
-        time.sleep(0.6)
+        time.sleep(1.1 if service == "neso" else 0.6)
     result = convert(guard, state, kind, spec, path, stem, receipt)
     guard.check()
     atomic_json(
@@ -254,7 +260,13 @@ def acquire(client, guard, state, task):
 
 
 def limit(kind):
-    return {"gp9": 512, "neso-gsp": 100, "pv-capacity": 32, "power-index": 4}.get(kind, 12) << 20
+    return {
+        frequency.MONTH: 128,
+        "gp9": 512,
+        "neso-gsp": 100,
+        "pv-capacity": 32,
+        "power-index": 4,
+    }.get(kind, 12) << 20
 
 
 def run(guard, state):
@@ -267,11 +279,19 @@ def run(guard, state):
         )
     cutoff = json.loads(marker.read_text())["cutoff"]
     seed(state, cutoff)
+    drain(guard, state, LANE, cutoff, 12 << 30)
+
+
+def run_frequency(guard, state):
+    today = datetime.now(UTC).date().isoformat()
+    drain(guard, state, frequency.LANE, today, 4 << 30)
+
+
+def drain(guard, state, lane, cutoff, budget):
     start = time.monotonic()
-    budget = 12 << 30
     with session() as client:
         for _ in range(90):
-            task = state.next(LANE)
+            task = state.next(lane)
             if not task or time.monotonic() - start > 1500:
                 break
             ident = task["id"]
@@ -314,7 +334,7 @@ def run(guard, state):
                 break
             if service == "sheffield":
                 time.sleep(1.5)
-    counts = state.counts(LANE)
+    counts = state.counts(lane)
     phase = (
         "degraded"
         if any(r["status"] == "blocked" for r in counts)
@@ -323,6 +343,6 @@ def run(guard, state):
         else "complete"
     )
     atomic_json(
-        state.root / "health-power-history.json",
+        state.root / f"health-{lane}.json",
         dict(phase=phase, updated_at=utcnow(), cutoff=cutoff),
     )

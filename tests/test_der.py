@@ -170,3 +170,67 @@ def test_ssen_monthly_files_and_heat_pump_editions():
         return '<a href="https://assets.publishing.service.gov.uk/media/test/heat.xlsx"></a>'
 
     assert next(sources.discover("desnz/heat-pumps", "2026", fetch))["filename"] == "heat.xlsx"
+
+
+@pytest.mark.parametrize("point", ["before", "during", "after"])
+def test_portal_edition_change(tmp_path, monkeypatch, point):
+    state = State(tmp_path / "state")
+    guard = SimpleNamespace(root=tmp_path, path=tmp_path.joinpath, check=lambda: None)
+    series = "northernpowergrid/embedded-capacity-register"
+    edition = "old"
+
+    def read(url):
+        return json.dumps(
+            dict(
+                dataset_id="embedded-capacity-register",
+                metas=dict(default=dict(records_count=1, data_processed=edition, license="test")),
+            )
+        )
+
+    spec = next(sources.discover(series, "", read))
+    state.add("der", "der-file", 3, spec)
+    task = state.next("der")
+    task["created_at"] = "2026-12-21T00:00:00Z"
+    calls = []
+
+    class Response:
+        status_code = 200
+        headers = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+        def iter_content(self, n):
+            nonlocal edition
+            calls.append(1)
+            if point == "during":
+                edition = "new"
+            yield b"a;b;c\n1;2;3\n"
+
+    client = SimpleNamespace(get=lambda *a, **kw: Response())
+    monkeypatch.setattr(worker.time, "sleep", lambda *_: None)
+    if point == "before":
+        edition = "new"
+    if point != "after":
+        with pytest.raises(worker.EditionChanged):
+            worker.acquire(client, guard, state, task, read)
+        assert len(calls) == int(point == "during")
+        assert not list(tmp_path.rglob("*.receipt.json"))
+        assert not list(tmp_path.rglob("*.csv"))
+    else:
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                worker, "atomic_json", lambda *_: (_ for _ in ()).throw(InterruptedError())
+            )
+            with pytest.raises(InterruptedError):
+                worker.acquire(client, guard, state, task, read)
+        edition = "new"
+        result = worker.acquire(None, guard, state, task, None)
+        saved = json.loads(guard.path(result["manifest"]).read_text())
+        assert saved["source"] == spec and len(calls) == 1
+        assert saved["receipt"]["source_id"] == sources.source_key(spec)
+        worker.expand(state, state.next("der")["payload"], read)
+    assert state.db.execute("select count(*) from tasks where kind='der-file'").fetchone()[0] == 2

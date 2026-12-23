@@ -130,18 +130,20 @@ class Batch:
         # A previous process may have just exited. The lane lock spans this wait.
         self.next_start = time.monotonic() + 1
         self.in_flight = 0
+        self.stop = threading.Event()
         self.failure = None
         self.pool = stack.enter_context(ThreadPoolExecutor(max_workers=self.workers))
 
     def begin(self):
         while True:
+            if self.stop.wait(max(0, self.next_start - time.monotonic())):
+                raise BatchEnded
+            self.guard.check(reserve=LIMIT)
             with self.lock:
-                if self.failure:
+                if self.stop.is_set():
                     raise BatchEnded
-                delay = self.next_start - time.monotonic()
-                if delay <= 0:
-                    self.guard.check(reserve=LIMIT)
-                    now = time.monotonic()
+                now = time.monotonic()
+                if now >= self.next_start:
                     if now >= self.deadline or (self.record and not self.trial.active(time.time())):
                         raise BatchEnded
                     self.in_flight += 1
@@ -157,8 +159,6 @@ class Batch:
                     self.last = now
                     self.next_start = now + 1.01
                     return
-            # Don't hold the gate while a sibling could report a 429.
-            time.sleep(delay)
 
     def fetch(self, params):
         if not hasattr(self.local, "session"):
@@ -172,6 +172,8 @@ class Batch:
         try:
             return get(self.local.session, params)
         except Exception as exc:
+            if isinstance(exc, TransientFailure):
+                self.stop.set()
             status = str(exc.status) if isinstance(exc, ProviderPause) else type(exc).__name__
             with self.lock:
                 if isinstance(exc, TransientFailure):
@@ -252,7 +254,16 @@ def request_map(client, params):
     now = utcnow()
     mime = headers.get("Content-Type", "").split(";")[0]
     if mime in ("text/xml", "application/xml", "application/vnd.ogc.se_xml"):
-        if b"No nearest match found" in body:
+        try:
+            root = ET.fromstring(body)
+        except ET.ParseError as exc:
+            raise InvalidMap("Malformed WMS exception") from exc
+        if (
+            root.tag.split("}")[-1] == "ServiceExceptionReport"
+            and len(root) == 1
+            and root[0].tag.split("}")[-1] == "ServiceException"
+            and "No nearest match found" in (root[0].text or "")
+        ):
             return None, dict(gap="no_match", checked_at=now)
         raise InvalidMap("Unexpected WMS exception")
     if mime != "image/jpeg":
@@ -276,6 +287,13 @@ def verify(path, entry):
         or digest_file(path) != entry["sha256"]
     ):
         raise InvalidMap("Stored JPEG does not match receipt")
+
+
+def instant(value):
+    dt = datetime.fromisoformat(value)
+    if dt.tzinfo is None:
+        raise InvalidMap("Missing timestamp offset")
+    return dt
 
 
 class Day:
@@ -307,13 +325,67 @@ class Day:
             forecast_reference_time=None,
         )
         self.slots = {}
-        if self.index.exists():
-            saved = json.loads(self.index.read_text())
-            self.slots = saved.pop("slots")
-            if saved != self.header:
-                raise InvalidMap("Archive selection changed")
-        if self.pending.exists():
-            self.finish(json.loads(self.pending.read_text()))
+        try:
+            if self.index.exists():
+                saved = json.loads(self.index.read_text())
+                self.slots = saved.pop("slots")
+                if saved != self.header or not isinstance(self.slots, dict):
+                    raise InvalidMap("Archive selection changed")
+                for stamp, entry in self.slots.items():
+                    self.validate(stamp, entry)
+            if self.pending.exists():
+                self.finish(json.loads(self.pending.read_text()))
+        except (ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
+            raise InvalidMap("Malformed daily index or receipt") from exc
+
+    def image_path(self, stamp):
+        return self.folder / (stamp[11:16].replace(":", "") + ".jpg")
+
+    def validate(self, stamp, entry, *, pending=False):
+        dt = instant(stamp)
+        if (
+            dt.date() != self.day
+            or dt.minute % self.header["step_minutes"]
+            or stamp != dt.strftime("%Y-%m-%dT%H:%M:00Z")
+            or not isinstance(entry, dict)
+        ):
+            raise InvalidMap("Off-grid map time or invalid entry")
+        if "gap" in entry:
+            instant(entry["checked_at"])
+            if pending or "path" in entry or "selected_map_time" in entry:
+                raise InvalidMap("Conflicting gap receipt")
+            if entry["gap"] == "substitution" and instant(entry["offered"]) != dt:
+                return
+            if entry["gap"] == "no_match" and "offered" not in entry:
+                return
+            raise InvalidMap("Unknown gap or invalid substitution")
+        instant(entry["received_at"])
+        if (
+            instant(entry["selected_map_time"]) != dt
+            or type(entry["bytes"]) is not int
+            or not 0 < entry["bytes"] <= LIMIT
+            or not re.fullmatch("[0-9a-f]{64}", entry["sha256"])
+            or entry["quality"] not in ("decoded", "low_contrast")
+        ):
+            raise InvalidMap("Invalid map receipt")
+        if "repeated" in entry:
+            # Its owner must independently pass the path and receipt checks.
+            if (
+                not pending
+                and entry["repeated"] is True
+                and any(
+                    "repeated" not in owner
+                    and "path" in owner
+                    and all(owner[k] == entry[k] for k in ("path", "sha256", "bytes"))
+                    for owner in self.slots.values()
+                )
+            ):
+                return
+        elif entry["path"] == str(self.image_path(stamp)):
+            return
+        elif not pending and entry == self.pilot(stamp):
+            return
+        raise InvalidMap("Invalid image path")
 
     def save(self, stamp, entry):
         self.guard.check()
@@ -322,6 +394,10 @@ class Day:
 
     def finish(self, pending):
         stamp, entry = pending["stamp"], pending["entry"]
+        self.validate(stamp, entry, pending=True)
+        previous = self.slots.get(stamp)
+        if previous and "path" in previous and previous != entry:
+            raise InvalidMap("Conflicting pending receipt")
         path = self.guard.path(entry["path"])
         part = path.with_suffix(".part")
         if not path.exists():
@@ -365,7 +441,7 @@ class Day:
         if pilot:
             self.save(stamp, pilot)
             return
-        rel = self.folder / (stamp[11:16].replace(":", "") + ".jpg")
+        rel = self.image_path(stamp)
         path = self.guard.path(rel)
         if path.exists():
             raise InvalidMap("Unreceipted image, inspect before retry")
@@ -555,13 +631,24 @@ def run(state, guard, client, region):
         day = date.fromisoformat(payload["day"])
         state.update(ident, status="running")
         beat("acquiring", day=payload["day"], layer=layer)
+        archive = None
         try:
             archive = Day(guard, region, layer, day)
+            before = summary(archive)
             # A missing capabilities entry must not hide a product outage.
             last = latest.get(layer, now - timedelta(days=1))
             delay = process_day(archive, client, now, last)
         except (InvalidMap, TransientFailure, json.JSONDecodeError) as exc:
-            attempts = task["attempts"] + 1
+            attempts = task["attempts"]
+            partial = {}
+            if archive is not None:
+                result = summary(archive)
+                partial["result"] = canonical(result)
+                if result != before:
+                    attempts = 0
+            # An account-wide pause does not imply the current slot is bad.
+            if not isinstance(exc, ProviderPause):
+                attempts += 1
             errors[layer] = str(exc)
             backoff = max(60 * 2**attempts, getattr(exc, "retry_after", 0))
             state.update(
@@ -570,6 +657,7 @@ def run(state, guard, client, region):
                 attempts=attempts,
                 error=str(exc),
                 next_attempt=time.time() + backoff,
+                **partial,
             )
             print("failed", layer, day, exc, flush=True)
             if isinstance(exc, TransientFailure):

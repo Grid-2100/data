@@ -10,6 +10,10 @@ the data pipeline. The explorer is future work.
 - Use NESO national demand (ND, MW) as the reference. Label TSD, INDO, GP9
   flows and forecasts separately. Check the [electricity guide](datasets/electricity/README.md)
   for missing and suspect values, including zero TSD with positive ND.
+- Distinguish [five-minute transmission demand and frequency](datasets/electricity/README.md#grid-frequency-and-rolling-transmission-demand)
+  from national demand. Flag the December 2026 frequency gaps and zero values.
+  Apply the 23 December [live capture caveat](datasets/electricity/README.md#live-coverage-on-23-december-2026)
+  to power and [prices](prices-and-calendars.md#data-issues-for-the-explorer).
 - Align on UTC interval bounds. Label British civil time and UTC offsets
   explicitly across clock changes. PV_Live uses end labels and NESO settlement
   periods use local dates. An end-labelled half-hour at 12:00 belongs with

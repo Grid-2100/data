@@ -11,7 +11,7 @@ from ..storage import ArchiveGuard, file_lock, load_config, reserve_space, restr
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["live", "history"])
+    parser.add_argument("mode", choices=["live", "history", "frequency"])
     parser.add_argument("--config", type=Path)
     args = parser.parse_args()
     config = load_config(args.config)
@@ -40,6 +40,16 @@ def main():
                 from .live import run
 
                 size = 512 << 20
+            elif args.mode == "frequency":
+                from datetime import UTC, datetime
+
+                from .frequency import seed
+                from .history import run_frequency as run
+
+                seed(state, datetime.now(UTC).date().isoformat())
+                if not state.next(lane):
+                    return
+                size = 4 << 30
             else:
                 from .history import run
 

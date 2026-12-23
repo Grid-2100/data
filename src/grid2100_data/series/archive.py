@@ -3,6 +3,7 @@
 import gzip
 import hashlib
 import json
+import zlib
 from datetime import datetime
 
 import polars as pl
@@ -65,51 +66,85 @@ def store(
             )
         return previous
     record = read(pending)
-    if record and guard.path(record["raw"]).exists():
+    if record:
         require(
             record["url"] == url
             and record["parameters"] == (params or {})
             and record.get("source_version") == version,
             "Pending request identity changed",
         )
-        raw = guard.path(record["raw"])
+        if guard.path(record["raw"]).exists() or live:
+            previous = replay(guard, pending, latest, record, convert, live)
+            if not live:
+                return previous
+    body, record = fetch(client, guard, state, provider, url, params, limit)
+    if (
+        live
+        and previous.get("validation") == "passed"
+        and previous.get("sha256") == record["sha256"]
+        and previous["parameters"] == record["parameters"]
+        and previous["url"] == url
+    ):
+        if intact(guard, previous):
+            return previous
+        record["missing_evidence_for"] = previous["manifest"]
+    at = datetime.fromisoformat(record["received_at"])
+    stem = f"{key}/{at:%Y/%m/%d/%H%M%S%f}" if live else key
+    table = f"{key}/{at:%Y/%m/%d}" if live else key
+    suffix = extension + ".gz" if live else extension
+    record.update(
+        dataset=dataset,
+        source_version=version,
+        licence=LICENCES[dataset],
+        raw=f"raw/{stem}.{suffix}",
+        parquet=f"standardised/{table}.parquet",
+        manifest=f"manifests/{stem}.json",
+        publication_time=None,
+        issue_time=None,
+    )
+    atomic_json(pending, record)
+    raw = guard.path(record["raw"])
+    with atomic_file(raw) as part:
+        part.write_bytes(body if not live else gzip.compress(body, compresslevel=4, mtime=0))
+        check = part.read_bytes()
+        require(
+            (gzip.decompress(check) if live else check) == body,
+            "Raw readback failure",
+        )
+    return publish(guard, pending, latest, record, body, convert, live)
+
+
+def intact(guard, previous):
+    # Several receipts share a day, so the table's file hash changes on append.
+    try:
+        return (
+            read(guard.path(previous["manifest"])) == previous
+            and digest_file(guard.path(previous["raw"])) == previous["raw_sha256"]
+            and "received_at" in pl.read_parquet_schema(guard.path(previous["parquet"]))
+        )
+    except (FileNotFoundError, ValueError, pl.exceptions.PolarsError):
+        return False
+
+
+def replay(guard, pending, latest, record, convert, live):
+    raw = guard.path(record["raw"])
+    try:
         data = raw.read_bytes()
         body = gzip.decompress(data) if raw.suffix == ".gz" else data
         require(hashlib.sha256(body).hexdigest() == record["sha256"], "Damaged pending capture")
-    else:
-        body, record = fetch(client, guard, state, provider, url, params, limit)
-        if (
-            live
-            and previous.get("validation") == "passed"
-            and previous.get("sha256") == record["sha256"]
-            and previous["parameters"] == record["parameters"]
-            and previous["url"] == url
-        ):
-            pending.unlink(missing_ok=True)
-            return previous
-        at = datetime.fromisoformat(record["received_at"])
-        stem = f"{key}/{at:%Y/%m/%d/%H%M%S%f}" if live else key
-        table = f"{key}/{at:%Y/%m/%d}" if live else key
-        suffix = extension + ".gz" if live else extension
-        record.update(
-            dataset=dataset,
-            source_version=version,
-            licence=LICENCES[dataset],
-            raw=f"raw/{stem}.{suffix}",
-            parquet=f"standardised/{table}.parquet",
-            manifest=f"manifests/{stem}.json",
-            publication_time=None,
-            issue_time=None,
-        )
-        atomic_json(pending, record)
-        raw = guard.path(record["raw"])
-        with atomic_file(raw) as part:
-            part.write_bytes(body if not live else gzip.compress(body, compresslevel=4, mtime=0))
-            check = part.read_bytes()
-            require(
-                (gzip.decompress(check) if live else check) == body,
-                "Raw readback failure",
+    except (FileNotFoundError, gzip.BadGzipFile, EOFError, zlib.error, ValueError) as exc:
+        if live:
+            atomic_json(
+                guard.path(record["manifest"]),
+                dict(record, validation="failed", error=type(exc).__name__),
             )
+            pending.unlink()
+        raise
+    return publish(guard, pending, latest, record, body, convert, live)
+
+
+def publish(guard, pending, latest, record, body, convert, live):
+    raw = guard.path(record["raw"])
     manifest = guard.path(record["manifest"])
     try:
         frame, coverage = convert(body)
@@ -160,6 +195,11 @@ class Poll:
     def check(self, key, action):
         try:
             r = action()
+            if (
+                r.get("missing_evidence_for")
+                and self.feeds.get(key, {}).get("manifest") != r["manifest"]
+            ):
+                self.errors[key] = "Recaptured after missing archive evidence"
             self.feeds[key] = dict(
                 checked_at=utcnow(),
                 received_at=r["received_at"],

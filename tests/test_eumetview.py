@@ -17,6 +17,7 @@ from grid2100_data.eumetview_trial import start as start_trial
 from grid2100_data.regions import DEFAULT, Region
 from grid2100_data.state import State
 
+NO_MATCH = b'<ServiceExceptionReport xmlns="http://www.opengis.net/ogc"><ServiceException>No nearest match found</ServiceException></ServiceExceptionReport>'
 FCI = "mtg_fd:rgb_geocolour"
 STAMP = "2025-06-21T12:00:00Z"
 NOW = datetime.fromisoformat(STAMP)
@@ -71,7 +72,7 @@ def test_exact_time_required(monkeypatch, client):
     monkeypatch.setattr(
         client,
         "fetch",
-        lambda *_: (b"No nearest match found", {"Content-Type": "text/xml;charset=UTF-8"}),
+        lambda *_: (NO_MATCH, {"Content-Type": "text/xml;charset=UTF-8"}),
     )
     assert ev.request_map(client, params)[1]["gap"] == "no_match"
     monkeypatch.setattr(client, "fetch", lambda *_: (b"server fault", {"Content-Type": "text/xml"}))
@@ -103,7 +104,13 @@ def test_jpeg(monkeypatch, client):
 def test_crash_recovery(guard, monkeypatch, client, point):
     day = ev.Day(guard, DEFAULT, FCI, NOW.date())
     data = b"bytes"
-    entry = dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+    entry = dict(
+        selected_map_time=STAMP,
+        received_at=STAMP,
+        quality="decoded",
+        bytes=len(data),
+        sha256=hashlib.sha256(data).hexdigest(),
+    )
 
     def stop(*a):
         raise InterruptedError()
@@ -197,7 +204,13 @@ def test_older_day_with_gaps_closes_and_does_not_redownload(guard, monkeypatch, 
         calls.append(params["TIME"])
         if params["TIME"].endswith("00:00:00Z"):
             return None, dict(gap="no_match", checked_at=ev.utcnow())
-        return b"repeat", dict(bytes=6, sha256=hashlib.sha256(b"repeat").hexdigest())
+        return b"repeat", dict(
+            selected_map_time=params["TIME"],
+            received_at=STAMP,
+            quality="decoded",
+            bytes=6,
+            sha256=hashlib.sha256(b"repeat").hexdigest(),
+        )
 
     monkeypatch.setattr(ev, "request_map", request)
     for i in range(3):
@@ -340,14 +353,13 @@ def test_throttle_while_sibling_waits(guard, monkeypatch, status):
 def test_later_failure_preserves_sibling_gap(guard, monkeypatch):
     start_trial(guard.root)
     day = ev.Day(guard, DEFAULT, FCI, NOW.date())
-    ready = threading.Event()
+    ready = threading.Barrier(2)
     stamps = [STAMP, "2025-06-21T11:50:00Z"]
 
     def fake(session, params):
+        ready.wait(5)
         if params["TIME"] == STAMP:
-            assert ready.wait(4)
-            return b"No nearest match found", {"Content-Type": "text/xml"}
-        ready.set()
+            return NO_MATCH, {"Content-Type": "text/xml"}
         raise ev.ProviderPause(SimpleNamespace(status_code=429, headers={"Retry-After": "900"}))
 
     monkeypatch.setattr(ev, "get", fake)
@@ -391,3 +403,113 @@ def test_deadline_does_not_close_unfinished_day(guard, client):
     client.next_start = client.deadline = 0
     assert ev.process_day(day, client, NOW + timedelta(days=4), NOW) > 0
     assert day.slots == {}
+
+
+@pytest.mark.parametrize(
+    "response", [NO_MATCH[:-3], b"<html>No nearest match found</html>", b"No nearest match found"]
+)
+def test_malformed_gap_retried(client, monkeypatch, response):
+    monkeypatch.setattr(client, "fetch", lambda *a: (response, {"Content-Type": "text/xml"}))
+    with pytest.raises(ev.InvalidMap):
+        ev.request_map(client, dict(TIME=STAMP, LAYERS=FCI))
+
+
+def test_throttle_during_guard_check(guard, monkeypatch):
+    start_trial(guard.root)
+    checking = threading.Event()
+    calls = []
+
+    def check(**kw):
+        if calls:
+            checking.set()
+            assert batch.stop.wait(4)
+
+    def get(session, params):
+        calls.append(params)
+        assert checking.wait(4)
+        raise ev.ProviderPause(SimpleNamespace(status_code=429, headers={"Retry-After": "120"}))
+
+    monkeypatch.setattr(ev, "get", get)
+    guard.check = check
+    with ExitStack() as stack:
+        batch = ev.Batch(guard, guard, stack)
+        batch.next_start = 0
+        responses = [batch.pool.submit(batch.fetch, {}) for _ in range(2)]
+        assert {type(f.exception(timeout=7)) for f in responses} == {
+            ev.BatchEnded,
+            ev.ProviderPause,
+        }
+        assert len(calls) == 1 and batch.failure.retry_after == 120
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"selected_map_time": "2025-06-21T11:50:00Z"},
+        {"received_at": "2025-06-21"},
+        {"path": "raw/another.jpg"},
+        {"repeated": True},
+        {"bytes": 0},
+        {"sha256": "bad"},
+        {"gap": "no_match", "checked_at": "bad"},
+    ],
+)
+@pytest.mark.parametrize("pending", [False, True])
+def test_bad_receipt_isolated(guard, change, pending):
+    day = ev.Day(guard, DEFAULT, FCI, NOW.date())
+    entry = dict(
+        path=str(day.image_path(STAMP)),
+        received_at=STAMP,
+        selected_map_time=STAMP,
+        quality="decoded",
+        bytes=1,
+        sha256="0" * 64,
+    )
+    entry.update(change)
+    if pending:
+        ev.atomic_json(day.pending, dict(stamp=STAMP, entry=entry))
+    else:
+        ev.atomic_json(day.index, dict(day.header, slots={STAMP: entry}))
+    with pytest.raises(ev.InvalidMap):
+        ev.Day(guard, DEFAULT, FCI, NOW.date())
+
+
+@pytest.mark.parametrize("stamp,checked", [("2025-06-21T12:05:00Z", STAMP), (STAMP, "broken")])
+def test_bad_gap_isolated(guard, stamp, checked):
+    day = ev.Day(guard, DEFAULT, FCI, NOW.date())
+    ev.atomic_json(
+        day.index, dict(day.header, slots={stamp: dict(gap="no_match", checked_at=checked)})
+    )
+    with pytest.raises(ev.InvalidMap):
+        ev.Day(guard, DEFAULT, FCI, NOW.date())
+
+
+def test_provider_pauses_preserve_day(guard, client, monkeypatch):
+    state = State(guard.root / "state")
+    state.add(ev.LANE, ev.LANE, 0, dict(layer=FCI, day=STAMP[:10], region=DEFAULT.descriptor()))
+    monkeypatch.setattr(ev, "seed", lambda *_: None)
+    monkeypatch.setattr(ev, "latest_times", lambda *_: dict.fromkeys(ev.LAYERS, datetime.now(UTC)))
+
+    def process(day, *a):
+        stamp = f"2025-06-21T{len(day.slots):02}:00:00Z"
+        day.store(
+            stamp,
+            day.image_path(stamp),
+            b"1",
+            dict(
+                bytes=1,
+                sha256=hashlib.sha256(b"1").hexdigest(),
+                received_at=STAMP,
+                selected_map_time=stamp,
+                quality="decoded",
+            ),
+        )
+        raise ev.ProviderPause(SimpleNamespace(status_code=503, headers={}))
+
+    monkeypatch.setattr(ev, "process_day", process)
+    for i in range(6):
+        with pytest.raises(ev.ProviderPause):
+            ev.run(state, guard, client, DEFAULT)
+        state.db.execute("UPDATE tasks SET next_attempt=0")
+        row = state.next(ev.LANE)
+        assert row["attempts"] == 0 and json.loads(row["result"])["images"] == i + 1

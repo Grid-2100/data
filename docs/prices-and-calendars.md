@@ -18,6 +18,12 @@ provider observations. Check each manifest before assuming local coverage.
 
 ### Data issues for the explorer
 
+- During the 23 December 2026 collection interruption around 05:42–09:31 UTC,
+  intermediate GB MID, system price, N2EX and Agile changes may have escaped
+  observation. The first post-interruption Elexon captures arrived at 09:32.
+  The [electricity guide](datasets/electricity/README.md#live-coverage-on-23-december-2026)
+  describes the implications for demand comparisons. An unchanged response
+  can share an earlier receipt, so a receipt gap alone cannot prove downtime.
 - The assembled first MID week starts on 12 September 2016. Its first
   observed interval is 13:30 UTC that day, earlier than the first positive
   morning probe. APXMIDP and N2EXMIDP have different missing periods.

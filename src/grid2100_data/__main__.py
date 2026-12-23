@@ -51,6 +51,8 @@ def _run():
     for key, value in {
         "POLARS_MAX_THREADS": "4",
         "RAYON_NUM_THREADS": "4",
+        # Leave room for blocking I/O and Zarr threads under systemd TasksMax.
+        "TOKIO_WORKER_THREADS": "4",
         "OMP_NUM_THREADS": "1",
         "OPENBLAS_NUM_THREADS": "1",
         "PYTHONDONTWRITEBYTECODE": "1",

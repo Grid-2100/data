@@ -4,13 +4,15 @@ Three independent reviewers examined [commit 840cfb3](https://github.com/Grid-21
 This review covers satellite imagery, weather, UK PV, electricity, prices,
 calendars, DER registers and shared download infrastructure. The failure
 cases below used temporary queues and synthetic data. The links and line
-numbers refer to the reviewed version. The findings are open.
+numbers refer to the reviewed version. All eleven findings were addressed on 23 December 2026.
 
 The existing suite passed 179 tests in the satellite environment and
 skipped one GeoTIFF test. All six SEVIRI pilot tests, including that
 test, passed separately with Rasterio installed in an isolated environment.
-The additional failure injections described here were temporary review
-checks. Turn them into regression tests alongside the fixes.
+Regression tests now cover corrupt live receipts, price replay and missing
+evidence, rate limiting, slot validation, gap parsing, weather failure isolation
+and portal edition changes. The descriptions below document the original
+behaviour. Operational capacity monitoring remains a separate follow-up.
 
 **Fix live collection first.** A missed revision can become impossible
 to retrieve. Address the satellite rate limiter before extending the trial.

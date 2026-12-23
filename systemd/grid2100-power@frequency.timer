@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for new NESO frequency months daily and continue the backfill
+
+[Timer]
+OnStartupSec=3min
+OnUnitInactiveSec=3min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

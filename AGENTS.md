@@ -28,6 +28,10 @@ Read `README.md`, `docs/operations.md`, `docs/repository-structure.md` and
   Read docs/prices-and-calendars.md and check scripts/health.py before changes.
   New series workers use separate systemd timers. No external monitoring or
   SaaS billing has been authorised.
+- On 23 December Jack requested frequency collection. The live power worker
+  retains Elexon 15-second frequency and five-minute rolling transmission demand.
+  The separate power@frequency timer archives NESO monthly files and the
+  initial Elexon gap. See docs/datasets/electricity/README.md for clock caveats.
 - On 22 December Jack approved the full historical and continuing EUMETView
   JPEG collection for gb_large. See docs/datasets/satellite/README.md. Use
   grid2100-eumetview.timer and the dedicated .venv-eumetview environment.

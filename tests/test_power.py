@@ -201,3 +201,75 @@ def test_live_interrupted_conversion(tmp_path, monkeypatch):
     restored = live.finish(guard, pending, saved)
     assert restored["added"] == 1 and not pending.exists()
     assert restored["received_at"] == rec["received_at"]
+
+
+@pytest.mark.parametrize("damage", ["header", "truncated", "disk"])
+def test_bad_pending_does_not_stall_feed(tmp_path, monkeypatch, damage):
+    guard = Guard(tmp_path)
+    state = State(tmp_path)
+    monkeypatch.setattr(live, "FEEDS", ("INDO",))
+    pending = guard.path("manifests/electricity/live/indo/pending.json")
+    raw = guard.path("original.gz")
+    data = live.gzip.compress(b"{}")
+    raw.write_bytes(b"bad" if damage == "header" else data[:-2])
+    at = "2026-12-22T05:00:00Z"
+    live.atomic_json(
+        pending,
+        dict(
+            feed="INDO",
+            window_start=at,
+            window_end=at,
+            received_at=at,
+            raw=raw.name,
+            sha256="wrong",
+        ),
+    )
+    calls = []
+    monkeypatch.setattr(live, "collect", lambda *a: calls.append(1) or {})
+    if damage == "disk":
+        monkeypatch.setattr(
+            type(raw), "read_bytes", lambda p: (_ for _ in ()).throw(OSError("EIO"))
+        )
+    with pytest.raises(SystemExit):
+        live.run(guard, state)
+    if damage == "disk":
+        assert pending.exists() and not calls
+        return
+    assert not pending.exists() and raw.exists()
+    assert json.loads(next(pending.parent.rglob("*.json")).read_text())["validation"] == "failed"
+    live.run(guard, state)
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize("feed", ["FREQ", "rolling-demand"])
+def test_rolling_observations(tmp_path, monkeypatch, feed):
+    at = "2026-12-22T05:42:30Z"
+    doc = (
+        {"metadata": {"datasets": ["FREQ"]}, "data": [dict(measurementTime=at, frequency=50.1)]}
+        if feed == "FREQ"
+        else [dict(startTime="2026-12-22T05:40:00Z", demand=30000, recordType="VD")]
+    )
+    body = json.dumps(doc).encode()
+    calls = []
+
+    def fetch(client, guard, state, provider, url, params):
+        calls.append((url, params))
+        return body, dict(receipt(len(calls)), sha256=hashlib.sha256(body).hexdigest())
+
+    monkeypatch.setattr(live, "fetch", fetch)
+    now = datetime(2026, 12, 22, 6, tzinfo=UTC)
+    result = live.collect(None, Guard(tmp_path), None, feed, now, {})
+    assert result["added"] == 1 and calls[0][1]["from"] == "2026-12-21T07:00:00Z"
+    assert live.collect(None, Guard(tmp_path), None, feed, now, result)["added"] == 0
+    assert calls[1][1]["from"] == "2026-12-22T05:00:00Z"
+    saved = pl.read_parquet(next(tmp_path.rglob("*.parquet")))
+    assert saved["provider_published_at"][0] is None
+    assert (saved["interval_end"][0] is None) == (feed == "FREQ")
+    with pytest.raises(ValueError):
+        live.rolling_frame(
+            {
+                "metadata": {"datasets": ["FREQ"]},
+                "data": [dict(measurementTime=at.replace("30Z", "32Z"), frequency=50.1)],
+            },
+            "FREQ",
+        )

@@ -3,6 +3,7 @@
 import calendar
 import json
 import zipfile
+import zlib
 from contextlib import ExitStack
 from datetime import datetime, timezone
 
@@ -11,7 +12,7 @@ import numpy as np
 import zarr
 
 from . import precision
-from .http import PermanentFailure, TaskFailure
+from .http import ObjectTransferFailure, PermanentFailure, TaskFailure
 from .providers import retrieve
 from .regions import DEFAULT, region
 from .state import utcnow
@@ -155,9 +156,13 @@ def checked_members(archive):
 
 
 def check_zip(path):
-    with zipfile.ZipFile(path) as archive:
-        checked_members(archive)
-        require(archive.testzip() is None, "Corrupt CAMS ZIP member")
+    try:
+        with zipfile.ZipFile(path) as archive:
+            checked_members(archive)
+            if archive.testzip() is not None:
+                raise zipfile.BadZipFile("CRC mismatch")
+    except (zipfile.BadZipFile, EOFError, zlib.error) as exc:
+        raise ObjectTransferFailure("Corrupt CAMS ZIP bytes") from exc
 
 
 def open_month(stack, path, year, month, expected, axes):

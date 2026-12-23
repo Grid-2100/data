@@ -3,6 +3,7 @@
 import gzip
 import hashlib
 import json
+import zlib
 from datetime import UTC, datetime, timedelta
 
 import polars as pl
@@ -24,7 +25,52 @@ from .common import (
     with_receipt,
 )
 
-FEEDS = ("pvlive", "INDO", "FUELINST", "NDF", "TSDF")
+CAPTURE_ERRORS = (
+    gzip.BadGzipFile,
+    EOFError,
+    zlib.error,
+    ValueError,
+    KeyError,
+    TypeError,
+    pl.exceptions.PolarsError,
+)
+ROLLING = {"FREQ": "/system/frequency", "rolling-demand": "/demand/outturn/summary"}
+FEEDS = ("pvlive", "INDO", "FUELINST", "NDF", "TSDF", *ROLLING)
+
+
+def rolling_frame(doc, feed):
+    frequency = feed == "FREQ"
+    if frequency:
+        require(doc["metadata"]["datasets"] == ["FREQ"], "Wrong frequency dataset")
+        doc = doc["data"]
+    stamp_key, value, step = (
+        ("measurementTime", "frequency", 15) if frequency else ("startTime", "demand", 300)
+    )
+    schema = {stamp_key: pl.String, value: pl.Float64}
+    if not frequency:
+        schema["recordType"] = pl.String
+    require(
+        isinstance(doc, list) and doc and all(set(row) == set(schema) for row in doc),
+        "Invalid rolling response",
+    )
+    frame = pl.from_dicts(doc, schema=schema).with_columns(
+        pl.col(stamp_key).str.to_datetime(format="%+", time_zone="UTC", time_unit="us")
+    )
+    times = frame[stamp_key]
+    require(
+        times.null_count() == 0
+        and (times.dt.epoch("us") % (step * 1000000) == 0).all()
+        and frame[value].is_finite().fill_null(False).all(),
+        "Invalid rolling measurements",
+    )
+    return frame.with_columns(
+        valid_time=pl.col(stamp_key),
+        interval_end=pl.lit(None, dtype=TIME)
+        if frequency
+        else pl.col(stamp_key) + pl.duration(minutes=5),
+        provider_published_at=pl.lit(None, dtype=TIME),
+        forecast_issue_time=pl.lit(None, dtype=TIME),
+    )
 
 
 def elexon_frame(doc, code):
@@ -81,6 +127,11 @@ def collect(client, guard, state, feed, now, previous):
         start = max(now - timedelta(hours=23), min(now, last) - timedelta(hours=1))
         params = dict(publishDateTimeFrom=stamp(start), publishDateTimeTo=stamp(now), format="json")
         url = BMRS + "/" + feed
+        if feed in ROLLING:
+            if not previous.get("end"):
+                start = now - timedelta(hours=23)
+            url = BMRS.removesuffix("/datasets") + ROLLING[feed]
+            params = {"from": stamp(start), "to": stamp(now), "format": "json"}
         provider = "elexon"
     body, receipt = fetch(client, guard, state, provider, url, params)
     received = datetime.fromisoformat(receipt["received_at"])
@@ -120,7 +171,7 @@ def finish(guard, pending, receipt):
         body = gzip.decompress(path.read_bytes())
         require(hashlib.sha256(body).hexdigest() == receipt["sha256"], "Corrupt raw capture")
         publish(guard, receipt, body, feed, start, now, received, stem)
-    except (ValueError, KeyError, TypeError, pl.exceptions.PolarsError) as exc:
+    except CAPTURE_ERRORS as exc:
         receipt.update(validation="failed", error=type(exc).__name__)
         atomic_json(manifest, receipt)
         pending.unlink()
@@ -138,11 +189,15 @@ def finish(guard, pending, receipt):
 
 def publish(guard, receipt, body, feed, start, now, received, stem):
     doc = json.loads(body)
-    frame = pv_frame(doc, "gsp", 0) if feed == "pvlive" else elexon_frame(doc, feed)
+    if feed in ROLLING:
+        frame = rolling_frame(doc, feed)
+        column = "valid_time"
+    else:
+        frame = pv_frame(doc, "gsp", 0) if feed == "pvlive" else elexon_frame(doc, feed)
+        column = "datetime_gmt" if feed == "pvlive" else "publishTime"
     if feed == "pvlive":
         require(frame.height > 0, "Empty national estimate")
     if frame.height:
-        column = "datetime_gmt" if feed == "pvlive" else "publishTime"
         require(
             frame[column].min() >= start and frame[column].max() <= now, "Out-of-window response"
         )
@@ -171,7 +226,16 @@ def run(guard, state):
             try:
                 pending = guard.path(f"manifests/electricity/live/{feed.lower()}/pending.json")
                 if pending.exists():
-                    restored = finish(guard, pending, json.loads(pending.read_text()))
+                    try:
+                        restored = finish(guard, pending, json.loads(pending.read_text()))
+                    except CAPTURE_ERRORS as exc:
+                        # Only move on once finish has preserved the failed receipt.
+                        if pending.exists():
+                            raise
+                        errors[feed] = f"Failed replay: {type(exc).__name__}"
+                        restored = None
+                    if not restored:
+                        errors.setdefault(feed, "Interrupted capture")
                     if restored:
                         feeds[feed] = restored
                 feeds[feed] = collect(

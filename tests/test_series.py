@@ -234,3 +234,76 @@ def test_operational_report(tmp_path):
     assert row["retrying"] == 1 and "check heartbeat" in row["attention"]
     state.update(task, status="blocked")
     assert list(report(tmp_path, now))[0]["blocked"] == 1
+
+
+@pytest.mark.parametrize("missing", ["raw", "manifest", "parquet", "digest"])
+def test_price_evidence_repaired(tmp_path, monkeypatch, missing):
+    guard, state = Guard(tmp_path), State(tmp_path)
+    body = b'{"data":[]}'
+    times = iter(["2026-12-22T21:00:00Z", "2026-12-22T22:00:00Z"])
+
+    def fetch(client, guard, state, provider, url, params, limit):
+        return body, dict(
+            url=url,
+            parameters=params,
+            received_at=next(times),
+            sha256=hashlib.sha256(body).hexdigest(),
+        )
+
+    monkeypatch.setattr(archive, "fetch", fetch)
+
+    def run():
+        return prices.market(None, guard, state, "elexon-mid", date(2026, 12, 22))
+
+    first = run()
+    if missing == "digest":
+        guard.path(first["raw"]).write_bytes(b"wrong")
+    else:
+        guard.path(first[missing]).unlink()
+    new = run()
+    assert new["missing_evidence_for"] == first["manifest"]
+    assert new["received_at"] != first["received_at"] and archive.intact(guard, new)
+
+
+@pytest.mark.parametrize("rollover", [False, True])
+def test_live_replay_independent_of_poll(tmp_path, monkeypatch, rollover):
+    from grid2100_data.series import live
+
+    guard, state = Guard(tmp_path), State(tmp_path)
+    calls = []
+
+    def fetch(client, guard, state, provider, url, params, limit):
+        calls.append(url)
+        body = json.dumps(dict(count=0, results=[], next=None, version=len(calls))).encode()
+        return body, dict(
+            url=url,
+            parameters=params,
+            received_at=f"2026-12-{21 + len(calls)}T00:00:00Z",
+            sha256=hashlib.sha256(body).hexdigest(),
+        )
+
+    monkeypatch.setattr(archive, "fetch", fetch)
+
+    def run(offset):
+        start = datetime(2026, 12, 22 + offset, tzinfo=UTC)
+        return prices.tariff(
+            None, guard, state, prices.AGILE, "A", start, start + timedelta(days=2)
+        )
+
+    with monkeypatch.context() as patch:
+        patch.setattr(archive, "parquet", lambda *a: (_ for _ in ()).throw(InterruptedError))
+        with pytest.raises(InterruptedError):
+            run(0)
+    poll = archive.Poll(state, "live")
+    if rollover:
+        live.recover(guard, state, poll)
+        assert not poll.feeds and not poll.errors and len(calls) == 1
+    poll.check("agile-A", lambda: run(int(rollover)))
+    assert not poll.errors and len(calls) == 2
+    assert not list(tmp_path.rglob("pending-*.json"))
+    saved = sorted(tmp_path.glob("manifests/electricity/live/*/????/??/??/*.json"))
+    assert [archive.read(p)["received_at"] for p in saved] == [
+        "2026-12-22T00:00:00Z",
+        "2026-12-23T00:00:00Z",
+    ]
+    assert poll.feeds["agile-A"]["checked_at"] >= archive.read(saved[-1])["validated_at"]

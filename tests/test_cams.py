@@ -459,3 +459,22 @@ def test_verify_cams_requires_every_month_and_matches_source_codes(tiny, monkeyp
     session.commit("simulated later corruption")
     with pytest.raises(PermanentFailure, match="data mismatch"):
         verify(tiny, CROP)
+
+
+@pytest.mark.parametrize("problem", ["bad", "crc", "schema"])
+def test_cams_zip_failure_classification(tmp_path, problem):
+    from grid2100_data.http import ObjectTransferFailure
+
+    path = tmp_path / "new.zip.part"
+    if problem == "bad":
+        path.write_bytes(b"garbage")
+    else:
+        with zipfile.ZipFile(path, "w") as z:
+            for k in cams.FIELDS:
+                z.writestr(k, b"payload")
+                if problem == "schema":
+                    break
+        if problem == "crc":
+            path.write_bytes(path.read_bytes().replace(b"payload", b"damaged", 1))
+    with pytest.raises(PermanentFailure if problem == "schema" else ObjectTransferFailure):
+        cams.check_zip(path)

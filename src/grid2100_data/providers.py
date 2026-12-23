@@ -6,6 +6,7 @@ import time
 from contextlib import ExitStack, contextmanager, nullcontext
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import numcodecs
 import numpy as np
@@ -17,6 +18,7 @@ from .copernicus import ADS, CDS, copernicus_client, copernicus_key
 from .copernicus import job_id as checked_id
 from .http import (
     MissingObject,
+    ObjectTransferFailure,
     PermanentFailure,
     TaskFailure,
     TransientFailure,
@@ -250,9 +252,31 @@ def reconcile_submission(client, task, state, request, dataset):
     return client.get_remote(matches[0])
 
 
+@contextmanager
+def saved_job(ident):
+    """Only a missing individual job can be isolated. Keep the saved ID."""
+    try:
+        yield
+    except requests.HTTPError as exc:
+        response = exc.response
+        if ident and response is not None and response.status_code in (404, 410):
+            path = urlsplit(response.url or "").path.rstrip("/")
+            expected = (f"/api/retrieve/jobs/{ident}", f"/api/retrieve/v1/jobs/{ident}")
+            if (
+                path.removesuffix("/results") in expected
+                and getattr(exc.request, "method", None) == "GET"
+            ):
+                raise TaskFailure(
+                    "Saved Copernicus job unavailable, review before resubmission"
+                ) from None
+        raise
+
+
 def resume_or_submit(client, task, state, request, dataset, config):
     if task.get("remote_job"):
-        return client.get_remote(checked_id(task["remote_job"]))
+        ident = checked_id(task["remote_job"])
+        with saved_job(ident):
+            return client.get_remote(ident)
     if task.get("submitting_at"):
         return reconcile_submission(client, task, state, request, dataset)
     check_outstanding(state, task)
@@ -295,9 +319,12 @@ def retrieve(
             "Manifest exists without complete source bytes, inspect archive before resubmission"
         )
     if complete:
-        receipt = download(
-            None, path, guard=guard, max_bytes=max_bytes, source_id=source_id, validate=validate
-        )
+        try:
+            receipt = download(
+                None, path, guard=guard, max_bytes=max_bytes, source_id=source_id, validate=validate
+            )
+        except ObjectTransferFailure as exc:
+            raise PermanentFailure("Previously received object failed validation") from exc
         return receipt, receipt.get("request_id") or task.get("remote_job")
     endpoint = ADS if task["kind"] == "ads" else CDS
     heartbeat({"waiting_for": "copernicus.lock"})
@@ -309,7 +336,8 @@ def retrieve(
         deadline = time.monotonic() + 3600
         while True:
             guard.check()
-            status = remote.status
+            with saved_job(task.get("remote_job")):
+                status = remote.status
             heartbeat({"provider_status": status, "request_id": remote.request_id})
             if status == "successful":
                 break
@@ -320,7 +348,8 @@ def retrieve(
             if time.monotonic() >= deadline:
                 raise Deferred("Provider still preparing the saved request")
             time.sleep(30)
-        result = remote.get_results()
+        with saved_job(task.get("remote_job")):
+            result = remote.get_results()
         receipt = download(
             result.location,
             path,

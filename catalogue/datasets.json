@@ -7192,6 +7192,319 @@
         "evidence": "docs/diagnostics/meteosat-2001-2020.md",
         "acquisition_authorised": false
       }
+    },
+    {
+      "id": "neso-frequency",
+      "stage": "raw",
+      "status": "acquiring",
+      "provider": "NESO",
+      "product": "System Frequency",
+      "version": "Monthly portal resources",
+      "sources": [
+        "https://www.neso.energy/data-portal/system-frequency-data"
+      ],
+      "licence": {
+        "identifier": "NESO Open Data Licence",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "attribution": "Supported by National Energy SO Open Data",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-23"
+      },
+      "coverage": {
+        "geography": "GB",
+        "temporal_resolution": "PT1S",
+        "first_date": "2014-01-01"
+      },
+      "variables": [
+        {
+          "name": "frequency",
+          "units": "Hz",
+          "temporal_semantics": "Measured each second. Before 2020 use explicit offsets only for UTC joins."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Measured each second. Before 2020 use explicit offsets only for UTC joins.",
+        "forecast_reference_time": "Unknown or inapplicable.",
+        "provider_publication_time": "Unknown unless explicitly supplied. Retain provider update fields separately.",
+        "receipt_time": "UTC transfer completion for each source file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/{snapshot}/neso/frequency",
+          "format": "CSV or ZIP",
+          "manifests": "manifests/electricity/history/{snapshot}/neso/frequency"
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-23",
+        "evidence": "docs/datasets/electricity/README.md"
+      }
+    },
+    {
+      "id": "neso-frequency-parquet",
+      "stage": "standardised",
+      "status": "acquiring",
+      "provider": "NESO",
+      "product": "System Frequency",
+      "version": "Monthly portal resources",
+      "sources": [
+        "https://www.neso.energy/data-portal/system-frequency-data"
+      ],
+      "licence": {
+        "identifier": "NESO Open Data Licence",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "attribution": "Supported by National Energy SO Open Data",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-23"
+      },
+      "coverage": {
+        "geography": "GB",
+        "temporal_resolution": "PT1S",
+        "first_date": "2014-01-01"
+      },
+      "variables": [
+        {
+          "name": "frequency",
+          "units": "Hz",
+          "temporal_semantics": "Measured each second. Before 2020 use explicit offsets only for UTC joins."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Measured each second. Before 2020 use explicit offsets only for UTC joins.",
+        "forecast_reference_time": "Unknown or inapplicable.",
+        "provider_publication_time": "Unknown unless explicitly supplied. Retain provider update fields separately.",
+        "receipt_time": "UTC transfer completion for each source file."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "standardised/electricity/history/{snapshot}/neso/frequency",
+          "format": "Parquet",
+          "manifests": "manifests/electricity/history/{snapshot}/neso/frequency"
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-23",
+        "evidence": "docs/datasets/electricity/README.md"
+      },
+      "parent_dataset": "neso-frequency"
+    },
+    {
+      "id": "elexon-frequency",
+      "stage": "raw",
+      "status": "acquiring",
+      "provider": "Elexon Insights",
+      "product": "Rolling system frequency",
+      "version": "Insights API v1",
+      "sources": [
+        "https://data.elexon.co.uk/bmrs/api/v1/system/frequency"
+      ],
+      "licence": {
+        "identifier": "Elexon-BMRS-data-licence",
+        "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
+        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-23"
+      },
+      "coverage": {
+        "geography": "GB",
+        "temporal_resolution": "PT15S",
+        "receipt_history_start": "2026-12-23",
+        "polling_interval": "PT5M"
+      },
+      "variables": [
+        {
+          "name": "frequency",
+          "units": "Hz",
+          "temporal_semantics": "Instantaneous measurementTime in UTC."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Instantaneous measurementTime in UTC.",
+        "forecast_reference_time": "Preserve model initialisation and bulletin issue time separately where applicable; null for observations.",
+        "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
+        "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/live/freq",
+          "format": "JSON gzip",
+          "manifests": "manifests/electricity/live/freq"
+        },
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/history/{snapshot}/elexon/freq",
+          "format": "JSON",
+          "manifests": "manifests/electricity/history/{snapshot}/elexon/freq"
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-23",
+        "evidence": "docs/datasets/electricity/README.md"
+      }
+    },
+    {
+      "id": "elexon-frequency-parquet",
+      "stage": "standardised",
+      "status": "acquiring",
+      "provider": "Elexon Insights",
+      "product": "Rolling system frequency",
+      "version": "Insights API v1",
+      "sources": [
+        "https://data.elexon.co.uk/bmrs/api/v1/system/frequency"
+      ],
+      "licence": {
+        "identifier": "Elexon-BMRS-data-licence",
+        "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
+        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-23"
+      },
+      "coverage": {
+        "geography": "GB",
+        "temporal_resolution": "PT15S",
+        "receipt_history_start": "2026-12-23",
+        "polling_interval": "PT5M"
+      },
+      "variables": [
+        {
+          "name": "frequency",
+          "units": "Hz",
+          "temporal_semantics": "Instantaneous measurementTime in UTC."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Instantaneous measurementTime in UTC.",
+        "forecast_reference_time": "Preserve model initialisation and bulletin issue time separately where applicable; null for observations.",
+        "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
+        "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "standardised/electricity/live/freq",
+          "format": "Parquet",
+          "manifests": "manifests/electricity/live/freq"
+        },
+        {
+          "root": "archive_root",
+          "path": "standardised/electricity/history/{snapshot}/elexon/freq",
+          "format": "Parquet",
+          "manifests": "manifests/electricity/history/{snapshot}/elexon/freq"
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-23",
+        "evidence": "docs/datasets/electricity/README.md"
+      },
+      "parent_dataset": "elexon-frequency"
+    },
+    {
+      "id": "elexon-rolling-demand",
+      "stage": "raw",
+      "status": "acquiring",
+      "provider": "Elexon Insights",
+      "product": "Rolling System Demand",
+      "version": "Insights API v1",
+      "sources": [
+        "https://data.elexon.co.uk/bmrs/api/v1/demand/outturn/summary"
+      ],
+      "licence": {
+        "identifier": "Elexon-BMRS-data-licence",
+        "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
+        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-23"
+      },
+      "coverage": {
+        "geography": "GB",
+        "temporal_resolution": "PT5M",
+        "receipt_history_start": "2026-12-23",
+        "polling_interval": "PT5M"
+      },
+      "variables": [
+        {
+          "name": "demand",
+          "units": "MW",
+          "temporal_semantics": "Five-minute transmission system average starting at startTime, including exports and pumping."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Five-minute transmission system average starting at startTime, including exports and pumping.",
+        "forecast_reference_time": "Preserve model initialisation and bulletin issue time separately where applicable; null for observations.",
+        "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
+        "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "raw/electricity/live/rolling-demand",
+          "format": "JSON gzip",
+          "manifests": "manifests/electricity/live/rolling-demand"
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-23",
+        "evidence": "docs/datasets/electricity/README.md"
+      }
+    },
+    {
+      "id": "elexon-rolling-demand-parquet",
+      "stage": "standardised",
+      "status": "acquiring",
+      "provider": "Elexon Insights",
+      "product": "Rolling System Demand",
+      "version": "Insights API v1",
+      "sources": [
+        "https://data.elexon.co.uk/bmrs/api/v1/demand/outturn/summary"
+      ],
+      "licence": {
+        "identifier": "Elexon-BMRS-data-licence",
+        "url": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
+        "attribution": "Contains BMRS data © Elexon Limited copyright and database right [year]. Retain required link and other licence conditions.",
+        "redistribution": "permitted_with_conditions",
+        "checked_at": "2026-12-23"
+      },
+      "coverage": {
+        "geography": "GB",
+        "temporal_resolution": "PT5M",
+        "receipt_history_start": "2026-12-23",
+        "polling_interval": "PT5M"
+      },
+      "variables": [
+        {
+          "name": "demand",
+          "units": "MW",
+          "temporal_semantics": "Five-minute transmission system average starting at startTime, including exports and pumping."
+        }
+      ],
+      "time_semantics": {
+        "valid_time": "Five-minute transmission system average starting at startTime, including exports and pumping.",
+        "forecast_reference_time": "Preserve model initialisation and bulletin issue time separately where applicable; null for observations.",
+        "provider_publication_time": "Retain provider publication/update metadata where supplied; otherwise null. Do not infer from valid time.",
+        "receipt_time": "Measure UTC receipt start/end locally for each acquired object; never backdate historical downloads."
+      },
+      "local_assets": [
+        {
+          "root": "archive_root",
+          "path": "standardised/electricity/live/rolling-demand",
+          "format": "Parquet",
+          "manifests": "manifests/electricity/live/rolling-demand"
+        }
+      ],
+      "validation": {
+        "status": "see_per_artifact_manifests",
+        "checked_at": "2026-12-23",
+        "evidence": "docs/datasets/electricity/README.md"
+      },
+      "parent_dataset": "elexon-rolling-demand"
     }
   ],
   "authorised_bulk_datasets": [

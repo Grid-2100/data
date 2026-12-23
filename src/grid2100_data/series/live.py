@@ -1,14 +1,55 @@
 """Collect mutable price series and retain successive distinct snapshots."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
-from ..power.common import session
-from .archive import Poll, store
-from .prices import AGILE, LONDON, N2EX, REGIONS, auction, market, tariff
+from ..power.common import require, session
+from ..state import task_id
+from .archive import Poll, error_text, read, replay, store
+from .prices import AGILE, LONDON, N2EX, REGIONS, agile, auction, elexon, market, tariff
+
+
+def convert_pending(record, body):
+    dataset, params, url = record["dataset"], record["parameters"], record["url"]
+    if dataset == "neso-n2ex-day-ahead":
+        return auction(body)
+    if dataset == "octopus-agile-import":
+        product, region = url.rstrip("/").split("/")[-2].removeprefix("E-1R-").rsplit("-", 1)
+        require(region in REGIONS and len(region) == 1, "Unexpected tariff region")
+        return agile(
+            body,
+            product,
+            region,
+            datetime.fromisoformat(params["period_from"]),
+            datetime.fromisoformat(params["period_to"]),
+        )
+    if dataset == "elexon-mid":
+        return elexon(body, datetime.fromisoformat(params["from"]).date(), mid=True)
+    require(dataset == "elexon-system-prices", "Unknown price dataset")
+    return elexon(body, date.fromisoformat(url.rsplit("/", 1)[1]))
+
+
+def recover(guard, state, poll):
+    # Yesterday's windows can disappear from the schedule. Replay without
+    # touching checked_at or using a saved URL for a network request.
+    root = guard.path("manifests/electricity/live")
+    for pending in sorted(root.glob("*/pending-*.json")):
+        try:
+            record = read(pending)
+            stream = task_id(
+                record["dataset"], dict(url=record["url"], params=record["parameters"])
+            )
+            require(
+                pending == root / record["dataset"] / f"pending-{stream}.json", "Wrong price stream"
+            )
+            latest = state.root / f"series-receipts/{stream}.json"
+            replay(guard, pending, latest, record, lambda body: convert_pending(record, body), True)
+        except Exception as exc:
+            poll.errors[f"replay-{pending.parent.name}"] = error_text(exc)
 
 
 def run(guard, state):
     poll = Poll(state, "live")
+    recover(guard, state, poll)
     now = datetime.now(UTC)
     with session() as client:
         for offset in range(2):

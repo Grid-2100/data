@@ -112,6 +112,7 @@ timers](docs/operations.md#electricity-timers) for unattended operation.
 
 ```bash
 .venv/bin/python -B -m grid2100_data.power live
+.venv/bin/python -B -m grid2100_data.power frequency
 .venv/bin/python -B -m grid2100_data.power history
 ```
 

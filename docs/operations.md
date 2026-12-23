@@ -85,6 +85,8 @@ raw/
 standardised/
   electricity/live/<feed>/YYYY/MM/DD.parquet
   electricity/history/<snapshot-date>/neso/demand/YEAR.parquet
+  electricity/history/<snapshot-date>/neso/frequency/YYYY/MM.parquet
+  electricity/history/<snapshot-date>/elexon/freq/YYYY/MM/DD.parquet
   electricity/history/<snapshot-date>/elexon/{mid,system-prices}/YYYY/MM/DD.parquet
   electricity/history/<snapshot-date>/octopus/<product>/<region>/YYYY/MM.parquet
   electricity/history/<snapshot-date>/octopus/products/<product>.parquet
@@ -278,6 +280,9 @@ Network/429/5xx errors receive exponential backoff, jitter and up to six attempt
 A missing object, an incomplete GRIB, a failed provider task or repeated
 truncation/checksum failures quarantine the affected task. Other independent
 tasks can run. A local ERA5 crop waits until its input is verified.
+A corrupt new CAMS ZIP retries within the transfer budget. A failed
+committed-file check stops the worker. A confirmed HTTP 404 or 410 on a
+saved job or its results quarantines that task and preserves the ID.
 Authentication, ambiguous submissions, unexpected schema changes and unclassified
 errors block the affected worker. A missing mount or exhausted budget pauses writes.
 Both blocked and quarantined tasks appear in `status`. Resolve the cause before
@@ -362,8 +367,10 @@ counts tasks by **layer and UTC day**. Layer counts reflect the last
 checkpoint per task. A finished task can include gaps. Inspect the
 [daily index](datasets/satellite/README.md#running-archive) for exact slots.
 Recent errors appear in `journalctl --user -u grid2100-eumetview.service`.
-An upstream cooldown applies across the worker. A persistent validation
-failure blocks only its own task after five attempts. Inspect the issue,
+An upstream cooldown applies across the worker. Provider pauses preserve
+partial counts and do not consume the validation retry allowance. Progress
+resets that allowance. Five consecutive validation failures without progress
+block only the affected day. Inspect the issue,
 then use `grid2100 retry TASK_ID`. A pending receipt lets the next run
 finish the JPEG rename or index update after interruption. Never remove
 a pilot JPEG, pending receipt or index to force a retry.
@@ -415,11 +422,11 @@ health report for validation errors separately from HTTP errors.
 ## Electricity timers
 
 The [electricity guide](datasets/electricity/README.md) explains coverage,
-revisions and joins. These two workers use public endpoints without keys.
+revisions and joins. These three workers use public endpoints without keys.
 They share mount checks, write confinement, space accounting and the local
 SQLite queue with weather. Each worker owns its own lock. Each holds a
-reservation while active (512 MiB live, 16 GiB history). The public Sheffield
-API has one request in flight across the two workers. The historical worker
+reservation while active (512 MiB live, 16 GiB history, 4 GiB frequency). The
+public Sheffield API has one request in flight across live and history. The historical worker
 waits at least two seconds between successful Sheffield requests and honours
 provider cooldowns. Elexon Insights and Elexon settlement files have separate
 hosts. A failed live feed leaves the others running.
@@ -434,8 +441,8 @@ Enable user lingering if the workstation must run while logged out.
 install -d ~/.config/systemd/user
 install -m 644 systemd/grid2100-power@* ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now grid2100-power@live.timer grid2100-power@history.timer
-systemctl --user start --no-block grid2100-power@live.service grid2100-power@history.service
+systemctl --user enable --now grid2100-power@live.timer grid2100-power@history.timer grid2100-power@frequency.timer
+systemctl --user start --no-block grid2100-power@live.service grid2100-power@history.service grid2100-power@frequency.service
 systemctl --user list-timers 'grid2100-power*'
 journalctl --user -u grid2100-power@live.service -u grid2100-power@history.service -n 20
 .venv/bin/grid2100 status
@@ -459,6 +466,21 @@ After five failures the item is blocked for inspection and explicit
 It does not discover new settlement releases, boundary changes or corrections.
 Use the live queue for progress while a batch is running. Leave the weather
 services and their state alone when updating the power workers.
+
+The live poll includes Elexon FREQ and rolling transmission demand. Retain
+all samples from each response. A damaged gzip leaves its original bytes
+and a failed manifest. Recovery flags that poll as degraded and still
+requests current data. A disk read error leaves the pending receipt intact.
+
+The independent `power@frequency` timer checks the queue three minutes after
+each batch. It requests the NESO index once per UTC day and archives new
+monthly paths, with an initial Elexon backfill through the day before startup.
+It does not replace already acquired paths when the catalogue changes.
+Check the daily index copies for revisions. The snapshot date in the path
+is the discovery date. Read the manifest for the actual receipt time, time
+zone evidence and data quality counts. The live and historical Elexon
+windows can overlap. Deduplicate on measurement time and retain vintages.
+See the [frequency notes](datasets/electricity/README.md#grid-frequency-and-rolling-transmission-demand).
 
 ## Price and calendar timers
 
@@ -493,7 +515,11 @@ with its timer. The history worker automatically pins its first cutoff
 in `manifests/electricity/history/price-plan.json`. It shares the existing
 task queue and explicit `grid2100 retry TASK_ID` mechanism. Live and reference
 workers isolate failed feeds and retry on subsequent scheduled checks.
-Both electricity workers and price workers use the same Elexon lock and
+Pending live prices replay independently of today's request windows and
+do not advance the fresh check time. Duplicate suppression checks the
+manifest, raw digest and daily table schema. A recapture records the previous
+manifest in `missing_evidence_for`. Other missing vintages need separate review.
+Electricity workers and price workers use the same Elexon lock and
 cooldown. All use the existing archive mount and free-space checks.
 The new lanes reserve 1 GiB for live and 4 GiB each for history and reference.
 
@@ -588,6 +614,8 @@ Systemd restarts failed services after 60 seconds; timers retry every five minut
 and after boot. User lingering is enabled, and both mounts have fstab entries.
 Missing storage pauses work until it returns. The workers are independent of SSH,
 the laptop and Codex. ERA5 and CAMS each have a 4 GiB RAM limit. PV has a 2 GiB limit.
+The worker bootstrap sets four Tokio runtime threads to leave headroom under
+the 64-task service limit for native I/O, compression and Zarr workers.
 
 [Recovery evidence](diagnostics/recovery-validation-2026-12-20.json) records tests
 for HTTP interruption, range/checksum failures, idempotency, budgets, missing/wrong

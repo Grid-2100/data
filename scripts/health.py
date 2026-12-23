@@ -18,6 +18,7 @@ MAX_MINUTES = {
     "pv": 90,
     "power-live": 15,
     "power-history": 60,
+    "power-frequency": 26 * 60,
     "series-live": 30,
     "series-history": 45,
     "series-reference": 18 * 60,

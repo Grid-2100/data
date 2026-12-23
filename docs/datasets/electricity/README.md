@@ -85,6 +85,57 @@ Embedded solar is null through 2008 and first nonzero on 1 April 2010.
 The intervening runs of zeros alone cannot establish the onset of generation.
 Keep field-specific coverage separate from file coverage.
 
+## Grid frequency and rolling transmission demand
+
+The live worker polls two NESO series through Elexon every five minutes.
+Both have a 23-hour first window and one hour of subsequent overlap.
+The first capture at 09:55 UTC on 23 December 2026 retained 5,515 consecutive
+15-second frequency readings and 274 consecutive five-minute demand readings.
+Keep measurement, interval and actual receipt times distinct. The API does
+not give publication times for these responses.
+
+- [Rolling System Demand](https://bmrs.elexon.co.uk/rolling-system-demand)
+  is a five-minute average of positive supply, including station auxiliaries,
+  pumping and exports. The published calculation floors negative fuel
+  categories at zero. Keep recordType and startTime. Do not splice this
+  series into national demand or replace it with a signed FUELINST sum.
+- [Elexon system frequency](https://bmrs.elexon.co.uk/rolling-system-frequency)
+  uses measurementTime in UTC. On 23 December 2026 the API returned all
+  5,760 slots for 30 August 2021 and none for 27–29 August 2021. That probe
+  establishes an observed boundary only. We archive live samples and the
+  initial gap between the monthly archive and live collection.
+- The 1–22 December 2026 Elexon backfill contains 125,912 readings. The
+  response for 3 December lacks 808 slots between 10:45:45 and 14:08:00 UTC.
+  Zero Hz at 14:08:00 that day and at 13:50:15 on 8 December should be
+  flagged as suspect. Keep them in the archive and avoid interpolating
+  across the gap. Compare with NESO's December release when available.
+- [NESO System Frequency](https://www.neso.energy/data-portal/system-frequency-data)
+  provides one-second files from January 2014, through November 2026 in
+  the first index. Read the monthly manifest for missing and duplicate
+  counts. Retain native CSV or ZIP files. Apply explicit numeric offsets
+  where present. NESO documents GMT from January 2020. Earlier timestamps
+  lacking offsets have an unconfirmed clock, so valid_time remains null.
+  Select valid_time, frequency and receipt fields before combining years
+  because source_time can be offset-naive in those early files.
+  The August–November 2026 files omit the clock at midnight. Expand those
+  labels only when followed by 00:00:01 of the same day.
+- Prefer the one-second archive for retrospective work and the Elexon
+  receipt history for replay. GB frequency measures system balance and
+  cannot diagnose a voltage dip at a specific site.
+
+Contains BMRS data © Elexon Limited copyright and database right 2026.
+See the [BMRS data licence](https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/).
+Supported by National Energy SO Open Data.
+
+## Live coverage on 23 December 2026
+
+There were no local live electricity polls between the 05:40 and 09:31 UTC
+captures. After collection resumed, the overlapping Elexon queries recorded
+INDO, FUELINST, NDF and TSDF publications from the interval. PV_Live revisions
+superseded during the outage may be unrecoverable. Apply the actual morning
+receipt cutoff in hindcasts. The frequency and rolling demand feeds started
+later and cannot establish what was locally available during that interval.
+
 ## Point-in-time use
 
 Every five minutes we fetch national PV_Live over 48 hours (30 days once per

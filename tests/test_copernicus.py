@@ -144,3 +144,45 @@ def test_catalogue_cannot_swallow_blocked_redirect_or_retry_after(
     if status != 307:
         assert error.value.retry_after == 370
     assert len(sent) == 1
+
+
+@pytest.mark.parametrize("status", [404, 410, 403])
+def test_saved_job_lookup(credential, monkeypatch, status):
+    from grid2100_data import providers
+    from grid2100_data.http import TaskFailure
+
+    client = copernicus_client(ADS, credential)
+
+    def missing(adapter, request, **kw):
+        response = requests.Response()
+        response.request = request
+        response.url = request.url
+        response.status_code = status
+        response._content = b"{}"
+        return response
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", missing)
+    task = dict(remote_job="saved")
+    with pytest.raises(requests.HTTPError if status == 403 else TaskFailure):
+        providers.resume_or_submit(client, task, None, None, None, None)
+    assert task == {"remote_job": "saved"}
+    with pytest.raises(requests.HTTPError):
+        with providers.saved_job("saved"):
+            client.get_jobs()
+
+
+@pytest.mark.parametrize("suffix", ["", "/results"])
+def test_expired_saved_job_poll(suffix):
+    from grid2100_data import providers
+    from grid2100_data.http import TaskFailure
+
+    response = requests.Response()
+    response.url = CDS + "/retrieve/v1/jobs/saved" + suffix
+    response.request = requests.Request("GET", response.url).prepare()
+    response.status_code = 410
+    with pytest.raises(TaskFailure):
+        with providers.saved_job("saved"):
+            response.raise_for_status()
+    with pytest.raises(requests.HTTPError):
+        with providers.saved_job("another"):
+            response.raise_for_status()
